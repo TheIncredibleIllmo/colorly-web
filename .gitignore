@@ -1,0 +1,25 @@
+.DS_Store
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+
+# Build and test output
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.swc/
+
+# IDE, deployment and local tool settings
+.idea/
+.vercel/
+*.pem
+.claude/settings.local.json
