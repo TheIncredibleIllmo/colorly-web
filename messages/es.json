@@ -311,13 +311,26 @@
       "saved": "Pintura guardada.",
       "saveError": "No se pudo guardar la pintura. Revisa los campos e inténtalo de nuevo.",
       "loadMore": "Cargar más",
-      "bottlesNote": "Los botes y códigos de barras se editarán en una versión posterior; al guardar aquí se conservan los que ya tiene.",
+      "bottlesNote": "No se pudieron cargar los botes; al guardar aquí se conservan los que ya tiene la pintura.",
       "errors": {
         "brandRequired": "Elige una marca.",
         "nameRequired": "Ponle un nombre a la pintura.",
         "tooLong": "Esto es demasiado largo.",
-        "hexInvalid": "Usa un color como #E0B49A, o déjalo vacío para un producto transparente."
-      }
+        "hexInvalid": "Usa un color como #E0B49A, o déjalo vacío para un producto transparente.",
+        "volumeInvalid": "El tamaño es un número de ml mayor que 0, hasta 5000, con un decimal como máximo.",
+        "barcodeInvalid": "Un código de barras tiene de 6 a 14 dígitos.",
+        "tooManyBottles": "Una pintura tiene como máximo 10 botes.",
+        "duplicateVolume": "Dos botes no pueden tener el mismo tamaño.",
+        "duplicateBarcode": "Dos botes no pueden tener el mismo código de barras."
+      },
+      "bottles": "Botes",
+      "bottlesLoading": "Cargando los botes…",
+      "volume": "Tamaño en ml",
+      "packageCode": "Código impreso",
+      "barcode": "Código de barras",
+      "addBottle": "Añadir bote",
+      "removeBottle": "Quitar bote",
+      "barcodeDerived": "Calculado a partir del código de la marca al importar, así que puede ser erróneo."
     }
   },
   "account": {

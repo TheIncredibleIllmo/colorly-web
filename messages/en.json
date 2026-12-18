@@ -311,13 +311,26 @@
       "saved": "Paint saved.",
       "saveError": "The paint could not be saved. Check the fields and try again.",
       "loadMore": "Load more",
-      "bottlesNote": "Bottles and barcodes are edited in a later version; saving here keeps the ones the paint has.",
+      "bottlesNote": "The bottles could not be loaded; saving here keeps the ones the paint has.",
       "errors": {
         "brandRequired": "Choose a brand.",
         "nameRequired": "Give the paint a name.",
         "tooLong": "This is too long.",
-        "hexInvalid": "Use a color like #E0B49A, or leave it empty for a clear product."
-      }
+        "hexInvalid": "Use a color like #E0B49A, or leave it empty for a clear product.",
+        "volumeInvalid": "The size is a number of ml above 0, up to 5000, with one decimal at most.",
+        "barcodeInvalid": "A barcode is 6 to 14 digits.",
+        "tooManyBottles": "A paint has at most 10 bottles.",
+        "duplicateVolume": "Two bottles cannot have the same size.",
+        "duplicateBarcode": "Two bottles cannot have the same barcode."
+      },
+      "bottles": "Bottles",
+      "bottlesLoading": "Loading the bottles…",
+      "volume": "Size in ml",
+      "packageCode": "Printed code",
+      "barcode": "Barcode",
+      "addBottle": "Add bottle",
+      "removeBottle": "Remove bottle",
+      "barcodeDerived": "Worked out from the brand's code at import, so it may be wrong."
     }
   },
   "account": {

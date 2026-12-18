@@ -3,6 +3,24 @@ import { z } from 'zod';
 export const HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 export const MAX_PAINT_NAME_LENGTH = 128;
 export const MAX_PAINT_TEXT_LENGTH = 64;
+/** The API's limits on bottles (colorly-api: PaintFields.cs). */
+export const MAX_PACKAGES = 10;
+export const MAX_VOLUME_ML = 5000;
+export const BARCODE_PATTERN = /^\d{6,14}$/;
+const VOLUME_PATTERN = /^\d+([.,]\d)?$/;
+
+const packageSchema = z.object({
+  volumeMl: z.string().trim().refine((volume) => {
+    if (volume === '') return true;
+    return VOLUME_PATTERN.test(volume) && Number(volume.replace(',', '.')) > 0 && Number(volume.replace(',', '.')) <= MAX_VOLUME_ML;
+  }, 'volumeInvalid'),
+  packageCode: z.string().trim().max(MAX_PAINT_TEXT_LENGTH, 'tooLong'),
+  barcode: z.string().trim().refine((barcode) => barcode === '' || BARCODE_PATTERN.test(barcode), 'barcodeInvalid'),
+  /** The import worked this barcode out; shown as a hint, never sent. */
+  barcodeDerived: z.boolean().optional(),
+});
+
+export type PackageForm = z.infer<typeof packageSchema>;
 
 const optionalText = z.string().trim().max(MAX_PAINT_TEXT_LENGTH, 'tooLong');
 
@@ -16,15 +34,37 @@ export const paintSchema = z.object({
   category: optionalText,
   finish: optionalText,
   isDiscontinued: z.boolean(),
+  packages: z.array(packageSchema).max(MAX_PACKAGES, 'tooManyBottles'),
+}).superRefine((form, context) => {
+  const seen = (values: string[]) => values.filter(Boolean).some((value, index, all) => all.indexOf(value) !== index);
+  if (seen(form.packages.map((bottle) => String(Number(bottle.volumeMl.replace(',', '.')) || '')))) {
+    context.addIssue({ code: 'custom', path: ['packages'], message: 'duplicateVolume' });
+  }
+  if (seen(form.packages.map((bottle) => bottle.barcode))) context.addIssue({ code: 'custom', path: ['packages'], message: 'duplicateBarcode' });
 });
 
 export type PaintForm = z.infer<typeof paintSchema>;
 
 const orNull = (text: string) => text.trim() || null;
 
-/** The body of POST /paints (and PUT /paints/{id}, which also takes isDiscontinued): blanks become null. */
-export function toPaintRequest(form: PaintForm) {
+/** The bottles to send: rows with nothing in them are dropped. */
+export function toPackages(packages: PackageForm[]) {
+  return packages
+    .filter((bottle) => bottle.volumeMl.trim() || bottle.packageCode.trim() || bottle.barcode.trim())
+    .map((bottle) => ({
+      volumeMl: bottle.volumeMl.trim() ? Number(bottle.volumeMl.replace(',', '.')) : null,
+      packageCode: orNull(bottle.packageCode),
+      barcode: orNull(bottle.barcode),
+    }));
+}
+
+/**
+ * The body of POST /paints (and PUT /paints/{id}, which also takes isDiscontinued): blanks become null. The bottles go
+ * only when `withPackages` is set: an edit that never loaded them must not wipe the ones the paint has.
+ */
+export function toPaintRequest(form: PaintForm, withPackages = true) {
   return {
+    ...(withPackages ? { packages: toPackages(form.packages) } : {}),
     brandId: form.brandId,
     name: form.name.trim(),
     nameEs: orNull(form.nameEs),
