@@ -3,13 +3,13 @@ import { type SeededPaint, seedPaints } from './support/api';
 import { type Person, signIn } from './support/auth';
 
 type Fixtures = { signInAs: (person?: Partial<Person>) => Promise<Person> };
-type WorkerFixtures = { paints: SeededPaint[] };
+type WorkerFixtures = { seed: { paints: SeededPaint[]; cameraPaint: SeededPaint }; paints: SeededPaint[]; cameraPaint: SeededPaint };
 
 let counter = 0;
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
-  // Three paints made once per worker, with names unique to this run.
-  paints: [
+  // Paints made once per worker, with names unique to this run.
+  seed: [
     async ({ playwright }, use, workerInfo) => {
       const request = await playwright.request.newContext();
       const runId = `${Date.now().toString(36)}${workerInfo.workerIndex}`;
@@ -18,6 +18,8 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     },
     { scope: 'worker' },
   ],
+  paints: [async ({ seed }, use) => use(seed.paints), { scope: 'worker' }],
+  cameraPaint: [async ({ seed }, use) => use(seed.cameraPaint), { scope: 'worker' }],
   // A brand-new person for each test, so tests never see each other's favorites or Existences.
   signInAs: async ({ context }, use) => {
     await use(async (person = {}) => {
