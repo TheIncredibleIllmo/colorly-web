@@ -19,7 +19,8 @@
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
     "account": "Cuenta",
-    "mainNav": "Navegación principal"
+    "mainNav": "Navegación principal",
+    "accountSettings": "Ajustes de la cuenta"
   },
   "explore": {
     "title": "Explorar",
@@ -314,5 +315,25 @@
         "hexInvalid": "Usa un color como #E0B49A, o déjalo vacío para un producto transparente."
       }
     }
+  },
+  "account": {
+    "title": "Ajustes de la cuenta",
+    "changePhoto": "Cambiar foto",
+    "photoErrors": {
+      "type": "La foto debe ser una imagen JPEG, PNG o WebP.",
+      "size": "La foto debe pesar entre 1 KB y 5 MB.",
+      "tooMany": "Demasiados cambios de foto. Inténtalo más tarde.",
+      "failed": "No se pudo subir la foto. Debe medir al menos 200×200 píxeles."
+    },
+    "language": "Idioma",
+    "login": "Cuenta e inicio de sesión",
+    "manage": "Administrar cuenta",
+    "delete": "Eliminar mi cuenta",
+    "deleteTitle": "¿Eliminar tu cuenta?",
+    "deleteBody": "Esto borra tu cuenta, recetas, favoritos y Existencias. No se puede deshacer. Escribe {word} para confirmar.",
+    "typeToConfirm": "Escribe {word} para confirmar",
+    "cancel": "Cancelar",
+    "deleteConfirm": "Borrar todo",
+    "deleteError": "No se pudo eliminar la cuenta. Inténtalo de nuevo."
   }
 }

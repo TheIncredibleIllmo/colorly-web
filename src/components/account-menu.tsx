@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOutIcon, ShieldIcon, UserIcon } from 'lucide-react';
+import { LogOutIcon, SettingsIcon, ShieldIcon, UserIcon } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -41,6 +41,10 @@ export function AccountMenu() {
             {t('admin')}
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem render={<Link href={ROUTES.account} />} data-testid="menu-account">
+          <SettingsIcon className="size-4" aria-hidden />
+          {t('accountSettings')}
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => signOut({ redirectTo: ROUTES.explore })} data-testid="sign-out">
           <LogOutIcon className="size-4" aria-hidden />
           {t('signOut')}

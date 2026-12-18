@@ -19,7 +19,8 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "account": "Account",
-    "mainNav": "Main navigation"
+    "mainNav": "Main navigation",
+    "accountSettings": "Account settings"
   },
   "explore": {
     "title": "Explore",
@@ -314,5 +315,25 @@
         "hexInvalid": "Use a color like #E0B49A, or leave it empty for a clear product."
       }
     }
+  },
+  "account": {
+    "title": "Account settings",
+    "changePhoto": "Change photo",
+    "photoErrors": {
+      "type": "Photo must be a JPEG, PNG or WebP image.",
+      "size": "Photo must be between 1 KB and 5 MB.",
+      "tooMany": "Too many photo changes. Try again later.",
+      "failed": "The photo could not be uploaded. It must be at least 200×200 pixels."
+    },
+    "language": "Language",
+    "login": "Account and login",
+    "manage": "Manage account",
+    "delete": "Delete my account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "This erases your account, recipes, favorites and Existences. It cannot be undone. Type {word} to confirm.",
+    "typeToConfirm": "Type {word} to confirm",
+    "cancel": "Cancel",
+    "deleteConfirm": "Delete everything",
+    "deleteError": "The account could not be deleted. Try again."
   }
 }
