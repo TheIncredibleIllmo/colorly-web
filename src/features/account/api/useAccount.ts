@@ -18,8 +18,9 @@ export function useDeleteAccount() {
 }
 
 /** GET /users/me: the username, the saved language and the photo addresses. */
-export function useMe() {
+export function useMe({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['me'] as const,
     queryFn: async ({ signal }) => (await apiClient.get<Schemas['MeDto']>('/users/me', { signal })).data,
   });

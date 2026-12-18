@@ -2,8 +2,9 @@
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from 'next-auth/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { Toaster } from '@/components/ui/sonner';
+import { ApplySavedLocale } from '@/features/account/components/ApplySavedLocale';
 import { OnboardingProvider } from '@/features/onboarding/components/OnboardingProvider';
 import { getQueryClient } from '@/lib/query-client';
 
@@ -12,6 +13,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
       <QueryClientProvider client={getQueryClient()}>
+        {/* Reads the URL, so it waits behind Suspense and the page stays static. */}
+        <Suspense>
+          <ApplySavedLocale />
+        </Suspense>
         <OnboardingProvider>{children}</OnboardingProvider>
         <Toaster position="bottom-center" />
       </QueryClientProvider>
