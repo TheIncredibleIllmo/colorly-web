@@ -1,0 +1,46 @@
+# PR validation for colorly-web: lint, type check, unit tests and a production build.
+# No secrets, service connections or deployment steps belong in this file: it runs code from pull requests.
+# Not registered in Azure DevOps yet (see README.md).
+trigger: none # pushes to main are for the CD pipeline
+
+pr:
+  autoCancel: true
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  npm_config_cache: $(Pipeline.Workspace)/.npm
+
+steps:
+  - task: UseNode@1
+    displayName: Install Node.js
+    inputs:
+      version: 24.x
+
+  - task: Cache@2
+    displayName: Cache npm downloads
+    inputs:
+      key: 'npm | "$(Agent.OS)" | package-lock.json'
+      path: $(npm_config_cache)
+
+  - script: npm ci
+    displayName: Install packages
+
+  - script: npm run lint
+    displayName: Lint
+
+  - script: npm run typecheck
+    displayName: Type check
+
+  - script: npm test
+    displayName: Unit tests
+    timeoutInMinutes: 5
+
+  - script: npm run build
+    displayName: Production build
+    env:
+      NEXT_PUBLIC_API_URL: https://localhost.invalid # a build check only; the CD pipeline sets the real address

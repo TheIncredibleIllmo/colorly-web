@@ -1,0 +1,108 @@
+/* Tailwind CSS v4 and the shadcn/ui theme. The colors are the Figma file's "Design Tokens" (Light and Dark modes);
+   change them in both places. See docs/frontend/ui-styling-strategy.md. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/* Dark mode is the .dark class on <html>, set before first paint by the boot script in components/theme.ts. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Neutral surfaces, one indigo accent. Status colors are the 700 shades in light mode so small badge text passes AA. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0); /* #ffffff */
+  --foreground: oklch(0.145 0 0); /* #0a0a0a */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.511 0.262 276.966); /* indigo-600 #4f46e5 */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0); /* #f5f5f5 */
+  --muted-foreground: oklch(0.556 0 0); /* #737373 */
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325); /* red-600 #dc2626 */
+  --info: oklch(0.546 0.245 262.881); /* blue-600 #2563eb */
+  --success: oklch(0.527 0.154 150.069); /* green-700 #15803d */
+  --warning: oklch(0.555 0.163 48.998); /* amber-700 #b45309 */
+  --border: oklch(0.922 0 0); /* #e5e5e5 */
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.511 0.262 276.966);
+}
+
+.dark {
+  --background: oklch(0.145 0 0); /* #0a0a0a */
+  --foreground: oklch(0.985 0 0); /* #fafafa */
+  --card: oklch(0.205 0 0); /* #171717 */
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.673 0.182 276.935); /* indigo-400 #818cf8 */
+  --primary-foreground: oklch(0.257 0.09 281.288); /* indigo-950 #1e1b4b */
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0); /* #262626 */
+  --muted-foreground: oklch(0.708 0 0); /* #a3a3a3 */
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216); /* red-400 #f87171 */
+  --info: oklch(0.707 0.165 254.624); /* blue-400 #60a5fa */
+  --success: oklch(0.792 0.209 151.711); /* green-400 #4ade80 */
+  --warning: oklch(0.828 0.189 84.429); /* amber-400 #fbbf24 */
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.673 0.182 276.935);
+}
+
+/* A clear product (a varnish, a medium): a hatch that shows on both themes. */
+@utility swatch-clear {
+  background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklch, var(--muted-foreground) 40%, transparent) 4px 8px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

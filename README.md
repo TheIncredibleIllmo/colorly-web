@@ -1,6 +1,28 @@
 # colorly-web
 
-Colorly web app (Next.js). Design docs live in the sibling repo: [colorly-api/docs](../colorly-api/docs/README.md).
+Colorly web app (Next.js 16). Design docs live in the sibling repo: [colorly-api/docs](../colorly-api/docs/README.md).
+
+## Run it
+
+Needs Node 24 and the API running locally: start the AppHost in `../colorly-api` (`dotnet run --project Colorly.AppHost`). The API's CORS already allows `http://localhost:3000`.
+
+```bash
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:15180
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+Explore is empty until the catalog is imported: in `../colorly-api`, upload a CSV through the Admin import (Claude Code: `/seed-paints <file>`). `../colorly-extractor/output/vallejo_all.csv` has 728 Vallejo paints.
+
+## Checks
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
+When the API's routes or DTOs change, run `npm run api:types` with the AppHost running and commit `src/lib/api-types.ts`.
+
+`azure-pipelines/ci.yml` runs the same checks on pull requests once it is registered as a pipeline in Azure DevOps.
 
 ## Contributing
 
