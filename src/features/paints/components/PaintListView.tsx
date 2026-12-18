@@ -17,6 +17,7 @@ import { LoadError } from './LoadError';
 import { PaintDetailDialog } from './PaintDetailDialog';
 import { PaintFilterBar } from './PaintFilterBar';
 import { PaintRow } from './PaintRow';
+import { PaintToggles } from './PaintToggles';
 import { SearchField } from './SearchField';
 
 /** Explore level 3: the filtered paint list. The filters are the page's query string, so Back and shared links work. */
@@ -97,7 +98,14 @@ export function PaintListView() {
         <p className="py-8 text-center text-muted-foreground">{t('noResults')}</p>
       ) : (
         <ul className={paints.isPlaceholderData ? 'opacity-60' : undefined}>
-          {items.map((paint) => <PaintRow key={paint.id} paint={paint} onOpen={setOpenPaintId} />)}
+          {items.map((paint) => (
+            <PaintRow
+              key={paint.id}
+              paint={paint}
+              onOpen={setOpenPaintId}
+              actions={<PaintToggles paintId={paint.id} isFavorite={paint.isFavorite ?? false} inExistences={paint.inExistences ?? false} />}
+            />
+          ))}
         </ul>
       )}
 

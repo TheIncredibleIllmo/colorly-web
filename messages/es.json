@@ -10,7 +10,16 @@
     "explore": "Explorar",
     "themeToDark": "Cambiar al tema oscuro",
     "themeToLight": "Cambiar al tema claro",
-    "language": "Idioma"
+    "language": "Idioma",
+    "match": "Identificar",
+    "recipes": "Recetas",
+    "existences": "Existencias",
+    "favorites": "Favoritas",
+    "admin": "Admin",
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "account": "Cuenta",
+    "mainNav": "Navegación principal"
   },
   "explore": {
     "title": "Explorar",
@@ -71,6 +80,39 @@
       "similar": "Parecidas en otras marcas",
       "noCloseMatch": "No hay una pintura parecida en otras marcas.",
       "match": "{confidence}% de coincidencia"
-    }
+    },
+    "addFavorite": "Añadir a favoritas",
+    "removeFavorite": "Quitar de favoritas",
+    "addExistence": "Añadir a Existencias",
+    "removeExistence": "Quitar de Existencias",
+    "toggleError": "No se guardó. Inténtalo de nuevo.",
+    "mine": "Mías",
+    "mineAny": "Todas",
+    "mineOwned": "En mis Existencias",
+    "mineNotOwned": "Fuera de mis Existencias"
+  },
+  "auth": {
+    "tagline": "Encuentra, identifica y mezcla pinturas de miniaturas de todas las marcas.",
+    "continue": "Continuar",
+    "newHere": "¿Eres nuevo? Continuar también crea tu cuenta, en una página segura de Microsoft.",
+    "explore": "Explorar sin iniciar sesión",
+    "signInNeeded": "Inicia sesión para usar esta página.",
+    "signingIn": "Iniciando sesión…",
+    "expired": "Tu sesión terminó. Inicia sesión de nuevo para continuar."
+  },
+  "favorites": {
+    "title": "Favoritas",
+    "empty": "Aún no tienes pinturas favoritas. Toca el corazón de una pintura para guardarla aquí.",
+    "emptyFiltered": "Ninguna favorita coincide con estos filtros."
+  },
+  "existences": {
+    "title": "Existencias",
+    "empty": "Aún no hay nada en tus Existencias. Toca la caja de una pintura para añadirla.",
+    "emptyFiltered": "Ninguna pintura de tus Existencias coincide con estos filtros.",
+    "quantity": "{count, plural, one {# bote} other {# botes}}",
+    "increase": "Un bote más",
+    "decrease": "Un bote menos",
+    "quantityOf": "Botes de {name}",
+    "total": "{paints, plural, one {# pintura} other {# pinturas}}"
   }
 }

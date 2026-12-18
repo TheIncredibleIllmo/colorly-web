@@ -108,6 +108,23 @@ export interface paths {
         patch: operations["AssignRole"];
         trace?: never;
     };
+    "/api/v1/admin/paints/imports/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an import and undo what it already did (Admin) */
+        post: operations["CancelCatalogImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/paints/imports/{id}": {
         parameters: {
             query?: never;
@@ -358,7 +375,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Add a paint to your Existences (adding it again does nothing) */
+        /** Add a paint to your Existences, or set how many pots you own with ?quantity= (adding it again without a quantity does nothing) */
         put: operations["AddToInventory"];
         post?: never;
         /** Remove a paint from your Existences (a paint that isn't there is fine; favorites are untouched) */
@@ -583,6 +600,20 @@ export interface components {
             slug: string;
             logoUrl?: null | string;
         };
+        CatalogImportCancelled: {
+            /**
+             * Format: int32
+             * @description The import that was cancelled.
+             */
+            importId: number;
+            /**
+             * Format: int32
+             * @description How many imported rows were undone. The same number when the import was already cancelled.
+             */
+            rolledBackRows: number;
+            /** @description true when an earlier cancel had already done the work; nothing changed this time. */
+            alreadyCancelled: boolean;
+        };
         CatalogImportDto: {
             /** Format: int32 */
             id: number;
@@ -596,6 +627,8 @@ export interface components {
             succeeded: number;
             /** Format: int32 */
             failed: number;
+            /** Format: int32 */
+            cancelledRows: number;
             errors: components["schemas"]["CatalogImportError"][];
         };
         CatalogImportError: {
@@ -735,6 +768,11 @@ export interface components {
             isFavorite: boolean;
             /** Format: date-time */
             addedAt: string;
+            /**
+             * Format: int32
+             * @description How many pots of this paint you own.
+             */
+            quantity: number;
         };
         /** @description The color read from a photo. All three channels are required, so a missing one is not read as 0. */
         MatchColorQuery: {
@@ -1039,11 +1077,6 @@ export interface components {
         };
         UpdatePaintCommand: {
             isDiscontinued: boolean;
-            /**
-             * @description The Admin checked the bottles: every barcode saved is confirmed, including one the catalog import worked out.
-             *     Without it, a worked-out barcode sent back unchanged stays marked as worked out.
-             */
-            confirmBarcodes?: boolean;
             /** Format: int32 */
             brandId: number;
             /** @description The English name, the one shown when no other language is asked for. */
@@ -1590,6 +1623,64 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CancelCatalogImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportCancelled"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2616,7 +2707,9 @@ export interface operations {
     };
     AddToInventory: {
         parameters: {
-            query?: never;
+            query?: {
+                quantity?: number;
+            };
             header?: never;
             path: {
                 paintId: number;
