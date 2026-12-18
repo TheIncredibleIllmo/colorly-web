@@ -22,7 +22,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 When the API's routes or DTOs change, run `npm run api:types` with the AppHost running and commit `src/lib/api-types.ts`.
 
-`azure-pipelines/ci.yml` runs the same checks on pull requests once it is registered as a pipeline in Azure DevOps.
+`azure-pipelines/ci.yml` runs the same checks on every pull request into `main`. It is the `colorly-web-ci` pipeline in Azure DevOps, separate from `colorly-api-ci`, and has no secrets or deploy steps.
 
 ## Contributing
 
