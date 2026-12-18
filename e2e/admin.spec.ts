@@ -37,6 +37,7 @@ test.describe('Admin', () => {
 
     await signInAs({ role: 'Admin' });
     await page.goto('/en/admin');
+    await byId(page, 'tab-users').click();
     await byId(page, 'users-search').fill(painterName);
     await page.keyboard.press('Enter');
     const row = byId(page, 'user-row').filter({ hasText: painterName });
@@ -85,5 +86,35 @@ test.describe('Admin', () => {
     await card.getByTestId('cancel-import').click();
     await page.getByTestId('confirm-cancel-import').click();
     await expect(card.getByTestId('import-status')).toHaveText('Cancelled', { timeout: 30_000 });
+  });
+
+  test('paints: an invalid form is refused, then add a paint, find it and mark it discontinued', async ({ page, signInAs }) => {
+    await signInAs({ role: 'Admin' });
+    await page.goto('/en/admin');
+    const name = `Admin Paint ${Date.now().toString(36)}`;
+
+    await byId(page, 'add-paint').click();
+    await page.getByTestId('paint-hex').fill('nope');
+    await page.getByTestId('save-paint').click();
+    await expect(page.getByText('Choose a brand.')).toBeVisible();
+    await expect(page.getByText('Give the paint a name.')).toBeVisible();
+    await expect(page.getByText(/Use a color like/)).toBeVisible();
+
+    await page.getByTestId('paint-brand').selectOption({ label: 'Vallejo' });
+    await page.getByTestId('paint-name').fill(name);
+    await page.getByTestId('paint-hex').fill('#336699');
+    await page.getByTestId('paint-code').fill(`E2EP-${Date.now().toString(36)}`);
+    await page.getByTestId('save-paint').click();
+    await expect(page.getByTestId('paint-form')).toHaveCount(0);
+
+    await byId(page, 'paints-search').fill(name);
+    const row = byId(page, 'admin-paint-row').filter({ hasText: name });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('#336699');
+
+    await row.getByTestId('edit-paint').click();
+    await page.getByTestId('paint-discontinued').check();
+    await page.getByTestId('save-paint').click();
+    await expect(row).toContainText('Discontinued');
   });
 });

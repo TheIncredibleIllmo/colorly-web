@@ -97,3 +97,15 @@ export function useReindex() {
     mutationFn: async () => (await apiClient.post<Schemas['ReindexSearchResult']>('/admin/search/reindex')).data,
   });
 }
+
+/** POST /paints, or PUT /paints/{id} when an id is given. The paint lists follow. */
+export function useSavePaint(id?: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: Schemas['CreatePaintCommand'] & { isDiscontinued?: boolean }) => {
+      if (id === undefined) return (await apiClient.post('/paints', request)).data;
+      return (await apiClient.put(`/paints/${id}`, request)).data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['paints'] }),
+  });
+}
