@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { CAMERA_VIDEO } from './e2e/support/camera';
 
 // Browser tests against the real web app and the real API. See docs/e2e-testing.md.
 // The API (the AppHost in ../colorly-api) must be running with E2E__SigningKey set to the same value as E2E_SIGNING_KEY here.
@@ -20,11 +21,13 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'phone',
-      // A fake camera: Chromium serves a generated test picture instead of a real device, and says yes to the permission.
+      // A fake camera: Chromium serves a flat-color video file instead of a real device, and says yes to the permission.
       use: {
         ...devices['Pixel 7'],
         permissions: ['camera'],
-        launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+        launchOptions: {
+          args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${CAMERA_VIDEO}`],
+        },
       },
     },
   ],

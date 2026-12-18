@@ -28,7 +28,11 @@ Paints are created once per worker through the API as an Admin (`seedPaints` in 
 
 ## The camera
 
-The `phone` project starts Chromium with `--use-fake-device-for-media-stream` and `--use-fake-ui-for-media-stream`, and grants the camera permission. The browser then serves a generated test picture (a green frame with a moving pattern) as the camera, with no prompt and no hardware. That proves the page asks for the camera, shows the stream and captures a frame. It does not prove that real phone cameras behave: test those by hand on a device.
+The `phone` project starts Chromium with `--use-fake-device-for-media-stream`, `--use-fake-ui-for-media-stream` (no permission prompt) and `--use-file-for-fake-video-capture=e2e/fixtures/camera.y4m`, and grants the camera permission. The browser then serves that video file as the rear camera: a flat color (`CAMERA_RGB` in `e2e/support/camera.ts`), so a capture always reads the same color. The Match test seeds a paint in exactly that color and expects a "Camera Target" paint at the top of the matches with a confidence of at least 90%.
+
+To use another color run `node e2e/support/make-camera-video.mjs R G B` and change `CAMERA_RGB` and `CAMERA_HEX` to match.
+
+This proves that the page asks for the camera, shows the stream, reads the guide box and sends the right color. It does not prove that real phone cameras behave (auto white balance, glare, a rear camera choice): test those by hand on a device. A desktop run checks that Match shows the hand-off and never asks for the camera.
 
 ## Rules
 
