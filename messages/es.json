@@ -1,0 +1,74 @@
+{
+  "common": {
+    "appName": "Colorly",
+    "loading": "Cargando…",
+    "loadError": "No se pudo cargar. Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "close": "Cerrar"
+  },
+  "nav": {
+    "explore": "Explorar",
+    "themeToDark": "Cambiar al tema oscuro",
+    "themeToLight": "Cambiar al tema claro",
+    "language": "Idioma"
+  },
+  "explore": {
+    "title": "Explorar",
+    "searchAll": "Buscar en todas las pinturas",
+    "paintCount": "{count, plural, =0 {Sin pinturas} one {# pintura} other {# pinturas}}",
+    "categoryCount": "{count, plural, =0 {Sin categorías} one {# categoría} other {# categorías}}",
+    "allBrandPaints": "Todas las pinturas de {brand}",
+    "nothingYet": "Aún no hay nada",
+    "brandNotFound": "Esta marca no existe.",
+    "backToExplore": "Volver a Explorar"
+  },
+  "paints": {
+    "allPaints": "Todas las pinturas",
+    "search": "Buscar por nombre o código…",
+    "count": "{count, plural, =0 {Sin pinturas} one {# pintura} other {# pinturas}}",
+    "noResults": "No se encontraron pinturas",
+    "clearAll": "Quitar todo",
+    "loadMore": "Cargar más",
+    "filters": "Filtros",
+    "discontinued": "Descatalogada",
+    "sort": {
+      "label": "Ordenar",
+      "default": "Código",
+      "name": "Nombre",
+      "color": "Color"
+    },
+    "availability": {
+      "any": "Todas",
+      "available": "Disponibles",
+      "discontinued": "Descatalogadas"
+    },
+    "allBrands": "Todas las marcas",
+    "allCategories": "Todas las categorías",
+    "colorFamily": {
+      "label": "Color",
+      "Red": "Rojo",
+      "Orange": "Naranja",
+      "Yellow": "Amarillo",
+      "Green": "Verde",
+      "Blue": "Azul",
+      "Purple": "Morado",
+      "Pink": "Rosa",
+      "Brown": "Marrón",
+      "White": "Blanco",
+      "Grey": "Gris",
+      "Black": "Negro"
+    },
+    "detail": {
+      "hex": "Hex",
+      "noColor": "Transparente (sin color)",
+      "released": "Lanzamiento",
+      "bottles": "Botes",
+      "volume": "{volume} ml",
+      "barcode": "Código de barras",
+      "barcodeDerived": "calculado a partir del código",
+      "similar": "Parecidas en otras marcas",
+      "noCloseMatch": "No hay una pintura parecida en otras marcas.",
+      "match": "{confidence}% de coincidencia"
+    }
+  }
+}

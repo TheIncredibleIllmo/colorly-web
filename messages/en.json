@@ -1,0 +1,74 @@
+{
+  "common": {
+    "appName": "Colorly",
+    "loading": "Loading…",
+    "loadError": "This could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "close": "Close"
+  },
+  "nav": {
+    "explore": "Explore",
+    "themeToDark": "Switch to dark theme",
+    "themeToLight": "Switch to light theme",
+    "language": "Language"
+  },
+  "explore": {
+    "title": "Explore",
+    "searchAll": "Search all paints",
+    "paintCount": "{count, plural, =0 {No paints} one {# paint} other {# paints}}",
+    "categoryCount": "{count, plural, =0 {No categories} one {# category} other {# categories}}",
+    "allBrandPaints": "All {brand} paints",
+    "nothingYet": "Nothing here yet",
+    "brandNotFound": "This brand does not exist.",
+    "backToExplore": "Back to Explore"
+  },
+  "paints": {
+    "allPaints": "All paints",
+    "search": "Search name or code…",
+    "count": "{count, plural, =0 {No paints} one {# paint} other {# paints}}",
+    "noResults": "No paints found",
+    "clearAll": "Clear all",
+    "loadMore": "Load more",
+    "filters": "Filters",
+    "discontinued": "Discontinued",
+    "sort": {
+      "label": "Sort",
+      "default": "Code",
+      "name": "Name",
+      "color": "Color"
+    },
+    "availability": {
+      "any": "Any",
+      "available": "Available",
+      "discontinued": "Discontinued"
+    },
+    "allBrands": "All brands",
+    "allCategories": "All categories",
+    "colorFamily": {
+      "label": "Color",
+      "Red": "Red",
+      "Orange": "Orange",
+      "Yellow": "Yellow",
+      "Green": "Green",
+      "Blue": "Blue",
+      "Purple": "Purple",
+      "Pink": "Pink",
+      "Brown": "Brown",
+      "White": "White",
+      "Grey": "Grey",
+      "Black": "Black"
+    },
+    "detail": {
+      "hex": "Hex",
+      "noColor": "Clear (no color)",
+      "released": "Released",
+      "bottles": "Bottles",
+      "volume": "{volume} ml",
+      "barcode": "Barcode",
+      "barcodeDerived": "worked out from the code",
+      "similar": "Similar in other brands",
+      "noCloseMatch": "No close match in other brands.",
+      "match": "{confidence}% match"
+    }
+  }
+}

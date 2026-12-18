@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { activeFilterCount, NO_FILTERS, parseFilters, toApiParams, toSearchParams } from './paintFilters';
+
+const parse = (query: string) => parseFilters(new URLSearchParams(query));
+
+describe('parseFilters', () => {
+  it('reads every filter from the URL', () => {
+    expect(parse('brandId=3&category=Model%20Color&q=white&colorFamily=blue&discontinued=false&sort=color')).toEqual({
+      brandId: 3,
+      category: 'Model Color',
+      q: 'white',
+      colorFamily: 'Blue',
+      availability: 'available',
+      sort: 'color',
+    });
+  });
+
+  it('has no filters for an empty URL', () => {
+    expect(parse('')).toEqual({ ...NO_FILTERS, brandId: undefined, category: undefined, q: undefined, colorFamily: undefined });
+  });
+
+  it.each(['brandId=0', 'brandId=-1', 'brandId=abc', 'brandId=1.5', 'brandId=99999999999999999999'])(
+    'drops an invalid brand id (%s)',
+    (query) => expect(parse(query).brandId).toBeUndefined(),
+  );
+
+  it('drops an unknown color family or sort', () => {
+    const filters = parse('colorFamily=Teal&sort=price');
+    expect(filters.colorFamily).toBeUndefined();
+    expect(filters.sort).toBe('default');
+  });
+
+  it('trims the search and cuts it at the API limit of 64 characters', () => {
+    expect(parse(`q=${'a'.repeat(70)}`).q).toHaveLength(64);
+    expect(parse('q=%20%20').q).toBeUndefined();
+  });
+
+  it('reads availability from discontinued', () => {
+    expect(parse('discontinued=true').availability).toBe('discontinued');
+    expect(parse('discontinued=maybe').availability).toBe('any');
+  });
+});
+
+describe('toSearchParams', () => {
+  it('writes only what is set, and reads back the same filters', () => {
+    const filters = parse('category=Inks&brandId=1&colorFamily=Red&discontinued=true&sort=name&q=dark');
+    expect(toSearchParams(filters).toString()).toBe('brandId=1&category=Inks&q=dark&colorFamily=Red&discontinued=true&sort=name');
+    expect(parseFilters(toSearchParams(filters))).toEqual(filters);
+  });
+
+  it('writes nothing for the defaults', () => {
+    expect(toSearchParams(NO_FILTERS).toString()).toBe('');
+  });
+});
+
+describe('toApiParams', () => {
+  it('adds the page window of 20', () => {
+    expect(toApiParams(parse('brandId=2'), 40)).toEqual({ brandId: '2', skip: 40, take: 20 });
+  });
+});
+
+describe('activeFilterCount', () => {
+  it('counts search, color and availability but not brand or category', () => {
+    expect(activeFilterCount(parse('brandId=1&category=Inks'))).toBe(0);
+    expect(activeFilterCount(parse('q=x&colorFamily=Red&discontinued=false'))).toBe(3);
+  });
+});

@@ -1,0 +1,84 @@
+/* PrimeReact's structure, icons and PrimeFlex utilities; the theme itself is the swappable <link> in the layout. */
+@import 'primereact/resources/primereact.min.css';
+@import 'primeicons/primeicons.css';
+@import 'primeflex/primeflex.css';
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: var(--font-family);
+  background: var(--surface-ground);
+  color: var(--text-color);
+}
+
+a {
+  color: var(--primary-color);
+}
+
+.app-header {
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--surface-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-header a,
+.app-logo {
+  color: var(--text-color);
+}
+
+.app-main {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+/* A paint's color. The hex comes from the API and is set inline. */
+.swatch {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--surface-border);
+}
+
+.swatch-clear {
+  background: repeating-linear-gradient(45deg, var(--surface-100), var(--surface-100) 4px, var(--surface-200) 4px, var(--surface-200) 8px);
+}
+
+.tile {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.15s;
+}
+
+.tile:hover {
+  box-shadow: 0 0 0 2px var(--primary-color);
+}
+
+.tile-dimmed {
+  opacity: 0.5;
+}
+
+.paint-row {
+  cursor: pointer;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.paint-row:hover {
+  background: var(--surface-hover);
+}
+
+.color-chip {
+  width: 1.75rem;
+  height: 1.75rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.color-chip[aria-pressed='true'] {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
+}
