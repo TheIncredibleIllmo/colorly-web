@@ -40,3 +40,7 @@ This proves that the page asks for the camera, shows the stream, reads the guide
 - Wait for the API's answer (`page.waitForResponse`) before leaving a page that just saved something, or the browser cancels the call.
 - No fixed sleeps. Assertions retry on their own.
 - English locale (`/en/...`) unless the test is about Spanish.
+- Next keeps the screens you came from alive but hidden, so a `data-testid` can match twice: in a test, look only at the visible one (`[data-testid="x"]:visible`).
+- A second person in a test gets their own browser context (`browser.newContext()` and `signIn`), never a cleared cookie in the same one: a request still in flight can write the old cookie back.
+- Workers are set to 2 in `playwright.config.ts`. The dev server compiles each page on first visit, and with more workers the sign-out and camera tests become flaky. Against a built app (`npm run build && npm start`) more workers are fine.
+- Not covered locally: changing a person's role (the API also writes it to Entra) and the real Microsoft sign-in page.

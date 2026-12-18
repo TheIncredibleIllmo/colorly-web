@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import type { SeededPaint } from './support/api';
+import { signIn } from './support/auth';
 
 /** Next keeps the screens you came from alive but hidden, so a test id can match there too: only the visible one counts. */
 const byId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]:visible`);
@@ -67,7 +68,7 @@ test.describe('recipes', () => {
     await expect(byId(page, 'recipes-empty')).toBeVisible();
   });
 
-  test("one person cannot open another's recipe", async ({ page, signInAs, paints, context }) => {
+  test("one person cannot open another's recipe", async ({ page, browser, signInAs, paints }, testInfo) => {
     await signInAs();
     await page.goto('/en/recipes/new');
     await byId(page, 'recipe-name').fill('Private');
@@ -76,10 +77,13 @@ test.describe('recipes', () => {
     await expect(byId(page, 'recipe-title')).toHaveText('Private');
     const url = page.url();
 
-    await context.clearCookies();
-    await signInAs();
-    await page.goto(url);
-    await expect(byId(page, 'recipe-not-found')).toBeVisible();
+    // Someone else, in a browser of their own, so the two cookies cannot get mixed up.
+    const other = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    await signIn(other, { userId: `other-${Date.now().toString(36)}` });
+    const otherPage = await other.newPage();
+    await otherPage.goto(url);
+    await expect(otherPage.getByTestId('recipe-not-found')).toBeVisible();
+    await other.close();
   });
 
   test('converts a recipe to another brand', async ({ page, signInAs, paints }) => {
