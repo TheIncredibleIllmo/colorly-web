@@ -335,5 +335,33 @@
     "cancel": "Cancelar",
     "deleteConfirm": "Borrar todo",
     "deleteError": "No se pudo eliminar la cuenta. Inténtalo de nuevo."
+  },
+  "onboarding": {
+    "replayTour": "Repetir el recorrido",
+    "skip": "Omitir",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "done": "Listo",
+    "progress": "Paso {current} de {total}",
+    "explore": {
+      "title": "Encuentra cualquier pintura",
+      "content": "Explora marcas y gamas, o busca en todo el catálogo por nombre o código."
+    },
+    "match": {
+      "title": "Iguala un color con tu cámara",
+      "content": "Apunta la cámara a una miniatura y obtén al instante las pinturas más parecidas."
+    },
+    "recipes": {
+      "title": "Guarda tus recetas",
+      "content": "Crea y guarda mezclas de pintura propias para no olvidar nunca una fórmula."
+    },
+    "existences": {
+      "title": "Controla las pinturas que tienes",
+      "content": "Escanea el código de barras o el código de un bote para añadirlo a tus Existencias."
+    },
+    "favorites": {
+      "title": "Guarda tus pinturas favoritas",
+      "content": "Toca el corazón de cualquier pintura para encontrarla luego en Favoritos."
+    }
   }
 }

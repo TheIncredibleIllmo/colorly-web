@@ -23,7 +23,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   // A brand-new person for each test, so tests never see each other's favorites or Existences.
   signInAs: async ({ context }, use) => {
     await use(async (person = {}) => {
-      const full: Person = { userId: person.userId ?? `e2e-${Date.now().toString(36)}-${counter++}`, role: person.role };
+      const full: Person = { userId: person.userId ?? `e2e-${Date.now().toString(36)}-${counter++}`, role: person.role, showTour: person.showTour };
       await signIn(context, full);
       return full;
     });

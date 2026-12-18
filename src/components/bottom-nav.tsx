@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { ROUTES } from '@/config/routes';
+import { navTabId } from '@/features/onboarding/constants';
 import { Link, usePathname } from '@/i18n/navigation';
 import { NAV_ITEMS } from './main-nav';
 
@@ -18,6 +19,7 @@ export function BottomNav() {
           <Link
             key={href}
             href={href}
+            id={navTabId(labelKey)}
             data-testid={`${testId}-tab`}
             aria-current={active ? 'page' : undefined}
             className={`flex flex-col items-center gap-0.5 py-2 text-xs ${active ? 'font-medium text-foreground' : 'text-muted-foreground'}`}

@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ROUTES } from '@/config/routes';
+import { ReplayTourMenuItem } from '@/features/onboarding/components/ReplayTourMenuItem';
 import { Link } from '@/i18n/navigation';
 
 /** "Sign in" for a visitor; the avatar menu (Admin for the Admin role, Sign out) for a signed-in person. */
@@ -45,6 +46,7 @@ export function AccountMenu() {
           <SettingsIcon className="size-4" aria-hidden />
           {t('accountSettings')}
         </DropdownMenuItem>
+        <ReplayTourMenuItem />
         <DropdownMenuItem onClick={() => signOut({ redirectTo: ROUTES.explore })} data-testid="sign-out">
           <LogOutIcon className="size-4" aria-hidden />
           {t('signOut')}
