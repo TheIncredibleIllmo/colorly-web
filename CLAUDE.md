@@ -15,6 +15,7 @@ npm run lint
 npm run typecheck      # next typegen + tsc
 npm test               # Vitest
 npm run build
+npm run e2e            # Playwright; needs the API running and E2E_SIGNING_KEY (docs/e2e-testing.md)
 npm run api:types      # regenerate src/lib/api-types.ts from the running API's /openapi/v1.json
 ```
 

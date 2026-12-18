@@ -4,6 +4,12 @@ export const ROUTES = {
   explore: '/explore',
   exploreBrand: (slug: string) => `/explore/${slug}`,
   explorePaints: '/explore/paints',
+  login: '/login',
+  match: '/match',
+  recipes: '/recipes',
+  existences: '/existences',
+  favorites: '/favorites',
+  admin: '/admin',
 } as const;
 
 /** The paint list for a brand, optionally one of its categories. */

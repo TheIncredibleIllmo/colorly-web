@@ -10,3 +10,15 @@ export const QUERY_RETRIES = 2;
 
 /** Where the chosen theme is kept on this device. */
 export const THEME_STORAGE_KEY = 'colorly-theme';
+
+/** A sign-in lasts a week from the moment the person entered their password; after that they sign in again. */
+export const SESSION_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The Entra role claim value of an Admin. */
+export const ADMIN_ROLE = 'Admin';
+
+/** The test sign-in's token lifetime (see src/lib/auth.ts, E2E_SIGNING_KEY). */
+export const E2E_TOKEN_TTL_SECONDS = 60 * 60;
+
+/** The scope every API call needs; the API refuses a token without it. */
+export const API_USER_SCOPE = 'access_as_user';

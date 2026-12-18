@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
+import { Suspense } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 import { AppHeader } from '@/components/app-header';
+import { BottomNav } from '@/components/bottom-nav';
 import { Providers } from '@/components/providers';
 import { themeBootScript } from '@/components/theme';
 import { routing } from '@/i18n/routing';
@@ -35,8 +37,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
       <body>
         <NextIntlClientProvider>
           <Providers>
-            <AppHeader />
-            <main className="mx-auto w-full max-w-5xl p-4">{children}</main>
+            {/* The bars read the URL, so they stream in after the static page shell. */}
+            <Suspense>
+              <AppHeader />
+            </Suspense>
+            <main className="mx-auto w-full max-w-5xl p-4 pb-20 md:pb-4">{children}</main>
+            <Suspense>
+              <BottomNav />
+            </Suspense>
           </Providers>
         </NextIntlClientProvider>
       </body>

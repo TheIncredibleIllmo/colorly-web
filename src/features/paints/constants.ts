@@ -10,3 +10,6 @@ export const PAGE_SIZE = 20; // the API keeps only pages of this size in its ser
 /** Skeleton placeholders shown while a list loads. */
 export const PAINT_LIST_SKELETON_ROWS = 6;
 export const BRAND_GRID_SKELETON_TILES = 4;
+
+/** The most pots of one paint a person can record (the API refuses more). */
+export const MAX_POT_QUANTITY = 999;

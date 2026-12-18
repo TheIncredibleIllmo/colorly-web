@@ -35,3 +35,4 @@ A document lives in the repo of the code it describes.
 | [seo-metadata-strategy.md](seo-metadata-strategy.md) | SEO and metadata |
 | [realtime-signalr.md](realtime-signalr.md) | SignalR for real-time updates (the recommendation is not to use it in the MVP) |
 | [unit-testing-strategy.md](unit-testing-strategy.md) | Vitest and Testing Library |
+| [e2e-testing.md](e2e-testing.md) | Playwright: running the browser tests, signing in without Microsoft, the fake camera |
