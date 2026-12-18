@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/card';
+import { ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type { ExploreBrand } from '../types';
@@ -26,7 +27,7 @@ export function BrandTile({ brand, onIntent }: { brand: ExploreBrand; onIntent?:
   if (empty) return <div aria-disabled="true" className="h-full">{content}</div>;
   return (
     <Link
-      href={`/explore/${brand.slug}`}
+      href={ROUTES.exploreBrand(brand.slug)}
       className="group/tile block h-full rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       onMouseEnter={onIntent}
       onFocus={onIntent}

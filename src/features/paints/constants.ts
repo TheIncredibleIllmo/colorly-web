@@ -1,0 +1,12 @@
+// Defaults for the paints feature.
+
+/** The search box answers at once; the list follows once typing pauses this long. */
+export const SEARCH_DELAY_MS = 300;
+export const MAX_SEARCH_LENGTH = 64;
+export const MAX_CATEGORY_LENGTH = 200;
+
+export const PAGE_SIZE = 20; // the API keeps only pages of this size in its server cache
+
+/** Skeleton placeholders shown while a list loads. */
+export const PAINT_LIST_SKELETON_ROWS = 6;
+export const BRAND_GRID_SKELETON_TILES = 4;

@@ -1,6 +1,8 @@
 // The paint list's filters, kept in the page URL so a filtered list can be shared and Back restores it.
 // Names and values are the API's (GET /api/v1/paints, docs/workflows/explore.md "Filters").
 
+import { MAX_CATEGORY_LENGTH, MAX_SEARCH_LENGTH, PAGE_SIZE } from '../constants';
+
 export const COLOR_FAMILIES = [
   'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Pink', 'Brown', 'White', 'Grey', 'Black',
 ] as const;
@@ -11,8 +13,6 @@ export type Sort = (typeof SORTS)[number];
 
 export type Availability = 'any' | 'available' | 'discontinued';
 
-export const PAGE_SIZE = 20; // the API keeps only pages of this size in its server cache
-export const MAX_SEARCH_LENGTH = 64;
 
 export interface PaintFilters {
   brandId?: number;
@@ -43,7 +43,7 @@ export function parseFilters(params: URLSearchParams): PaintFilters {
   const discontinued = params.get('discontinued');
   return {
     brandId: positiveInt(params.get('brandId')),
-    category: text(params.get('category'), 200),
+    category: text(params.get('category'), MAX_CATEGORY_LENGTH),
     q: text(params.get('q')),
     colorFamily,
     availability: discontinued === 'false' ? 'available' : discontinued === 'true' ? 'discontinued' : 'any',

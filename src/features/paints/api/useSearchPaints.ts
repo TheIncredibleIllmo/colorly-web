@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
-import { PAGE_SIZE, type PaintFilters, toApiParams } from '../lib/paintFilters';
+import { PAGE_SIZE } from '../constants';
+import { type PaintFilters, toApiParams } from '../lib/paintFilters';
 import type { PaintListPage } from '../types';
 
 /**

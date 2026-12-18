@@ -4,10 +4,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { searchPaintsRoute } from '@/config/routes';
 import { useRouter } from '@/i18n/navigation';
 import { exploreBrandOptions } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
-import { MAX_SEARCH_LENGTH } from '../lib/paintFilters';
+import { BRAND_GRID_SKELETON_TILES, MAX_SEARCH_LENGTH } from '../constants';
 import { BrandTile } from './BrandTile';
 import { LoadError } from './LoadError';
 import { SearchField } from './SearchField';
@@ -28,7 +29,7 @@ export function BrandsView() {
         onSubmit={(event) => {
           event.preventDefault();
           const q = search.trim();
-          if (q) router.push(`/explore/paints?q=${encodeURIComponent(q)}`);
+          if (q) router.push(searchPaintsRoute(q));
         }}
       >
         <SearchField
@@ -43,7 +44,7 @@ export function BrandsView() {
       {brands.isError && <LoadError onRetry={() => brands.refetch()} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {brands.isPending
-          ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-32 rounded-xl" />)
+          ? Array.from({ length: BRAND_GRID_SKELETON_TILES }, (_, index) => <Skeleton key={index} className="h-32 rounded-xl" />)
           : brands.data?.map((brand) => (
               // The next level is fetched as soon as the visitor points at a tile.
               <BrandTile key={brand.id} brand={brand} onIntent={() => queryClient.prefetchQuery(exploreBrandOptions(brand.id))} />
