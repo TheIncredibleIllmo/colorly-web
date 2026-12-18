@@ -15,6 +15,10 @@ New doc, not in the original MVP doc. Adds a guided product tour shown the first
 
 ## Where the tour lives
 
+> **As built (2026-12-18):** `OnboardingProvider` (in `features/onboarding/components/`) is mounted in `Providers`, around the whole app, not in the authenticated layout, so the account menu's **Replay tour** works from any page. It starts the tour only for a signed-in person, never on `/login`, after a short delay (`TOUR_START_DELAY_MS`). The steps point at the nav: the top bar's links (`#explore-nav`, `#match-nav`, ...) on a desktop and the bottom tabs (`#explore-nav-tab`, ...) on a phone (`buildTour(onPhone)`); the Recipes step points at the Recipes tab, not at a button only that page has. `TourCard` uses the app's shadcn `Card` and `Button`. Playwright (`e2e/onboarding.spec.ts`): signing a test person in marks the tour as seen unless the test asks for it (`signInAs({ showTour: true })`), or its overlay would block every other test.
+
+The design below is the original plan.
+
 Wraps the authenticated app shell, not the whole app — the tour points at Recipes, Existences and Favorites, which need a signed-in user, and [authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/auth/authentication-strategy.md) already distinguishes public vs. authenticated routes:
 
 ```typescript

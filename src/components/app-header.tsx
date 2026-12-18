@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Suspense } from 'react';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/config/routes';
+import { navLinkId } from '@/features/onboarding/constants';
 import { Link, usePathname } from '@/i18n/navigation';
 import { AccountMenu } from './account-menu';
 import { LocaleSwitcher } from './locale-switcher';
@@ -34,6 +35,7 @@ export function AppHeader() {
               <Link
                 key={href}
                 href={href}
+                id={navLinkId(labelKey)}
                 data-testid={testId}
                 aria-current={active ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 hover:text-foreground ${active ? 'font-medium text-foreground' : 'text-muted-foreground'}`}

@@ -335,5 +335,33 @@
     "cancel": "Cancel",
     "deleteConfirm": "Delete everything",
     "deleteError": "The account could not be deleted. Try again."
+  },
+  "onboarding": {
+    "replayTour": "Replay tour",
+    "skip": "Skip",
+    "next": "Next",
+    "back": "Back",
+    "done": "Done",
+    "progress": "Step {current} of {total}",
+    "explore": {
+      "title": "Find any paint",
+      "content": "Browse brands and ranges, or search the whole catalog by name or code."
+    },
+    "match": {
+      "title": "Match a color with your camera",
+      "content": "Point your camera at a mini and get ranked paint matches instantly."
+    },
+    "recipes": {
+      "title": "Save your recipes",
+      "content": "Build and save custom paint mixes so you never forget a formula."
+    },
+    "existences": {
+      "title": "Track the paints you own",
+      "content": "Scan a pot's barcode or code to add it to your Existences."
+    },
+    "favorites": {
+      "title": "Keep your favorite paints",
+      "content": "Tap the heart on any paint to find it again in Favorites."
+    }
   }
 }
