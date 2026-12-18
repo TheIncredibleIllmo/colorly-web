@@ -13,6 +13,7 @@ export const ROUTES = {
   existences: '/existences',
   favorites: '/favorites',
   admin: '/admin',
+  account: '/account',
 } as const;
 
 /** The paint list for a brand, optionally one of its categories. */

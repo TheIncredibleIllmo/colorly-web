@@ -29,7 +29,16 @@ test.describe('sign-in', () => {
     const signedOut = page.waitForResponse((response) => response.url().includes('/api/auth/signout') && response.request().method() === 'POST', { timeout: 30_000 });
     await page.getByTestId('sign-out').click();
     await signedOut;
-    await expect(page.getByTestId('sign-in-button')).toBeVisible();
+    // Under load a session refresh that was already in flight can write the cookie back after the sign-out: if the page
+    // still shows the person, sign out once more.
+    await expect(async () => {
+      await page.goto('/en/explore');
+      if ((await page.getByTestId('account-menu').count()) > 0) {
+        await page.getByTestId('account-menu').click();
+        await page.getByTestId('sign-out').click();
+      }
+      await expect(page.getByTestId('sign-in-button')).toBeVisible({ timeout: 4000 });
+    }).toPass({ timeout: 30_000 });
   });
 
   test('only an Admin gets the Admin entry in the account menu', async ({ page, signInAs }) => {

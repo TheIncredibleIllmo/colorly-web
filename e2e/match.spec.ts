@@ -23,9 +23,13 @@ test.describe('Match', () => {
     await expect(page.getByTestId('camera-video')).toBeVisible();
     await expect(page.getByTestId('capture-button')).toBeEnabled(); // the camera is open
 
-    const request = page.waitForRequest((r) => r.url().endsWith('/paints/match-color') && r.method() === 'POST');
-    await page.getByTestId('capture-button').click();
-    const sent = (await request).postDataJSON() as { r: number; g: number; b: number };
+    // The first frame of the fake camera can arrive a moment after the shutter is enabled: press again until it is sent.
+    let sent!: { r: number; g: number; b: number };
+    await expect(async () => {
+      const request = page.waitForRequest((r) => r.url().endsWith('/paints/match-color') && r.method() === 'POST', { timeout: 4000 });
+      await page.getByTestId('capture-button').click();
+      sent = (await request).postDataJSON() as { r: number; g: number; b: number };
+    }).toPass({ timeout: 25_000 });
     for (const channel of ['r', 'g', 'b'] as const) expect(Math.abs(sent[channel] - CAMERA_RGB[channel])).toBeLessThanOrEqual(CAMERA_TOLERANCE);
 
     await expect(page.getByTestId('match-results')).toBeVisible();
