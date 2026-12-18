@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderWithIntl } from '@/test/render';
-import { THEME_STORAGE_KEY } from './theme';
+import { THEME_STORAGE_KEY } from '@/config/constants';
 import { ThemeToggle } from './theme-toggle';
 
 describe('ThemeToggle', () => {

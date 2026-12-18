@@ -6,17 +6,18 @@ import { ArrowLeftIcon, FunnelXIcon, LoaderCircleIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ROUTES } from '@/config/routes';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { useSearchPaints } from '../api/useSearchPaints';
-import { activeFilterCount, MAX_SEARCH_LENGTH, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
+import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS, SEARCH_DELAY_MS } from '../constants';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
 import { LoadError } from './LoadError';
 import { PaintDetailDialog } from './PaintDetailDialog';
 import { PaintFilterBar } from './PaintFilterBar';
 import { PaintRow } from './PaintRow';
 import { SearchField } from './SearchField';
-
-const SEARCH_DELAY_MS = 300;
 
 /** Explore level 3: the filtered paint list. The filters are the page's query string, so Back and shared links work. */
 export function PaintListView() {
@@ -31,7 +32,7 @@ export function PaintListView() {
 
   const apply = (next: PaintFilters) => {
     const query = toSearchParams(next).toString();
-    router.replace(query ? `/explore/paints?${query}` : '/explore/paints', { scroll: false });
+    router.replace(query ? `${ROUTES.explorePaints}?${query}` : ROUTES.explorePaints, { scroll: false });
   };
 
   // The search box answers at once; the list follows once typing pauses.
@@ -42,18 +43,16 @@ export function PaintListView() {
     setUrlSearch(filters.q);
     if ((search.trim() || undefined) !== filters.q) setSearch(filters.q ?? '');
   }
+  const typed = useDebouncedValue(search.trim() || undefined, SEARCH_DELAY_MS);
   useEffect(() => {
-    const q = search.trim() || undefined;
-    if (q === filters.q) return;
-    const timer = setTimeout(() => apply({ ...filters, q }), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on typing only
-  }, [search]);
+    if (typed !== filters.q) apply({ ...filters, q: typed });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the typing pauses, not when the URL changes
+  }, [typed]);
 
   const items = paints.data?.pages.flatMap((page) => page.items) ?? [];
   const total = paints.data?.pages[0]?.total;
   const title = brand ? [brand.name, filters.category].filter(Boolean).join(' · ') : t('allPaints');
-  const backHref = brand ? `/explore/${brand.slug}` : '/explore';
+  const backHref = brand ? ROUTES.exploreBrand(brand.slug) : ROUTES.explore;
 
   return (
     <section className="flex flex-col gap-4">
@@ -92,7 +91,7 @@ export function PaintListView() {
 
       {paints.isPending ? (
         <div className="flex flex-col gap-2">
-          {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-14" />)}
+          {Array.from({ length: PAINT_LIST_SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-14" />)}
         </div>
       ) : items.length === 0 && !paints.isError ? (
         <p className="py-8 text-center text-muted-foreground">{t('noResults')}</p>

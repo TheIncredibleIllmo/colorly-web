@@ -1,8 +1,8 @@
 // Light and dark are the .dark class on <html>, which switches the CSS variables in globals.css. The choice is kept on
 // this device only. See docs/ui-styling-strategy.md ("Theming").
-export type ThemeMode = 'light' | 'dark';
+import { THEME_STORAGE_KEY } from '@/config/constants';
 
-export const THEME_STORAGE_KEY = 'colorly-theme';
+export type ThemeMode = 'light' | 'dark';
 
 /** Runs before the page paints, so a dark-theme visitor never sees a light flash. */
 export const themeBootScript = `try{if(localStorage.getItem('${THEME_STORAGE_KEY}')==='dark')document.documentElement.classList.add('dark')}catch(e){}`;

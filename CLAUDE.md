@@ -37,6 +37,7 @@ npm run api:types      # regenerate src/lib/api-types.ts from the running API's 
 - Prefix names with `colorly-`.
 - Docs live with the code they describe: web app docs in `docs/` here, API, database, infrastructure and product-wide docs in `colorly-api/docs`. Link to the other repo by its full GitHub address, never a `../` path. `npm run docs:check` checks it (CI and the pre-commit hook run it); see [docs/README.md](docs/README.md#where-docs-live).
 - Work on a feature branch and open a pull request. Never commit or push to `main`.
+- No magic numbers or strings: name them in `src/config/constants.ts`, `src/config/routes.ts` or the feature's `constants.ts`.
 - No `any`. Put `"use client"` only where state, effects or browser APIs are needed.
 - Never expose server secrets through `NEXT_PUBLIC_*` variables.
 - Every text in both `messages/en.json` and `messages/es.json`; every hook, helper and component with logic gets a co-located test.

@@ -5,14 +5,12 @@ import { useParams } from 'next/navigation';
 import { ArrowLeftIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { brandPaintsRoute, ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { CategoryTile } from './CategoryTile';
 import { LoadError } from './LoadError';
-
-const paintsHref = (brandId: number, category?: string) =>
-  `/explore/paints?brandId=${brandId}${category ? `&category=${encodeURIComponent(category)}` : ''}`;
 
 /** Explore level 2: "All {brand} paints", then a tile per category. The URL has the slug; the API wants the id. */
 export function BrandCategoriesView() {
@@ -23,7 +21,7 @@ export function BrandCategoriesView() {
   const page = useExploreBrand(brandId);
 
   const back = (
-    <Link href="/explore" className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
+    <Link href={ROUTES.explore} className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
       <ArrowLeftIcon className="size-4" aria-hidden />
       {t('backToExplore')}
     </Link>
@@ -71,7 +69,7 @@ export function BrandCategoriesView() {
           <CategoryTile
             title={t('allBrandPaints', { brand: brand.name })}
             count={String(brand.paintCount)}
-            href={paintsHref(brand.id)}
+            href={brandPaintsRoute(brand.id)}
           />
           {categories.map((category) => (
             <CategoryTile
@@ -79,7 +77,7 @@ export function BrandCategoriesView() {
               title={category.name}
               count={String(category.paintCount)}
               colors={category.sampleHexCodes}
-              href={paintsHref(brand.id, category.name)}
+              href={brandPaintsRoute(brand.id, category.name)}
             />
           ))}
         </div>

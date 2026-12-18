@@ -1,11 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
+import { CATALOG_STALE_TIME_MS, QUERY_RETRIES } from '@/config/constants';
 
 export function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 60_000, // the 60 s max-age the API sends on catalog reads, see docs/architecture/caching-strategy.md
-        retry: 2,
+        staleTime: CATALOG_STALE_TIME_MS,
+        retry: QUERY_RETRIES,
         refetchOnWindowFocus: false,
       },
     },
