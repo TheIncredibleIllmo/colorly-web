@@ -1,0 +1,89 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { signIn } from './support/auth';
+
+/** Next keeps the screens you came from alive but hidden, so a test id can match there too: only the visible one counts. */
+const byId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]:visible`);
+
+test.describe('Admin', () => {
+  test('a visitor is sent to sign in, and a Painter back to Explore', async ({ page, signInAs }) => {
+    await page.goto('/en/admin');
+    await expect(page).toHaveURL(/\/en\/login/);
+    await signInAs();
+    await page.goto('/en/admin');
+    await expect(page).toHaveURL(/\/en\/explore/);
+    await expect(page.getByTestId('nav-admin')).toHaveCount(0);
+  });
+
+  test('an Admin finds the way in from the top bar and sees the tabs', async ({ page, signInAs }) => {
+    await signInAs({ role: 'Admin' });
+    await page.goto('/en/explore');
+    // A phone has no Admin link in the top bar; its header has a shield button instead.
+    await page.locator('[data-testid="nav-admin"]:visible, [data-testid="header-admin"]:visible').click();
+    await expect(page).toHaveURL(/\/en\/admin/);
+    await expect(byId(page, 'admin-view')).toBeVisible();
+  });
+
+  test('users: search, suspend and restore', async ({ page, browser, signInAs }, testInfo) => {
+    // The painter signs in once so the API knows them.
+    const painterName = `painter-${Date.now().toString(36)}`;
+    // A separate browser context, so the painter's cookie cannot get mixed up with the Admin's.
+    const painterContext = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    await signIn(painterContext, { userId: painterName });
+    const painterPage = await painterContext.newPage();
+    await painterPage.goto('/en/favorites');
+    await expect(painterPage.getByTestId('collection-empty')).toBeVisible();
+    await painterContext.close();
+
+    await signInAs({ role: 'Admin' });
+    await page.goto('/en/admin');
+    await byId(page, 'users-search').fill(painterName);
+    await page.keyboard.press('Enter');
+    const row = byId(page, 'user-row').filter({ hasText: painterName });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId('user-status')).toHaveText('Active');
+
+    await row.getByTestId('suspend-user').click();
+    await page.getByTestId('confirm-suspend').click();
+    await expect(row.getByTestId('user-status')).toHaveText('Suspended');
+    await row.getByTestId('restore-user').click();
+    await expect(row.getByTestId('user-status')).toHaveText('Active');
+    // Changing a role also writes to Entra (Microsoft Graph), which a local run does not have: not covered here.
+  });
+
+  test('brands: add one with a name another brand already has, then a new one', async ({ page, signInAs }) => {
+    await signInAs({ role: 'Admin' });
+    await page.goto('/en/admin');
+    await byId(page, 'tab-brands').click();
+    const name = `E2E Brand ${Date.now().toString(36)}`;
+
+    await byId(page, 'add-brand').click();
+    await page.getByTestId('brand-name').fill('Vallejo');
+    await page.getByTestId('save-brand').click();
+    await expect(page.getByTestId('brand-error')).toContainText('Another brand');
+
+    await page.getByTestId('brand-name').fill(name);
+    await page.getByTestId('save-brand').click();
+    await expect(byId(page, 'brand-row').filter({ hasText: name })).toHaveCount(1);
+  });
+
+  test('import: upload a CSV, see a failed row, cancel it', async ({ page, signInAs }) => {
+    await signInAs({ role: 'Admin' });
+    await page.goto('/en/admin');
+    await byId(page, 'tab-import').click();
+    const code = `E2EI-${Date.now().toString(36)}`;
+    const csv = `brand,name,brandCode,rgbR,rgbG,rgbB\nVallejo,Import ${code},${code},10,20,30\nNoSuchBrand,Nothing,X1,1,2,3\n`;
+    // The file input is hidden behind the "Choose CSV" button, so it is not filtered by visibility.
+    await page.getByTestId('import-file').setInputFiles({ name: 'paints.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+
+    const card = byId(page, 'import-card');
+    await expect(card).toHaveCount(1);
+    await expect(card.getByTestId('import-status')).toHaveText('Completed', { timeout: 30_000 });
+    await expect(card.getByTestId('import-totals')).toContainText('1 failed');
+    await expect(card.getByTestId('import-errors')).toBeVisible();
+
+    await card.getByTestId('cancel-import').click();
+    await page.getByTestId('confirm-cancel-import').click();
+    await expect(card.getByTestId('import-status')).toHaveText('Cancelled', { timeout: 30_000 });
+  });
+});

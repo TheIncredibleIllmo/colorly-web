@@ -200,5 +200,119 @@
     "convertedPoor": "Some matches are poor.",
     "confidence": "{value}% match",
     "noEquivalent": "No equivalent"
+  },
+  "admin": {
+    "title": "Admin",
+    "tabs": {
+      "users": "Users",
+      "brands": "Brands",
+      "import": "Import",
+      "paints": "Paints"
+    },
+    "users": {
+      "search": "Search by name or email",
+      "searchButton": "Search",
+      "user": "User",
+      "role": "Role",
+      "status": "Status",
+      "actions": "Actions",
+      "roleOf": "Role of {name}",
+      "roleChanged": "Role changed.",
+      "actionError": "That did not work. Try again.",
+      "roles": {
+        "Painter": "Painter",
+        "Admin": "Admin"
+      },
+      "statuses": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "erased": "Erased"
+      },
+      "suspend": "Suspend",
+      "restore": "Restore",
+      "suspendTitle": "Suspend {name}?",
+      "suspendBody": "They will be locked out until you restore them.",
+      "cancel": "Cancel",
+      "empty": "No users found.",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page}"
+    },
+    "brands": {
+      "add": "Add brand",
+      "edit": "Edit brand",
+      "editBrand": "Edit {name}",
+      "name": "Name",
+      "slug": "Slug",
+      "slugHint": "Blank: made from the name",
+      "logo": "Logo",
+      "logoHint": "PNG, JPEG or WebP, up to 1 MB.",
+      "actions": "Actions",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Brand saved.",
+      "nameRequired": "Give the brand a name.",
+      "conflict": "Another brand has that name or slug.",
+      "saveError": "The brand could not be saved."
+    },
+    "import": {
+      "hint": "Choose a catalog CSV. Its rows are imported in the background.",
+      "choose": "Choose CSV",
+      "none": "No imports started in this visit.",
+      "loading": "Loading…",
+      "statuses": {
+        "Processing": "Processing",
+        "Completed": "Completed",
+        "Cancelling": "Cancelling",
+        "Cancelled": "Cancelled"
+      },
+      "rows": "{done} of {total} rows",
+      "succeeded": "{count} succeeded",
+      "failed": "{count} failed",
+      "cancelledRows": "{count} undone",
+      "cancel": "Cancel import",
+      "cancelTitle": "Cancel this import?",
+      "cancelBody": "This undoes everything the import did.",
+      "keep": "Keep it",
+      "cancelError": "The import could not be cancelled.",
+      "uploadError": "The file could not be uploaded.",
+      "row": "Row",
+      "brand": "Brand",
+      "paint": "Paint",
+      "reason": "Reason",
+      "reindex": "Rebuild search index",
+      "reindexed": "Search index rebuilt: {count} paints.",
+      "reindexWait": "The index was rebuilt a moment ago. Try again in a few minutes.",
+      "reindexError": "The search index could not be rebuilt."
+    },
+    "paints": {
+      "search": "Search paints",
+      "add": "Add paint",
+      "edit": "Edit paint",
+      "editPaint": "Edit {name}",
+      "brand": "Brand",
+      "chooseBrand": "Choose a brand",
+      "name": "Name",
+      "nameEs": "Spanish name (optional)",
+      "hex": "Color (hex)",
+      "brandCode": "Brand code",
+      "category": "Category",
+      "finish": "Finish",
+      "discontinued": "Discontinued",
+      "discontinuedBadge": "Discontinued",
+      "actions": "Actions",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Paint saved.",
+      "saveError": "The paint could not be saved. Check the fields and try again.",
+      "loadMore": "Load more",
+      "bottlesNote": "Bottles and barcodes are edited in a later version; saving here keeps the ones the paint has.",
+      "errors": {
+        "brandRequired": "Choose a brand.",
+        "nameRequired": "Give the paint a name.",
+        "tooLong": "This is too long.",
+        "hexInvalid": "Use a color like #E0B49A, or leave it empty for a clear product."
+      }
+    }
   }
 }
