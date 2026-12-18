@@ -1039,6 +1039,11 @@ export interface components {
         };
         UpdatePaintCommand: {
             isDiscontinued: boolean;
+            /**
+             * @description The Admin checked the bottles: every barcode saved is confirmed, including one the catalog import worked out.
+             *     Without it, a worked-out barcode sent back unchanged stays marked as worked out.
+             */
+            confirmBarcodes?: boolean;
             /** Format: int32 */
             brandId: number;
             /** @description The English name, the one shown when no other language is asked for. */
