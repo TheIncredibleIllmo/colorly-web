@@ -1,16 +1,17 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LoaderCircleIcon, PencilIcon, PlusIcon } from 'lucide-react';
+import { LoaderCircleIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { usePaintDetail } from '@/features/paints/api/usePaintDetail';
 import { useSearchPaints } from '@/features/paints/api/useSearchPaints';
 import { LoadError } from '@/features/paints/components/LoadError';
 import { Swatch } from '@/features/paints/components/Swatch';
@@ -19,13 +20,14 @@ import { useDebouncedValue } from '@/features/paints/hooks/useDebouncedValue';
 import { NO_FILTERS } from '@/features/paints/lib/paintFilters';
 import type { PaintListItem } from '@/features/paints/types';
 import { useAdminBrands, useSavePaint } from '../api/useAdmin';
-import { type PaintForm, paintSchema, toPaintRequest } from '../lib/paintSchema';
+import { MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, toPaintRequest } from '../lib/paintSchema';
 
-const EMPTY: PaintForm = { brandId: 0, name: '', nameEs: '', hexCode: '', brandCode: '', category: '', finish: '', isDiscontinued: false };
+const EMPTY: PaintForm = { brandId: 0, name: '', nameEs: '', hexCode: '', brandCode: '', category: '', finish: '', isDiscontinued: false, packages: [] };
+const EMPTY_BOTTLE: PackageForm = { volumeMl: '', packageCode: '', barcode: '' };
 
 const fromPaint = (paint: PaintListItem): PaintForm => ({
   brandId: paint.brandId, name: paint.name, nameEs: paint.nameEs ?? '', hexCode: paint.hexCode ?? '',
-  brandCode: paint.brandCode ?? '', category: paint.category ?? '', finish: paint.finish ?? '', isDiscontinued: paint.isDiscontinued,
+  brandCode: paint.brandCode ?? '', category: paint.category ?? '', finish: paint.finish ?? '', isDiscontinued: paint.isDiscontinued, packages: [],
 });
 
 function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose: () => void }) {
@@ -33,14 +35,26 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
   const brands = useAdminBrands();
   const save = useSavePaint(paint?.id);
   const form = useForm<PaintForm>({ resolver: zodResolver(paintSchema), defaultValues: paint ? fromPaint(paint) : EMPTY });
+  const bottles = useFieldArray({ control: form.control, name: 'packages' });
+  const detail = usePaintDetail(paint?.id);
+  // An edit starts from the bottles the paint has; until they arrive the form must not send (and so wipe) them.
+  const bottlesReady = !paint || detail.isSuccess;
+  useEffect(() => {
+    if (!detail.data || form.formState.dirtyFields.packages) return;
+    bottles.replace((detail.data.packages ?? []).map((bottle) => ({
+      volumeMl: bottle.volumeMl?.toString() ?? '', packageCode: bottle.packageCode ?? '', barcode: bottle.barcode ?? '', barcodeDerived: bottle.barcodeDerived,
+    })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the detail arrives, not on every field change
+  }, [detail.data]);
   const errors = form.formState.errors;
+  const bottleErrors = errors.packages;
   const [failed, setFailed] = useState(false);
   const message = (key?: string) => (key ? t(`errors.${key}` as 'errors.tooLong') : undefined);
 
   const submit = form.handleSubmit(async (values) => {
     setFailed(false);
     try {
-      await save.mutateAsync(toPaintRequest(values));
+      await save.mutateAsync(toPaintRequest(values, bottlesReady));
       toast.success(t('saved'));
       onClose();
     } catch {
@@ -86,7 +100,36 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
               {t('discontinued')}
             </label>
           )}
-          <p className="text-xs text-muted-foreground">{t('bottlesNote')}</p>
+          <fieldset className="flex flex-col gap-2" data-testid="bottles">
+            <legend className="text-sm font-medium">{t('bottles')}</legend>
+            {!bottlesReady && <p className="text-xs text-muted-foreground">{detail.isError ? t('bottlesNote') : t('bottlesLoading')}</p>}
+            {bottles.fields.map((field, index) => {
+              const rowErrors = bottleErrors?.[index];
+              return (
+                <div key={field.id} className="flex flex-col gap-1" data-testid="bottle-row">
+                  <div className="flex items-start gap-2">
+                    <Input className="w-20" inputMode="decimal" aria-label={t('volume')} placeholder="ml" aria-invalid={!!rowErrors?.volumeMl} data-testid="bottle-volume" {...form.register(`packages.${index}.volumeMl`)} />
+                    <Input aria-label={t('packageCode')} placeholder={t('packageCode')} aria-invalid={!!rowErrors?.packageCode} data-testid="bottle-code" {...form.register(`packages.${index}.packageCode`)} />
+                    <Input aria-label={t('barcode')} placeholder={t('barcode')} inputMode="numeric" aria-invalid={!!rowErrors?.barcode} data-testid="bottle-barcode" {...form.register(`packages.${index}.barcode`)} />
+                    <Button type="button" size="icon-sm" variant="ghost" aria-label={t('removeBottle')} onClick={() => bottles.remove(index)} data-testid="bottle-remove">
+                      <Trash2Icon aria-hidden />
+                    </Button>
+                  </div>
+                  {(rowErrors?.volumeMl || rowErrors?.barcode || rowErrors?.packageCode) && (
+                    <span className="text-sm text-destructive" role="alert">{message(rowErrors.volumeMl?.message ?? rowErrors.barcode?.message ?? rowErrors.packageCode?.message)}</span>
+                  )}
+                  {field.barcodeDerived && <span className="text-xs text-muted-foreground">{t('barcodeDerived')}</span>}
+                </div>
+              );
+            })}
+            {(errors.packages?.root?.message || errors.packages?.message) && (
+              <span className="text-sm text-destructive" role="alert">{message(errors.packages?.root?.message ?? errors.packages?.message)}</span>
+            )}
+            <Button type="button" variant="outline" size="sm" className="self-start" disabled={!bottlesReady || bottles.fields.length >= MAX_PACKAGES} onClick={() => bottles.append(EMPTY_BOTTLE)} data-testid="bottle-add">
+              <PlusIcon data-icon="inline-start" />
+              {t('addBottle')}
+            </Button>
+          </fieldset>
           {failed && <p className="text-sm text-destructive" role="alert" data-testid="paint-error">{t('saveError')}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>

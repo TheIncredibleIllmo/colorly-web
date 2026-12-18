@@ -131,4 +131,43 @@ test.describe('Admin', () => {
     await page.getByTestId('save-paint').click();
     await expect(row).toContainText('Discontinued');
   });
+
+  test('paints: add bottles with barcodes, see them again on edit, remove one', async ({ page, signInAs }) => {
+    await signInAs({ role: 'Admin' });
+    await page.goto('/en/admin');
+    const name = `Bottles Paint ${Date.now().toString(36)}`;
+    const body = `2${Date.now().toString().slice(-11)}`; // 12 digits; the 13th is the check digit
+    const checkDigit = (digits: string) => (10 - (digits.split('').reduce((sum, digit, i) => sum + Number(digit) * (i % 2 ? 3 : 1), 0) % 10)) % 10;
+    const barcode = `${body}${checkDigit(body)}`;
+
+    await byId(page, 'add-paint').click();
+    await page.getByTestId('paint-brand').selectOption({ label: 'Vallejo' });
+    await page.getByTestId('paint-name').fill(name);
+    await page.getByTestId('bottle-add').click();
+    await page.getByTestId('bottle-volume').nth(0).fill('17');
+    await page.getByTestId('bottle-barcode').nth(0).fill(barcode);
+    await page.getByTestId('bottle-add').click();
+    await page.getByTestId('bottle-volume').nth(1).fill('17');
+    await page.getByTestId('save-paint').click();
+    await expect(page.getByText('Two bottles cannot have the same size.')).toBeVisible();
+
+    await page.getByTestId('bottle-volume').nth(1).fill('60');
+    await page.getByTestId('bottle-code').nth(1).fill('73.602');
+    await page.getByTestId('save-paint').click();
+    await expect(page.getByTestId('paint-form')).toHaveCount(0);
+
+    await byId(page, 'paints-search').fill(name);
+    const row = byId(page, 'admin-paint-row').filter({ hasText: name });
+    await expect(row).toHaveCount(1);
+    await row.getByTestId('edit-paint').click();
+    await expect(page.getByTestId('bottle-row')).toHaveCount(2);
+    await expect(page.getByTestId('bottle-barcode').nth(0)).toHaveValue(barcode);
+    await expect(page.getByTestId('bottle-code').nth(1)).toHaveValue('73.602');
+
+    await page.getByTestId('bottle-remove').nth(1).click();
+    await page.getByTestId('save-paint').click();
+    await expect(page.getByTestId('paint-form')).toHaveCount(0);
+    await row.getByTestId('edit-paint').click();
+    await expect(page.getByTestId('bottle-row')).toHaveCount(1);
+  });
 });

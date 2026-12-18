@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { type PaintForm, paintSchema, toPaintRequest } from './paintSchema';
+import { type PaintForm, paintSchema, toPackages, toPaintRequest } from './paintSchema';
 
-const valid: PaintForm = { brandId: 1, name: 'Flesh', nameEs: '', hexCode: '#e0b49a', brandCode: '70.815', category: '', finish: 'Matte', isDiscontinued: false };
+const valid: PaintForm = { brandId: 1, name: 'Flesh', nameEs: '', hexCode: '#e0b49a', brandCode: '70.815', category: '', finish: 'Matte', isDiscontinued: false, packages: [] };
+const bottle = (over: Partial<PaintForm['packages'][number]> = {}) => ({ volumeMl: '17', packageCode: '', barcode: '8429551970156', ...over });
 const errors = (over: Partial<PaintForm>) => {
   const result = paintSchema.safeParse({ ...valid, ...over });
   return result.success ? [] : result.error.issues.map((issue) => issue.message);
@@ -23,7 +24,34 @@ describe('paintSchema', () => {
 
 describe('toPaintRequest', () => {
   it('turns blanks into null and upper-cases the hex', () => {
-    expect(toPaintRequest(valid)).toEqual({ brandId: 1, name: 'Flesh', nameEs: null, hexCode: '#E0B49A', brandCode: '70.815', category: null, finish: 'Matte', isDiscontinued: false });
+    expect(toPaintRequest(valid)).toEqual({ packages: [], brandId: 1, name: 'Flesh', nameEs: null, hexCode: '#E0B49A', brandCode: '70.815', category: null, finish: 'Matte', isDiscontinued: false });
   });
   it('sends no hex for a clear product', () => expect(toPaintRequest({ ...valid, hexCode: ' ' }).hexCode).toBeNull());
+});
+
+describe('bottles', () => {
+  it('accepts bottles with a size, a code and a barcode, or with parts missing', () => {
+    expect(errors({ packages: [bottle(), bottle({ volumeMl: '60', barcode: '' }), bottle({ volumeMl: '', barcode: '', packageCode: '73.602' })] })).toEqual([]);
+  });
+  it('refuses a size that is not above 0, up to 5000, with at most one decimal', () => {
+    for (const volumeMl of ['0', '-5', '5001', 'abc', '17.55']) expect(errors({ packages: [bottle({ volumeMl })] })).toContain('volumeInvalid');
+    expect(errors({ packages: [bottle({ volumeMl: '17,5' })] })).toEqual([]);
+  });
+  it('refuses a barcode that is not 6 to 14 digits', () => {
+    for (const barcode of ['12345', 'ABCDEFGH', '123456789012345']) expect(errors({ packages: [bottle({ barcode })] })).toContain('barcodeInvalid');
+  });
+  it('refuses repeated sizes or barcodes, and more than 10 bottles', () => {
+    expect(errors({ packages: [bottle(), bottle({ barcode: '8429551970163' })] })).toContain('duplicateVolume');
+    expect(errors({ packages: [bottle(), bottle({ volumeMl: '60' })] })).toContain('duplicateBarcode');
+    expect(errors({ packages: Array.from({ length: 11 }, (_, i) => bottle({ volumeMl: String(i + 1), barcode: String(i + 100000) })) })).toContain('tooManyBottles');
+  });
+  it('turns the rows into the API shape and drops empty ones', () => {
+    expect(toPackages([bottle({ volumeMl: '17,5', barcode: ' 8429551970156 ' }), { volumeMl: '', packageCode: ' ', barcode: '' }, bottle({ volumeMl: '', packageCode: '73.602', barcode: '' })])).toEqual([
+      { volumeMl: 17.5, packageCode: null, barcode: '8429551970156' },
+      { volumeMl: null, packageCode: '73.602', barcode: null },
+    ]);
+  });
+  it('leaves the bottles out when they were never loaded', () => {
+    expect(toPaintRequest({ ...valid, packages: [bottle()] }, false)).not.toHaveProperty('packages');
+  });
 });
