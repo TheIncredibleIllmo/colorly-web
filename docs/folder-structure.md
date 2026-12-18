@@ -137,7 +137,6 @@ colorly-web/
 │
 ├── vitest.config.ts                 # see unit-testing-strategy.md
 ├── vitest.setup.ts
-├── e2e/                             # Playwright — see testing/testing-strategy.md (lives outside src/, not part of the app bundle)
 ├── next.config.ts
 ├── .env.example                     # see "Environment variables" below
 └── package.json

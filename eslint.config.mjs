@@ -13,8 +13,6 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
-  // Playwright fixtures call `use(...)`, which is not a React hook.
-  { files: ["e2e/**"], rules: { "react-hooks/rules-of-hooks": "off" } },
   globalIgnores(["playwright-report/**", "test-results/**"]),
 ]);
 

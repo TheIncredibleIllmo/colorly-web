@@ -4,7 +4,7 @@ Colorly web app. Design docs for the web app are in [docs/](docs/README.md); the
 
 Baseline: Next.js 16 / React 19.2 / TypeScript strict, Node 24. The `.claude/rules/` files hold the idiom detail; read `AGENTS.md` (Next.js 16 differs from older versions).
 
-**Current state:** Explore is built (brands, a brand's categories, the filtered paint list with "load more", the paint detail with its bottles and similar paints in other brands), in English and Spanish, with the light and dark themes. Also built: sign-in (`next-auth`), the favorite and Existences toggles, Favorites and Existences (with the pot count), Match (Measure color on a phone, Scan pot, a hand-off on a desktop) and Recipes (list, detail, create and edit with React Hook Form + Zod, delete, convert to another brand) and Playwright tests. Admin (Paints with their bottles and barcodes, Users, Brands, Import and the search index) is built too. Account (photo, language, erase the account) is built too; the "Manage account" link to Entra shows when `NEXT_PUBLIC_ENTRA_PROFILE_URL` is set. The first-visit onboarding tour is built (device-scoped, replayable from the account menu), so everything in the MVP spec is built. The Admin lists show retired brands and earlier imports, and the language chosen is saved to the account and applied when signing in on another device.
+**Current state:** Explore is built (brands, a brand's categories, the filtered paint list with "load more", the paint detail with its bottles and similar paints in other brands), in English and Spanish, with the light and dark themes. Also built: sign-in (`next-auth`), the favorite and Existences toggles, Favorites and Existences (with the pot count), Match (Measure color on a phone, Scan pot, a hand-off on a desktop) and Recipes (list, detail, create and edit with React Hook Form + Zod, delete, convert to another brand) and Playwright tests (in the colorly-e2e repo). Admin (Paints with their bottles and barcodes, Users, Brands, Import and the search index) is built too. Account (photo, language, erase the account) is built too; the "Manage account" link to Entra shows when `NEXT_PUBLIC_ENTRA_PROFILE_URL` is set. The first-visit onboarding tour is built (device-scoped, replayable from the account menu), so everything in the MVP spec is built. The Admin lists show retired brands and earlier imports, and the language chosen is saved to the account and applied when signing in on another device.
 
 ## Commands
 
@@ -15,7 +15,6 @@ npm run lint
 npm run typecheck      # next typegen + tsc
 npm test               # Vitest
 npm run build
-npm run e2e            # Playwright; needs the API running and E2E_SIGNING_KEY (docs/e2e-testing.md)
 npm run api:types      # regenerate src/lib/api-types.ts from the running API's /openapi/v1.json
 ```
 
@@ -30,7 +29,7 @@ npm run api:types      # regenerate src/lib/api-types.ts from the running API's 
 | API types | Generated from the API's OpenAPI document with `openapi-typescript` | [API repo: openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/api/openapi-tooling.md) |
 | Forms and validation | React Hook Form + Zod; types inferred from schemas | `forms-strategy.md`, `validation-strategy.md` |
 | Languages | `en` and `es` with `next-intl`, URL-prefixed; add every key to both | `i18n/localization-strategy.md` |
-| Tests | Vitest and Testing Library; Playwright in `e2e/` | `unit-testing-strategy.md` |
+| Tests | Vitest and Testing Library; browser tests in the [colorly-e2e](https://github.com/TheIncredibleIllmo/colorly-e2e) repo | `unit-testing-strategy.md` |
 | CI/CD | Azure Pipelines (`azure-pipelines/ci.yml`) | [API repo: ci-cd-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/devops/ci-cd-strategy.md) |
 
 ## Rules
