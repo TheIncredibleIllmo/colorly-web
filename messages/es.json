@@ -254,12 +254,16 @@
       "saved": "Marca guardada.",
       "nameRequired": "Ponle un nombre a la marca.",
       "conflict": "Otra marca tiene ese nombre o slug.",
-      "saveError": "No se pudo guardar la marca."
+      "saveError": "No se pudo guardar la marca.",
+      "status": "Estado",
+      "active": "Ofrecida",
+      "retired": "Retirada",
+      "offered": "Ofrecida en los selectores de marca (apagada, la marca se retira; sus pinturas se quedan)"
     },
     "import": {
       "hint": "Elige un CSV del catálogo. Sus filas se importan en segundo plano.",
       "choose": "Elegir CSV",
-      "none": "No se ha iniciado ninguna importación en esta visita.",
+      "none": "Todavía no hay importaciones.",
       "loading": "Cargando…",
       "statuses": {
         "Processing": "Procesando",

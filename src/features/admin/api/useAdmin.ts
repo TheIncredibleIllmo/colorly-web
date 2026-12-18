@@ -29,11 +29,11 @@ export const useSuspendUser = () => useUserAction((id: string) => apiClient.dele
 /** POST /admin/users/{id}/restore. */
 export const useRestoreUser = () => useUserAction((id: string) => apiClient.post(`/admin/users/${id}/restore`));
 
-/** GET /brands: the brands offered in the pickers (a retired brand is not listed; there is no Admin list route yet). */
+/** GET /admin/brands: every brand by name, the retired ones too (isActive false). */
 export function useAdminBrands() {
   return useQuery({
     queryKey: ['admin', 'brands'] as const,
-    queryFn: async ({ signal }) => (await apiClient.get<Schemas['BrandDto'][]>('/brands', { signal })).data,
+    queryFn: async ({ signal }) => (await apiClient.get<AdminBrand[]>('/admin/brands', { signal })).data,
   });
 }
 
@@ -59,9 +59,19 @@ export function useSaveBrand(id?: number) {
   });
 }
 
+/** GET /admin/paints/imports: the newest imports, so a visit sees the ones started earlier too. */
+export function useImportList() {
+  return useQuery({
+    queryKey: ['admin', 'imports'] as const,
+    queryFn: async ({ signal }) => (await apiClient.get<CatalogImport[]>('/admin/paints/imports', { signal })).data,
+  });
+}
+
 /** POST /admin/paints/imports: queues a catalog CSV. */
 export function useStartImport() {
+  const queryClient = useQueryClient();
   return useMutation({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'imports'] }),
     mutationFn: async (file: File) => {
       const form = new FormData();
       form.append('file', file);

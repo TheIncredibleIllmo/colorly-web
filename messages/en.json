@@ -254,12 +254,16 @@
       "saved": "Brand saved.",
       "nameRequired": "Give the brand a name.",
       "conflict": "Another brand has that name or slug.",
-      "saveError": "The brand could not be saved."
+      "saveError": "The brand could not be saved.",
+      "status": "Status",
+      "active": "Offered",
+      "retired": "Retired",
+      "offered": "Offered in the brand pickers (off retires the brand; its paints stay)"
     },
     "import": {
       "hint": "Choose a catalog CSV. Its rows are imported in the background.",
       "choose": "Choose CSV",
-      "none": "No imports started in this visit.",
+      "none": "No imports yet.",
       "loading": "Loading…",
       "statuses": {
         "Processing": "Processing",

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ROUTES } from '@/config/routes';
-import { useDeleteAccount, useUploadAvatar } from '../api/useAccount';
+import { useDeleteAccount, useMe, useUploadAvatar } from '../api/useAccount';
 import { AVATAR_TYPES, DELETE_CONFIRMATION } from '../constants';
 import { validateAvatar } from '../lib/validateAvatar';
 
@@ -27,9 +27,10 @@ export function AccountView() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
+  const me = useMe();
   const upload = useUploadAvatar();
   const erase = useDeleteAccount();
-  const name = session.data?.user?.name ?? '';
+  const name = me.data?.username ?? session.data?.user?.name ?? '';
 
   const choose = (file: File | undefined) => {
     if (!file) return;
@@ -60,7 +61,7 @@ export function AccountView() {
 
       <div className="flex items-center gap-4">
         <Avatar className={`size-16 ${upload.isPending ? 'opacity-60' : ''}`}>
-          {photo && <AvatarImage src={photo} alt="" data-testid="avatar-image" />}
+          {(photo ?? me.data?.avatarUrlMedium) && <AvatarImage src={(photo ?? me.data?.avatarUrlMedium) as string} alt="" data-testid="avatar-image" />}
           <AvatarFallback>{name ? name.slice(0, 1).toUpperCase() : <UserIcon className="size-6" aria-hidden />}</AvatarFallback>
         </Avatar>
         <div className="flex flex-col gap-1">

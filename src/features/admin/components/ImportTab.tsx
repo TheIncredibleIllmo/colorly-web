@@ -2,7 +2,7 @@
 
 import { LoaderCircleIcon, UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CATALOG_ACCEPT } from '@/config/constants';
-import { importIsRunning, useCancelImport, useCatalogImport, useReindex, useStartImport } from '../api/useAdmin';
+import { importIsRunning, useCancelImport, useCatalogImport, useImportList, useReindex, useStartImport } from '../api/useAdmin';
 import { importBadge, importPercent } from '../lib/importProgress';
 
 function ImportCard({ id }: { id: number }) {
@@ -73,14 +73,14 @@ function ImportCard({ id }: { id: number }) {
 export function ImportTab() {
   const t = useTranslations('admin.import');
   const input = useRef<HTMLInputElement>(null);
-  const [ids, setIds] = useState<number[]>([]);
+  const imports = useImportList();
+  const ids = (imports.data ?? []).map((item) => item.id);
   const start = useStartImport();
   const reindex = useReindex();
 
   const upload = (file: File | undefined) => {
     if (!file) return;
     start.mutate(file, {
-      onSuccess: ({ importId }) => setIds((current) => [importId, ...current]),
       onError: () => toast.error(t('uploadError')),
     });
     if (input.current) input.current.value = '';
@@ -97,7 +97,7 @@ export function ImportTab() {
         </Button>
       </div>
 
-      {ids.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="no-imports">{t('none')}</p> : ids.map((id) => <ImportCard key={id} id={id} />)}
+      {ids.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="no-imports">{imports.isPending ? t('loading') : t('none')}</p> : ids.map((id) => <ImportCard key={id} id={id} />)}
 
       <div className="flex items-center gap-3">
         <Button
