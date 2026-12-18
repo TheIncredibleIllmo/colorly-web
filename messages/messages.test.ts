@@ -7,7 +7,7 @@ function keys(value: unknown, prefix = ''): string[] {
   return Object.entries(value).flatMap(([key, child]) => keys(child, prefix ? `${prefix}.${key}` : key));
 }
 
-// Every key exists in both languages (docs/frontend/i18n/localization-strategy.md).
+// Every key exists in both languages (docs/i18n/localization-strategy.md).
 describe('messages', () => {
   it('has the same keys in English and Spanish', () => {
     expect(keys(es).sort()).toEqual(keys(en).sort());

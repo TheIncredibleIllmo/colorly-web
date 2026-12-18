@@ -5,5 +5,5 @@
 
 - [ ] Lint, type check, tests and build pass (once the app exists)
 - [ ] New text exists in both `en` and `es`
-- [ ] Docs in `colorly-api/docs` updated, or not needed
+- [ ] Docs updated, or not needed (web app docs in `docs/`; API, database and infrastructure docs in `colorly-api/docs`)
 - [ ] No secrets in code or `NEXT_PUBLIC_*` variables

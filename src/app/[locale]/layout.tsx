@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: 'Find, match and mix miniature paints across brands.',
 };
 
-// Geist, self-hosted by next/font (no request to Google from the browser). See docs/frontend/ui-styling-strategy.md.
+// Geist, self-hosted by next/font (no request to Google from the browser). See docs/ui-styling-strategy.md.
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 
 export function generateStaticParams() {

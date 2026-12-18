@@ -8,7 +8,7 @@ paths:
 
 # Feature folders
 
-Design: `../colorly-api/docs/frontend/folder-structure.md`.
+Design: `docs/folder-structure.md`.
 
 - **`src/app/[locale]/`** is routing only: a page reads its params, calls `setRequestLocale(locale)` when it awaits them, and renders a view from `features/`. No business logic, no data fetching hooks. Public routes are under `(public)/`, signed-in ones under `(authenticated)/`.
 - **`src/features/<domain>/`** holds a product domain: `api/` (TanStack Query hooks, one per endpoint), `components/`, `lib/` (pure helpers, such as the URL filters), `schemas/` (Zod, where there are forms), `store/` (Zustand, only for real client-only state), `types.ts`. A feature does not import another feature; what two features need moves to `src/components/` (UI) or `src/lib/` (SDK setup), only once two need it.

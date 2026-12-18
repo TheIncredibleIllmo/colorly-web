@@ -30,6 +30,9 @@ steps:
   - script: npm ci
     displayName: Install packages
 
+  - script: npm run docs:check
+    displayName: Docs links
+
   - script: npm run lint
     displayName: Lint
 

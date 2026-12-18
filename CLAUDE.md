@@ -1,6 +1,6 @@
 # colorly-web
 
-Colorly web app. Design docs live in the sibling repo: [colorly-api/docs](../colorly-api/docs/README.md).
+Colorly web app. Design docs for the web app are in [docs/](docs/README.md); the API, database and infrastructure docs are in the [colorly-api docs](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/README.md).
 
 Baseline: Next.js 16 / React 19.2 / TypeScript strict, Node 24. The `.claude/rules/` files hold the idiom detail; read `AGENTS.md` (Next.js 16 differs from older versions).
 
@@ -20,23 +20,24 @@ npm run api:types      # regenerate src/lib/api-types.ts from the running API's 
 
 ## Decisions
 
-| Area | Use | Details (in `../colorly-api/docs/frontend/`) |
+| Area | Use | Details (in `docs/`) |
 |---|---|---|
 | Framework | Next.js App Router, Server Components by default, Cache Components on | `nextjs-framework.md` |
 | Layout | `app/` is routing only; logic in `src/features/<domain>/`; co-located tests | `folder-structure.md` |
 | UI | shadcn/ui on Base UI, Tailwind CSS v4, Lucide icons, Geist; light/dark via the `.dark` class | `ui-styling-strategy.md` |
 | State | TanStack Query (over Axios) for server state, Zustand for client state | `state-management-strategy.md` |
-| API types | Generated from the API's OpenAPI document with `openapi-typescript` | `../api/openapi-tooling.md` |
+| API types | Generated from the API's OpenAPI document with `openapi-typescript` | [API repo: openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/api/openapi-tooling.md) |
 | Forms and validation | React Hook Form + Zod; types inferred from schemas | `forms-strategy.md`, `validation-strategy.md` |
 | Languages | `en` and `es` with `next-intl`, URL-prefixed; add every key to both | `i18n/localization-strategy.md` |
 | Tests | Vitest and Testing Library; Playwright in `e2e/` | `unit-testing-strategy.md` |
-| CI/CD | Azure Pipelines (`azure-pipelines/ci.yml`) | `../devops/ci-cd-strategy.md` |
+| CI/CD | Azure Pipelines (`azure-pipelines/ci.yml`) | [API repo: ci-cd-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/devops/ci-cd-strategy.md) |
 
 ## Rules
 
 - Prefix names with `colorly-`.
+- Docs live with the code they describe: web app docs in `docs/` here, API, database, infrastructure and product-wide docs in `colorly-api/docs`. Link to the other repo by its full GitHub address, never a `../` path. `npm run docs:check` checks it (CI and the pre-commit hook run it); see [docs/README.md](docs/README.md#where-docs-live).
 - Work on a feature branch and open a pull request. Never commit or push to `main`.
 - No `any`. Put `"use client"` only where state, effects or browser APIs are needed.
 - Never expose server secrets through `NEXT_PUBLIC_*` variables.
 - Every text in both `messages/en.json` and `messages/es.json`; every hook, helper and component with logic gets a co-located test.
-- A commit runs lint, the type check and the unit tests (`.claude/hooks/pre-commit-checks.sh`).
+- A commit runs the docs link check, lint, the type check and the unit tests (`.claude/hooks/pre-commit-checks.sh`).
