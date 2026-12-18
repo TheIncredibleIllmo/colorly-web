@@ -41,4 +41,14 @@ test.describe('Account', () => {
     await expect(page).toHaveURL(/\/en\/explore/, { timeout: 15_000 });
     await expect(page.getByTestId('sign-in-button')).toBeVisible();
   });
+
+  test('the language chosen is saved to the account', async ({ page, signInAs }) => {
+    await signInAs();
+    await page.goto('/en/account');
+    await page.waitForLoadState('networkidle');
+    const saved = page.waitForResponse((response) => response.url().endsWith('/users/me/locale') && response.request().method() === 'PATCH');
+    await byId(page, 'account-view').getByRole('button', { name: 'ES' }).click();
+    expect((await saved).status()).toBe(204);
+    await expect(page).toHaveURL(/\/es\/account/);
+  });
 });

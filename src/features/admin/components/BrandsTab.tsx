@@ -4,6 +4,7 @@ import { LoaderCircleIcon, PencilIcon, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -12,12 +13,13 @@ import { LOGO_ACCEPT } from '@/config/constants';
 import { LoadError } from '@/features/paints/components/LoadError';
 import { type AdminBrand, useAdminBrands, useSaveBrand } from '../api/useAdmin';
 
-type Editing = { id?: number; name: string; slug: string } | null;
+type Editing = { id?: number; name: string; slug: string; isActive: boolean } | null;
 
 function BrandDialog({ editing, onClose }: { editing: NonNullable<Editing>; onClose: () => void }) {
   const t = useTranslations('admin.brands');
   const [name, setName] = useState(editing.name);
   const [slug, setSlug] = useState(editing.slug);
+  const [isActive, setIsActive] = useState(editing.isActive);
   const [logo, setLogo] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const save = useSaveBrand(editing.id);
@@ -26,7 +28,7 @@ function BrandDialog({ editing, onClose }: { editing: NonNullable<Editing>; onCl
     setError(null);
     if (!name.trim()) return setError(t('nameRequired'));
     try {
-      await save.mutateAsync({ name, slug, isActive: true, logo });
+      await save.mutateAsync({ name, slug, isActive, logo });
       toast.success(t('saved'));
       onClose();
     } catch (failure) {
@@ -53,6 +55,12 @@ function BrandDialog({ editing, onClose }: { editing: NonNullable<Editing>; onCl
             <input type="file" accept={LOGO_ACCEPT} onChange={(event) => setLogo(event.target.files?.[0] ?? null)} data-testid="brand-logo" className="text-sm font-normal" />
             <span className="text-xs font-normal text-muted-foreground">{t('logoHint')}</span>
           </label>
+          {editing.id !== undefined && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} data-testid="brand-active" />
+              {t('offered')}
+            </label>
+          )}
           {error && <p className="text-sm text-destructive" role="alert" data-testid="brand-error">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>
@@ -72,12 +80,12 @@ export function BrandsTab() {
   const t = useTranslations('admin.brands');
   const brands = useAdminBrands();
   const [editing, setEditing] = useState<Editing>(null);
-  const edit = (brand: Pick<AdminBrand, 'id' | 'name' | 'slug'>) => setEditing({ id: brand.id, name: brand.name, slug: brand.slug });
+  const edit = (brand: Pick<AdminBrand, 'id' | 'name' | 'slug' | 'isActive'>) => setEditing({ id: brand.id, name: brand.name, slug: brand.slug, isActive: brand.isActive });
 
   return (
     <div className="flex flex-col gap-3" data-testid="brands-tab">
       <div className="flex justify-end">
-        <Button onClick={() => setEditing({ name: '', slug: '' })} data-testid="add-brand">
+        <Button onClick={() => setEditing({ name: '', slug: '', isActive: true })} data-testid="add-brand">
           <PlusIcon data-icon="inline-start" />
           {t('add')}
         </Button>
@@ -89,6 +97,7 @@ export function BrandsTab() {
             <TableHead>{t('logo')}</TableHead>
             <TableHead>{t('name')}</TableHead>
             <TableHead>{t('slug')}</TableHead>
+            <TableHead>{t('status')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -103,6 +112,7 @@ export function BrandsTab() {
               </TableCell>
               <TableCell className="font-medium">{brand.name}</TableCell>
               <TableCell className="text-muted-foreground">{brand.slug}</TableCell>
+              <TableCell><Badge variant={brand.isActive ? 'success' : 'secondary'} data-testid="brand-status">{t(brand.isActive ? 'active' : 'retired')}</Badge></TableCell>
               <TableCell className="text-right">
                 <Button size="icon-sm" variant="ghost" aria-label={t('editBrand', { name: brand.name })} onClick={() => edit(brand)} data-testid="edit-brand">
                   <PencilIcon aria-hidden />

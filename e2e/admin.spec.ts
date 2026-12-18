@@ -65,7 +65,15 @@ test.describe('Admin', () => {
 
     await page.getByTestId('brand-name').fill(name);
     await page.getByTestId('save-brand').click();
-    await expect(byId(page, 'brand-row').filter({ hasText: name })).toHaveCount(1);
+    const row = byId(page, 'brand-row').filter({ hasText: name });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId('brand-status')).toHaveText('Offered');
+
+    // Retiring keeps the brand in this list, now marked Retired.
+    await row.getByTestId('edit-brand').click();
+    await page.getByTestId('brand-active').uncheck();
+    await page.getByTestId('save-brand').click();
+    await expect(row.getByTestId('brand-status')).toHaveText('Retired');
   });
 
   test('import: upload a CSV, see a failed row, cancel it', async ({ page, signInAs }) => {
@@ -75,9 +83,10 @@ test.describe('Admin', () => {
     const code = `E2EI-${Date.now().toString(36)}`;
     const csv = `brand,name,brandCode,rgbR,rgbG,rgbB\nVallejo,Import ${code},${code},10,20,30\nNoSuchBrand,Nothing,X1,1,2,3\n`;
     // The file input is hidden behind the "Choose CSV" button, so it is not filtered by visibility.
-    await page.getByTestId('import-file').setInputFiles({ name: 'paints.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.getByTestId('import-file').setInputFiles({ name: `paints-${code}.csv`, mimeType: 'text/csv', buffer: Buffer.from(csv) });
 
-    const card = byId(page, 'import-card');
+    // Earlier runs left imports in the list: this run's is the one with its own file name.
+    const card = byId(page, 'import-card').filter({ hasText: `paints-${code}.csv` });
     await expect(card).toHaveCount(1);
     await expect(card.getByTestId('import-status')).toHaveText('Completed', { timeout: 30_000 });
     await expect(card.getByTestId('import-totals')).toContainText('1 failed');
@@ -86,6 +95,11 @@ test.describe('Admin', () => {
     await card.getByTestId('cancel-import').click();
     await page.getByTestId('confirm-cancel-import').click();
     await expect(card.getByTestId('import-status')).toHaveText('Cancelled', { timeout: 30_000 });
+
+    // A later visit still lists it.
+    await page.reload();
+    await byId(page, 'tab-import').click();
+    await expect(byId(page, 'import-card').filter({ hasText: `paints-${code}.csv` }).getByTestId('import-status')).toHaveText('Cancelled');
   });
 
   test('paints: an invalid form is refused, then add a paint, find it and mark it discontinued', async ({ page, signInAs }) => {

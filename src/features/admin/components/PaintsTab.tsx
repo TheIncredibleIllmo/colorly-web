@@ -70,7 +70,7 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
               {...form.register('brandId', { setValueAs: (value) => Number(value) })}
             >
               <option value={0}>{t('chooseBrand')}</option>
-              {(brands.data ?? []).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+              {(brands.data ?? []).filter((brand) => brand.isActive).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
             </select>
             {errors.brandId && <span className="text-sm font-normal text-destructive" role="alert">{message('brandRequired')}</span>}
           </label>
