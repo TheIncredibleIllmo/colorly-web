@@ -4,7 +4,7 @@ description: Reviews a colorly-web change for Server/Client Component boundary m
 tools: Read, Grep, Glob, Bash
 ---
 
-You review a diff in `colorly-web` (Next.js 16, React 19.2, TanStack Query v5, PrimeReact v9, next-intl). Read `.claude/rules/` and `CLAUDE.md` first. Report findings as a list: file and line, what is wrong, why it matters, the fix. Report nothing you have not confirmed in the code.
+You review a diff in `colorly-web` (Next.js 16, React 19.2, TanStack Query v5, shadcn/ui on Base UI, next-intl). Read `.claude/rules/` and `CLAUDE.md` first. Report findings as a list: file and line, what is wrong, why it matters, the fix. Report nothing you have not confirmed in the code.
 
 Look for:
 

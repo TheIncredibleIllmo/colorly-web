@@ -10,7 +10,7 @@ Read `../colorly-api/docs/frontend/folder-structure.md`, `.claude/rules/` and th
 1. **Types.** If the API changed, regenerate `src/lib/api-types.ts` (`npm run api:types` with the AppHost running). Re-export the schemas the feature uses from `src/features/<domain>/types.ts`.
 2. **Hook.** `src/features/<domain>/api/use<Thing>.ts`: `useQuery` / `useInfiniteQuery` / `useMutation` over `apiClient` (paths relative to `/api/v1`), a stable `queryKey` starting with the domain, `signal` passed to the request. Mutations that toggle something update the cached page with `setQueryData` instead of refetching.
 3. **Form input** (if any): a Zod schema in `schemas/`, the type inferred from it (`z.infer`), React Hook Form with `zodResolver` (see `forms-strategy.md`).
-4. **Component(s)** in `components/`, `'use client'` only where needed, PrimeReact v9 components, text through `useTranslations`.
+4. **Component(s)** in `components/`, `'use client'` only where needed, shadcn/ui components from `src/components/ui/` (add a missing one with `npx shadcn@latest add`), Tailwind utilities, Lucide icons, text through `useTranslations`.
 5. **Route.** A thin `page.tsx` under `src/app/[locale]/(public|authenticated)/...` that renders the view; wrap it in `<Suspense>` when the view reads the URL.
 6. **Messages.** Add every new key to both `messages/en.json` and `messages/es.json` (the `new-i18n-key` skill).
 7. **Tests**, co-located: the hook with a mocked `apiClient`, pure helpers, and each component with logic (`renderWithIntl`).

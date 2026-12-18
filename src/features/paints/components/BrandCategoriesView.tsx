@@ -2,8 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
-import { Message } from 'primereact/message';
-import { Skeleton } from 'primereact/skeleton';
+import { ArrowLeftIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
+import { Alert, AlertTitle } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
@@ -22,8 +23,8 @@ export function BrandCategoriesView() {
   const page = useExploreBrand(brandId);
 
   const back = (
-    <Link href="/explore" className="no-underline">
-      <i className="pi pi-arrow-left mr-1" aria-hidden />
+    <Link href="/explore" className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
+      <ArrowLeftIcon className="size-4" aria-hidden />
       {t('backToExplore')}
     </Link>
   );
@@ -31,47 +32,55 @@ export function BrandCategoriesView() {
   if (brands.isError || page.isError)
     return <section>{back}<LoadError onRetry={() => (brands.isError ? brands.refetch() : page.refetch())} /></section>;
   if (brands.isSuccess && brandId === undefined)
-    return <section className="flex flex-column gap-3">{back}<Message severity="warn" text={t('brandNotFound')} /></section>;
+    return (
+      <section className="flex flex-col gap-4">
+        {back}
+        <Alert>
+          <TriangleAlertIcon />
+          <AlertTitle>{t('brandNotFound')}</AlertTitle>
+        </Alert>
+      </section>
+    );
   if (!page.data)
     return (
-      <section className="flex flex-column gap-3">
+      <section className="flex flex-col gap-4">
         {back}
-        <Skeleton width="12rem" height="2rem" />
-        <Skeleton height="6rem" />
-        <Skeleton height="6rem" />
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
       </section>
     );
 
   const { brand, categories } = page.data;
   return (
-    <section className="flex flex-column gap-3">
+    <section className="flex flex-col gap-4">
       {back}
       <div>
-        <h1 className="m-0 text-2xl">{brand.name}</h1>
-        <span className="text-color-secondary">
+        <h1 className="font-heading text-2xl font-semibold">{brand.name}</h1>
+        <span className="text-sm text-muted-foreground">
           {t('paintCount', { count: brand.paintCount })} · {t('categoryCount', { count: brand.categoryCount })}
         </span>
       </div>
       {brand.paintCount === 0 ? (
-        <Message severity="info" text={t('nothingYet')} />
+        <Alert>
+          <InfoIcon />
+          <AlertTitle>{t('nothingYet')}</AlertTitle>
+        </Alert>
       ) : (
-        <div className="grid">
-          <div className="col-12 md:col-6">
-            <CategoryTile
-              title={t('allBrandPaints', { brand: brand.name })}
-              count={String(brand.paintCount)}
-              href={paintsHref(brand.id)}
-            />
-          </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <CategoryTile
+            title={t('allBrandPaints', { brand: brand.name })}
+            count={String(brand.paintCount)}
+            href={paintsHref(brand.id)}
+          />
           {categories.map((category) => (
-            <div key={category.name} className="col-12 md:col-6">
-              <CategoryTile
-                title={category.name}
-                count={String(category.paintCount)}
-                colors={category.sampleHexCodes}
-                href={paintsHref(brand.id, category.name)}
-              />
-            </div>
+            <CategoryTile
+              key={category.name}
+              title={category.name}
+              count={String(category.paintCount)}
+              colors={category.sampleHexCodes}
+              href={paintsHref(brand.id, category.name)}
+            />
           ))}
         </div>
       )}

@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Dropdown } from 'primereact/dropdown';
-import { SelectButton } from 'primereact/selectbutton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { type Availability, COLOR_FAMILIES, type PaintFilters, type Sort, SORTS } from '../lib/paintFilters';
@@ -12,6 +12,31 @@ const CHIP_COLORS: Record<(typeof COLOR_FAMILIES)[number], string> = {
   Red: '#C62828', Orange: '#EF6C00', Yellow: '#F9A825', Green: '#2E7D32', Blue: '#1565C0', Purple: '#6A1B9A',
   Pink: '#D81B60', Brown: '#6D4C41', White: '#FAFAFA', Grey: '#9E9E9E', Black: '#212121',
 };
+
+const AVAILABILITIES: Availability[] = ['any', 'available', 'discontinued'];
+
+/** A single-choice select; its first item (value null) is the "all" choice that clears it. */
+function FilterSelect<T extends string | number>({ label, value, items, onChange }: {
+  label: string;
+  value: T | null;
+  items: { value: T | null; label: string }[];
+  onChange: (value: T | null) => void;
+}) {
+  return (
+    <Select items={items} value={value} onValueChange={(next) => onChange(next as T | null)}>
+      <SelectTrigger aria-label={label} className="h-9">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={String(item.value)} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 /**
  * The paint list's filters: color family chips, availability, sort, and brand and category when the list is not
@@ -25,9 +50,10 @@ export function PaintFilterBar({ filters, onChange, showBrand }: {
   const t = useTranslations('paints');
   const brands = useExploreBrands();
   const brandPage = useExploreBrand(showBrand ? filters.brandId : undefined);
+  const categories = brandPage.data?.categories ?? [];
 
   return (
-    <div className="flex flex-column gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('colorFamily.label')}>
         {COLOR_FAMILIES.map((family) => {
           const pressed = filters.colorFamily === family;
@@ -35,7 +61,7 @@ export function PaintFilterBar({ filters, onChange, showBrand }: {
             <button
               key={family}
               type="button"
-              className="swatch color-chip"
+              className="size-7 rounded-full border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-3 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background"
               style={{ backgroundColor: CHIP_COLORS[family] }}
               aria-pressed={pressed}
               aria-label={t(`colorFamily.${family}`)}
@@ -46,42 +72,52 @@ export function PaintFilterBar({ filters, onChange, showBrand }: {
         })}
       </div>
 
-      <div className="flex flex-wrap gap-2 align-items-center">
+      <div className="flex flex-wrap items-center gap-2">
         {showBrand && (
           <>
-            <Dropdown
-              aria-label={t('allBrands')}
-              placeholder={t('allBrands')}
+            <FilterSelect
+              label={t('allBrands')}
               value={filters.brandId ?? null}
-              options={brands.data?.filter((brand) => brand.paintCount > 0) ?? []}
-              optionLabel="name"
-              optionValue="id"
-              showClear
-              onChange={(event) => onChange({ ...filters, brandId: event.value ?? undefined, category: undefined })}
+              items={[
+                { value: null, label: t('allBrands') },
+                ...(brands.data ?? []).filter((brand) => brand.paintCount > 0).map((brand) => ({ value: brand.id, label: brand.name })),
+              ]}
+              onChange={(brandId) => onChange({ ...filters, brandId: brandId ?? undefined, category: undefined })}
             />
-            {filters.brandId !== undefined && (brandPage.data?.categories.length ?? 0) > 0 && (
-              <Dropdown
-                aria-label={t('allCategories')}
-                placeholder={t('allCategories')}
+            {filters.brandId !== undefined && categories.length > 0 && (
+              <FilterSelect
+                label={t('allCategories')}
                 value={filters.category ?? null}
-                options={brandPage.data?.categories.map((category) => category.name) ?? []}
-                showClear
-                onChange={(event) => onChange({ ...filters, category: event.value ?? undefined })}
+                items={[
+                  { value: null, label: t('allCategories') },
+                  ...categories.map((category) => ({ value: category.name, label: category.name })),
+                ]}
+                onChange={(category) => onChange({ ...filters, category: category ?? undefined })}
               />
             )}
           </>
         )}
-        <SelectButton
-          value={filters.availability}
-          unselectable={false}
-          options={(['any', 'available', 'discontinued'] as Availability[]).map((value) => ({ value, label: t(`availability.${value}`) }))}
-          onChange={(event) => onChange({ ...filters, availability: event.value as Availability })}
-        />
-        <Dropdown
-          aria-label={t('sort.label')}
+        <ToggleGroup
+          aria-label={t('availability.label')}
+          variant="outline"
+          spacing={0}
+          value={[filters.availability]}
+          onValueChange={(value) => {
+            const next = value[0] as Availability | undefined;
+            if (next) onChange({ ...filters, availability: next }); // pressing the chosen one keeps it
+          }}
+        >
+          {AVAILABILITIES.map((value) => (
+            <ToggleGroupItem key={value} value={value} className="h-9">
+              {t(`availability.${value}`)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <FilterSelect
+          label={t('sort.label')}
           value={filters.sort}
-          options={SORTS.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value}`)}` }))}
-          onChange={(event) => onChange({ ...filters, sort: event.value as Sort })}
+          items={SORTS.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value}`)}` }))}
+          onChange={(sort) => sort && onChange({ ...filters, sort: sort as Sort })}
         />
       </div>
     </div>

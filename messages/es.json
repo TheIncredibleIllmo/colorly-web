@@ -38,6 +38,7 @@
       "color": "Color"
     },
     "availability": {
+      "label": "Disponibilidad",
       "any": "Todas",
       "available": "Disponibles",
       "discontinued": "Descatalogadas"
@@ -59,6 +60,7 @@
       "Black": "Negro"
     },
     "detail": {
+      "loading": "Cargando pintura…",
       "hex": "Hex",
       "noColor": "Transparente (sin color)",
       "released": "Lanzamiento",

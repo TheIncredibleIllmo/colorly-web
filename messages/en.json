@@ -38,6 +38,7 @@
       "color": "Color"
     },
     "availability": {
+      "label": "Availability",
       "any": "Any",
       "available": "Available",
       "discontinued": "Discontinued"
@@ -59,6 +60,7 @@
       "Black": "Black"
     },
     "detail": {
+      "loading": "Loading paint…",
       "hex": "Hex",
       "noColor": "Clear (no color)",
       "released": "Released",

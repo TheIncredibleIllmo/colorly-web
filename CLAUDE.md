@@ -9,7 +9,7 @@ Baseline: Next.js 16 / React 19.2 / TypeScript strict, Node 24. The `.claude/rul
 ## Commands
 
 ```bash
-npm install            # also copies the PrimeReact themes into public/themes
+npm install
 npm run dev            # http://localhost:3000; needs the API (the AppHost in ../colorly-api) at NEXT_PUBLIC_API_URL
 npm run lint
 npm run typecheck      # next typegen + tsc
@@ -24,7 +24,7 @@ npm run api:types      # regenerate src/lib/api-types.ts from the running API's 
 |---|---|---|
 | Framework | Next.js App Router, Server Components by default, Cache Components on | `nextjs-framework.md` |
 | Layout | `app/` is routing only; logic in `src/features/<domain>/`; co-located tests | `folder-structure.md` |
-| UI | PrimeReact v9 + PrimeFlex + PrimeIcons, Lara indigo light/dark | `ui-styling-strategy.md` |
+| UI | shadcn/ui on Base UI, Tailwind CSS v4, Lucide icons, Geist; light/dark via the `.dark` class | `ui-styling-strategy.md` |
 | State | TanStack Query (over Axios) for server state, Zustand for client state | `state-management-strategy.md` |
 | API types | Generated from the API's OpenAPI document with `openapi-typescript` | `../api/openapi-tooling.md` |
 | Forms and validation | React Hook Form + Zod; types inferred from schemas | `forms-strategy.md`, `validation-strategy.md` |

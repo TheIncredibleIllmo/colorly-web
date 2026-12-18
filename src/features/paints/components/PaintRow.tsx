@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Tag } from 'primereact/tag';
+import { Badge } from '@/components/ui/badge';
 import { paintName, paintSubtitle } from '../lib/display';
 import type { PaintListItem } from '../types';
 import { Swatch } from './Swatch';
@@ -19,17 +19,16 @@ export function PaintRow({ paint, onOpen }: { paint: PaintListItem; onOpen: (pai
     <li>
       <button
         type="button"
-        className="paint-row w-full flex align-items-center gap-3 px-2 py-3 border-none bg-transparent text-left"
-        style={{ color: 'inherit', font: 'inherit' }}
+        className="flex w-full items-center gap-3 border-b px-2 py-3 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
         onClick={() => onOpen(paint.id)}
       >
         <Swatch hex={paint.hexCode} />
-        <span className="flex flex-column flex-1 overflow-hidden">
-          <span className="font-semibold white-space-nowrap overflow-hidden text-overflow-ellipsis">{name}</span>
-          <span className="text-color-secondary text-sm">{paintSubtitle(paint)}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{name}</span>
+          <span className="text-sm text-muted-foreground">{paintSubtitle(paint)}</span>
         </span>
-        {paint.finish && <Tag value={paint.finish} severity="info" />}
-        {paint.isDiscontinued && <Tag value={t('discontinued')} severity="warning" />}
+        {paint.finish && <Badge variant="info">{paint.finish}</Badge>}
+        {paint.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
       </button>
     </li>
   );

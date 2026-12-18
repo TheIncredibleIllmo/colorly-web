@@ -2,10 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Button } from 'primereact/button';
-import { InputText } from 'primereact/inputtext';
-import { Skeleton } from 'primereact/skeleton';
+import { ArrowLeftIcon, FunnelXIcon, LoaderCircleIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { useSearchPaints } from '../api/useSearchPaints';
@@ -14,6 +14,7 @@ import { LoadError } from './LoadError';
 import { PaintDetailDialog } from './PaintDetailDialog';
 import { PaintFilterBar } from './PaintFilterBar';
 import { PaintRow } from './PaintRow';
+import { SearchField } from './SearchField';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -55,64 +56,63 @@ export function PaintListView() {
   const backHref = brand ? `/explore/${brand.slug}` : '/explore';
 
   return (
-    <section className="flex flex-column gap-3">
-      <Link href={backHref} className="no-underline">
-        <i className="pi pi-arrow-left mr-1" aria-hidden />
+    <section className="flex flex-col gap-4">
+      <Link href={backHref} className="inline-flex items-center gap-1.5 self-start font-heading text-lg font-semibold">
+        <ArrowLeftIcon className="size-4" aria-hidden />
         {title}
       </Link>
 
-      <span className="p-input-icon-left w-full">
-        <i className="pi pi-search" />
-        <InputText
-          className="w-full"
-          type="search"
-          placeholder={t('search')}
-          aria-label={t('search')}
-          maxLength={MAX_SEARCH_LENGTH}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </span>
+      <SearchField
+        type="search"
+        placeholder={t('search')}
+        maxLength={MAX_SEARCH_LENGTH}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
 
       <PaintFilterBar filters={filters} onChange={apply} showBrand={!brand} />
 
-      <div className="flex align-items-center justify-content-between">
-        <span className="text-color-secondary" aria-live="polite">
+      <div className="flex min-h-8 items-center justify-between">
+        <span className="text-sm text-muted-foreground" aria-live="polite">
           {total !== undefined && t('count', { count: total })}
         </span>
         {activeFilterCount(filters) > 0 && (
           <Button
-            label={t('clearAll')}
-            icon="pi pi-filter-slash"
-            text
-            size="small"
+            variant="ghost"
+            size="sm"
             onClick={() => apply({ ...NO_FILTERS, brandId: filters.brandId, category: filters.category })}
-          />
+          >
+            <FunnelXIcon data-icon="inline-start" />
+            {t('clearAll')}
+          </Button>
         )}
       </div>
 
       {paints.isError && <LoadError onRetry={() => paints.refetch()} />}
 
       {paints.isPending ? (
-        <div className="flex flex-column gap-2">
-          {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} height="3.5rem" />)}
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-14" />)}
         </div>
       ) : items.length === 0 && !paints.isError ? (
-        <p className="text-center text-color-secondary">{t('noResults')}</p>
+        <p className="py-8 text-center text-muted-foreground">{t('noResults')}</p>
       ) : (
-        <ul className="list-none m-0 p-0" style={{ opacity: paints.isPlaceholderData ? 0.6 : 1 }}>
+        <ul className={paints.isPlaceholderData ? 'opacity-60' : undefined}>
           {items.map((paint) => <PaintRow key={paint.id} paint={paint} onOpen={setOpenPaintId} />)}
         </ul>
       )}
 
       {paints.hasNextPage && (
         <Button
-          className="align-self-center"
-          label={t('loadMore')}
-          outlined
-          loading={paints.isFetchingNextPage}
+          className="self-center"
+          variant="outline"
+          size="lg"
+          disabled={paints.isFetchingNextPage}
           onClick={() => paints.fetchNextPage()}
-        />
+        >
+          {paints.isFetchingNextPage && <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />}
+          {t('loadMore')}
+        </Button>
       )}
 
       <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} />

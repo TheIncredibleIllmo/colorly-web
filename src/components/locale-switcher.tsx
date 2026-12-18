@@ -1,8 +1,8 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { SelectButton } from 'primereact/selectbutton';
 import { useSearchParams } from 'next/navigation';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { routing, type Locale } from '@/i18n/routing';
 
@@ -15,16 +15,24 @@ export function LocaleSwitcher() {
   const router = useRouter();
 
   return (
-    <SelectButton
+    <ToggleGroup
       aria-label={t('language')}
-      value={locale}
-      unselectable={false}
-      options={routing.locales.map((value) => ({ label: value.toUpperCase(), value }))}
-      onChange={(event) => {
+      variant="outline"
+      size="sm"
+      spacing={0}
+      value={[locale]}
+      onValueChange={(value) => {
+        const next = value[0] as Locale | undefined;
+        if (!next || next === locale) return; // pressing the current language keeps it
         const query = searchParams.toString();
-        router.replace(query ? `${pathname}?${query}` : pathname, { locale: event.value as Locale });
+        router.replace(query ? `${pathname}?${query}` : pathname, { locale: next });
       }}
-      pt={{ button: { className: 'py-1 px-2 text-sm' } }}
-    />
+    >
+      {routing.locales.map((value) => (
+        <ToggleGroupItem key={value} value={value}>
+          {value.toUpperCase()}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }
