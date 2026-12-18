@@ -1,6 +1,6 @@
 # colorly-web
 
-Colorly web app (Next.js 16). Design docs live in the sibling repo: [colorly-api/docs](../colorly-api/docs/README.md).
+Colorly web app (Next.js 16). Design docs for the web app are in [docs/](docs/README.md); the API, database and infrastructure docs are in the [colorly-api docs](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/README.md).
 
 ## Run it
 

@@ -5,7 +5,7 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
 
-// Production only: the dev server needs eval for Fast Refresh. See docs/frontend/nextjs-framework.md.
+// Production only: the dev server needs eval for Fast Refresh. See docs/nextjs-framework.md.
 const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",

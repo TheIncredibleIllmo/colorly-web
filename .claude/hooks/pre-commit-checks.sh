@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook: before a `git commit`, run lint, the type check and the unit tests.
+# Claude Code PreToolUse hook: before a `git commit`, run the docs link check, lint, the type check and the unit tests.
 # Exit 2 blocks the commit and shows the output to Claude.
 input=$(cat)
 command=$(jq -r '.tool_input.command // ""' <<<"$input")
@@ -18,7 +18,7 @@ if [[ -s $HOME/.nvm/nvm.sh ]]; then
 fi
 
 cd "$root" || exit 0
-for step in lint typecheck test; do
+for step in docs:check lint typecheck test; do
   if ! output=$(npm run -s "$step" 2>&1); then
     {
       echo "Blocked: \`npm run $step\` failed. Fix it, then commit again."

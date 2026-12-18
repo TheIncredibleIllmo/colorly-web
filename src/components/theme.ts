@@ -1,5 +1,5 @@
 // Light and dark are the .dark class on <html>, which switches the CSS variables in globals.css. The choice is kept on
-// this device only. See docs/frontend/ui-styling-strategy.md ("Theming").
+// this device only. See docs/ui-styling-strategy.md ("Theming").
 export type ThemeMode = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'colorly-theme';

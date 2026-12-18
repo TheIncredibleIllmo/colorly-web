@@ -1,5 +1,5 @@
 /* Tailwind CSS v4 and the shadcn/ui theme. The colors are the Figma file's "Design Tokens" (Light and Dark modes);
-   change them in both places. See docs/frontend/ui-styling-strategy.md. */
+   change them in both places. See docs/ui-styling-strategy.md. */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';

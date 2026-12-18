@@ -5,7 +5,7 @@ description: Scaffold a feature folder (or a new endpoint in one) in colorly-web
 
 # New feature
 
-Read `../colorly-api/docs/frontend/folder-structure.md`, `.claude/rules/` and the matching workflow in `../colorly-api/docs/workflows/` first. `src/features/paints/` is the model to copy.
+Read `docs/folder-structure.md`, `.claude/rules/` and the matching workflow in `../colorly-api/docs/workflows/` (the API repo, checked out next to this one) first. `src/features/paints/` is the model to copy.
 
 1. **Types.** If the API changed, regenerate `src/lib/api-types.ts` (`npm run api:types` with the AppHost running). Re-export the schemas the feature uses from `src/features/<domain>/types.ts`.
 2. **Hook.** `src/features/<domain>/api/use<Thing>.ts`: `useQuery` / `useInfiniteQuery` / `useMutation` over `apiClient` (paths relative to `/api/v1`), a stable `queryKey` starting with the domain, `signal` passed to the request. Mutations that toggle something update the cached page with `setQueryData` instead of refetching.

@@ -6,7 +6,7 @@ paths:
 
 # TypeScript and React
 
-Baseline: Next.js 16 (App Router, Cache Components on), React 19.2, TypeScript strict. Design: `../colorly-api/docs/frontend/`.
+Baseline: Next.js 16 (App Router, Cache Components on), React 19.2, TypeScript strict. Design: `docs/`.
 
 - **No `any`**, no non-null `!` to silence a real maybe-null. API shapes come from `src/lib/api-types.ts` (generated, never edited by hand; `npm run api:types`), re-exported per feature in `features/<domain>/types.ts`.
 - **Server Components by default.** Put `'use client'` on the leaf that needs state, effects, browser APIs or an interactive Base UI component, not on a page or layout.
