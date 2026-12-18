@@ -200,5 +200,119 @@
     "convertedPoor": "Algunas coincidencias son pobres.",
     "confidence": "{value}% de coincidencia",
     "noEquivalent": "Sin equivalente"
+  },
+  "admin": {
+    "title": "Administración",
+    "tabs": {
+      "users": "Usuarios",
+      "brands": "Marcas",
+      "import": "Importar",
+      "paints": "Pinturas"
+    },
+    "users": {
+      "search": "Buscar por nombre o correo",
+      "searchButton": "Buscar",
+      "user": "Usuario",
+      "role": "Rol",
+      "status": "Estado",
+      "actions": "Acciones",
+      "roleOf": "Rol de {name}",
+      "roleChanged": "Rol cambiado.",
+      "actionError": "No funcionó. Inténtalo de nuevo.",
+      "roles": {
+        "Painter": "Pintor",
+        "Admin": "Administrador"
+      },
+      "statuses": {
+        "active": "Activo",
+        "suspended": "Suspendido",
+        "erased": "Borrado"
+      },
+      "suspend": "Suspender",
+      "restore": "Restaurar",
+      "suspendTitle": "¿Suspender a {name}?",
+      "suspendBody": "No podrá entrar hasta que lo restaures.",
+      "cancel": "Cancelar",
+      "empty": "No se encontraron usuarios.",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "page": "Página {page}"
+    },
+    "brands": {
+      "add": "Añadir marca",
+      "edit": "Editar marca",
+      "editBrand": "Editar {name}",
+      "name": "Nombre",
+      "slug": "Slug",
+      "slugHint": "En blanco: se crea del nombre",
+      "logo": "Logo",
+      "logoHint": "PNG, JPEG o WebP, hasta 1 MB.",
+      "actions": "Acciones",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saved": "Marca guardada.",
+      "nameRequired": "Ponle un nombre a la marca.",
+      "conflict": "Otra marca tiene ese nombre o slug.",
+      "saveError": "No se pudo guardar la marca."
+    },
+    "import": {
+      "hint": "Elige un CSV del catálogo. Sus filas se importan en segundo plano.",
+      "choose": "Elegir CSV",
+      "none": "No se ha iniciado ninguna importación en esta visita.",
+      "loading": "Cargando…",
+      "statuses": {
+        "Processing": "Procesando",
+        "Completed": "Completada",
+        "Cancelling": "Cancelando",
+        "Cancelled": "Cancelada"
+      },
+      "rows": "{done} de {total} filas",
+      "succeeded": "{count} correctas",
+      "failed": "{count} con error",
+      "cancelledRows": "{count} deshechas",
+      "cancel": "Cancelar importación",
+      "cancelTitle": "¿Cancelar esta importación?",
+      "cancelBody": "Esto deshace todo lo que hizo la importación.",
+      "keep": "Conservarla",
+      "cancelError": "No se pudo cancelar la importación.",
+      "uploadError": "No se pudo subir el archivo.",
+      "row": "Fila",
+      "brand": "Marca",
+      "paint": "Pintura",
+      "reason": "Motivo",
+      "reindex": "Reconstruir el índice de búsqueda",
+      "reindexed": "Índice reconstruido: {count} pinturas.",
+      "reindexWait": "El índice se reconstruyó hace un momento. Inténtalo en unos minutos.",
+      "reindexError": "No se pudo reconstruir el índice de búsqueda."
+    },
+    "paints": {
+      "search": "Buscar pinturas",
+      "add": "Añadir pintura",
+      "edit": "Editar pintura",
+      "editPaint": "Editar {name}",
+      "brand": "Marca",
+      "chooseBrand": "Elige una marca",
+      "name": "Nombre",
+      "nameEs": "Nombre en español (opcional)",
+      "hex": "Color (hex)",
+      "brandCode": "Código de marca",
+      "category": "Categoría",
+      "finish": "Acabado",
+      "discontinued": "Descatalogada",
+      "discontinuedBadge": "Descatalogada",
+      "actions": "Acciones",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saved": "Pintura guardada.",
+      "saveError": "No se pudo guardar la pintura. Revisa los campos e inténtalo de nuevo.",
+      "loadMore": "Cargar más",
+      "bottlesNote": "Los botes y códigos de barras se editarán en una versión posterior; al guardar aquí se conservan los que ya tiene.",
+      "errors": {
+        "brandRequired": "Elige una marca.",
+        "nameRequired": "Ponle un nombre a la pintura.",
+        "tooLong": "Esto es demasiado largo.",
+        "hexInvalid": "Usa un color como #E0B49A, o déjalo vacío para un producto transparente."
+      }
+    }
   }
 }

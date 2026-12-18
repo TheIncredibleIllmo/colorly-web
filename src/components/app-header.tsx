@@ -1,7 +1,10 @@
 'use client';
 
+import { ShieldIcon } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { Suspense } from 'react';
+import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/config/routes';
 import { Link, usePathname } from '@/i18n/navigation';
 import { AccountMenu } from './account-menu';
@@ -14,6 +17,8 @@ export function AppHeader() {
   const t = useTranslations();
   const pathname = usePathname();
   const onLogin = pathname === ROUTES.login;
+  const isAdmin = useSession().data?.isAdmin === true;
+  const onAdmin = pathname === ROUTES.admin || pathname.startsWith(`${ROUTES.admin}/`);
   return (
     <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/95 px-4 py-2 backdrop-blur">
       <Link href={ROUTES.explore} className="font-heading text-lg font-semibold">
@@ -38,7 +43,24 @@ export function AppHeader() {
               </Link>
             );
           })}
+          {isAdmin && (
+            <Link
+              href={ROUTES.admin}
+              data-testid="nav-admin"
+              aria-current={onAdmin ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 hover:text-foreground ${onAdmin ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
+            >
+              <ShieldIcon className="size-4" aria-hidden />
+              {t('nav.admin')}
+            </Link>
+          )}
         </nav>
+      )}
+      {isAdmin && !onLogin && (
+        // On a phone the bottom bar keeps its five tabs, so an Admin gets a shield in the header instead.
+        <Button variant="ghost" size="icon" className="md:hidden" nativeButton={false} render={<Link href={ROUTES.admin} />} aria-label={t('nav.admin')} data-testid="header-admin">
+          <ShieldIcon aria-hidden />
+        </Button>
       )}
       <ThemeToggle />
       <Suspense>

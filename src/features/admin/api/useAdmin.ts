@@ -1,0 +1,111 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ADMIN_PAGE_SIZE, IMPORT_POLL_MS } from '@/config/constants';
+import { apiClient, type Schemas } from '@/lib/api-client';
+
+export type AdminUser = Schemas['UserDto'];
+export type AdminBrand = Schemas['BrandAdminDto'];
+export type CatalogImport = Schemas['CatalogImportDto'];
+
+/** GET /admin/users: a page of people, filtered by a name or email. */
+export function useAdminUsers(q: string, page: number) {
+  return useQuery({
+    queryKey: ['admin', 'users', q, page] as const,
+    queryFn: async ({ signal }) =>
+      (await apiClient.get<AdminUser[]>('/admin/users', { params: { q: q || undefined, skip: page * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE }, signal })).data,
+    placeholderData: keepPreviousData,
+  });
+}
+
+function useUserAction<TVariables>(call: (variables: TVariables) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: call, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] }) });
+}
+
+/** PATCH /admin/users/{id}/role. */
+export const useSetRole = () =>
+  useUserAction(({ id, role }: { id: string; role: string }) => apiClient.patch(`/admin/users/${id}/role`, { role }));
+/** DELETE /admin/users/{id}: suspends (reversible). */
+export const useSuspendUser = () => useUserAction((id: string) => apiClient.delete(`/admin/users/${id}`));
+/** POST /admin/users/{id}/restore. */
+export const useRestoreUser = () => useUserAction((id: string) => apiClient.post(`/admin/users/${id}/restore`));
+
+/** GET /brands: the brands offered in the pickers (a retired brand is not listed; there is no Admin list route yet). */
+export function useAdminBrands() {
+  return useQuery({
+    queryKey: ['admin', 'brands'] as const,
+    queryFn: async ({ signal }) => (await apiClient.get<Schemas['BrandDto'][]>('/brands', { signal })).data,
+  });
+}
+
+export interface BrandForm { name: string; slug: string; isActive: boolean; logo?: File | null }
+
+/** POST or PUT /admin/brands, then PUT the logo when a file was chosen. */
+export function useSaveBrand(id?: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ name, slug, isActive, logo }: BrandForm) => {
+      const body = { name: name.trim(), slug: slug.trim() || null };
+      const brand = id === undefined
+        ? (await apiClient.post<AdminBrand>('/admin/brands', body)).data
+        : (await apiClient.put<AdminBrand>(`/admin/brands/${id}`, { ...body, isActive })).data;
+      if (logo) {
+        const form = new FormData();
+        form.append('file', logo);
+        await apiClient.put(`/admin/brands/${brand.id}/logo`, form);
+      }
+      return brand;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'brands'] }),
+  });
+}
+
+/** POST /admin/paints/imports: queues a catalog CSV. */
+export function useStartImport() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return (await apiClient.post<Schemas['CatalogImportStarted']>('/admin/paints/imports', form)).data;
+    },
+  });
+}
+
+/** True while an import still has rows to report. */
+export const importIsRunning = (status: string | undefined) => status === 'Processing' || status === 'Cancelling';
+
+/** GET /admin/paints/imports/{id}, polled every few seconds while it runs. */
+export function useCatalogImport(id: number) {
+  return useQuery({
+    queryKey: ['admin', 'import', id] as const,
+    queryFn: async ({ signal }) => (await apiClient.get<CatalogImport>(`/admin/paints/imports/${id}`, { signal })).data,
+    refetchInterval: (query) => (importIsRunning(query.state.data?.status) || !query.state.data ? IMPORT_POLL_MS : false),
+  });
+}
+
+/** POST /admin/paints/imports/{id}/cancel: undoes everything the import did. */
+export function useCancelImport(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => (await apiClient.post<Schemas['CatalogImportCancelled']>(`/admin/paints/imports/${id}/cancel`)).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'import', id] }),
+  });
+}
+
+/** POST /admin/search/reindex: rebuilds the search index (the API allows it once every 5 minutes). */
+export function useReindex() {
+  return useMutation({
+    mutationFn: async () => (await apiClient.post<Schemas['ReindexSearchResult']>('/admin/search/reindex')).data,
+  });
+}
+
+/** POST /paints, or PUT /paints/{id} when an id is given. The paint lists follow. */
+export function useSavePaint(id?: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: Schemas['CreatePaintCommand'] & { isDiscontinued?: boolean }) => {
+      if (id === undefined) return (await apiClient.post('/paints', request)).data;
+      return (await apiClient.put(`/paints/${id}`, request)).data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['paints'] }),
+  });
+}

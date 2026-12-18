@@ -22,3 +22,12 @@ export const E2E_TOKEN_TTL_SECONDS = 60 * 60;
 
 /** The scope every API call needs; the API refuses a token without it. */
 export const API_USER_SCOPE = 'access_as_user';
+
+/** Admin screens. */
+export const ADMIN_PAGE_SIZE = 25;
+/** How often a running catalog import is asked for its progress. */
+export const IMPORT_POLL_MS = 3000;
+/** The roles the Admin can give (colorly-api: UserDtos). */
+export const USER_ROLES = ['Painter', 'Admin'] as const;
+export const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp';
+export const CATALOG_ACCEPT = '.csv,text/csv';

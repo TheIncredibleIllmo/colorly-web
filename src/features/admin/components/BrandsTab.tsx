@@ -1,0 +1,118 @@
+'use client';
+
+import { LoaderCircleIcon, PencilIcon, PlusIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { LOGO_ACCEPT } from '@/config/constants';
+import { LoadError } from '@/features/paints/components/LoadError';
+import { type AdminBrand, useAdminBrands, useSaveBrand } from '../api/useAdmin';
+
+type Editing = { id?: number; name: string; slug: string } | null;
+
+function BrandDialog({ editing, onClose }: { editing: NonNullable<Editing>; onClose: () => void }) {
+  const t = useTranslations('admin.brands');
+  const [name, setName] = useState(editing.name);
+  const [slug, setSlug] = useState(editing.slug);
+  const [logo, setLogo] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const save = useSaveBrand(editing.id);
+
+  const submit = async () => {
+    setError(null);
+    if (!name.trim()) return setError(t('nameRequired'));
+    try {
+      await save.mutateAsync({ name, slug, isActive: true, logo });
+      toast.success(t('saved'));
+      onClose();
+    } catch (failure) {
+      const status = (failure as { response?: { status?: number } }).response?.status;
+      setError(status === 409 ? t('conflict') : t('saveError'));
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{editing.id ? t('edit') : t('add')}</DialogTitle></DialogHeader>
+        <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {t('name')}
+            <Input value={name} onChange={(event) => setName(event.target.value)} data-testid="brand-name" />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {t('slug')}
+            <Input value={slug} placeholder={t('slugHint')} onChange={(event) => setSlug(event.target.value)} data-testid="brand-slug" />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            {t('logo')}
+            <input type="file" accept={LOGO_ACCEPT} onChange={(event) => setLogo(event.target.files?.[0] ?? null)} data-testid="brand-logo" className="text-sm font-normal" />
+            <span className="text-xs font-normal text-muted-foreground">{t('logoHint')}</span>
+          </label>
+          {error && <p className="text-sm text-destructive" role="alert" data-testid="brand-error">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>
+            <Button type="submit" disabled={save.isPending} data-testid="save-brand">
+              {save.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />}
+              {t('save')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Brands: the brands in the pickers, with add, edit and logo upload. */
+export function BrandsTab() {
+  const t = useTranslations('admin.brands');
+  const brands = useAdminBrands();
+  const [editing, setEditing] = useState<Editing>(null);
+  const edit = (brand: Pick<AdminBrand, 'id' | 'name' | 'slug'>) => setEditing({ id: brand.id, name: brand.name, slug: brand.slug });
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="brands-tab">
+      <div className="flex justify-end">
+        <Button onClick={() => setEditing({ name: '', slug: '' })} data-testid="add-brand">
+          <PlusIcon data-icon="inline-start" />
+          {t('add')}
+        </Button>
+      </div>
+      {brands.isError && <LoadError onRetry={() => brands.refetch()} />}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('logo')}</TableHead>
+            <TableHead>{t('name')}</TableHead>
+            <TableHead>{t('slug')}</TableHead>
+            <TableHead className="text-right">{t('actions')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {(brands.data ?? []).map((brand) => (
+            <TableRow key={brand.id} data-testid="brand-row">
+              <TableCell>
+                {brand.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a small logo from the API's storage
+                  <img src={brand.logoUrl} alt="" className="size-8 rounded object-contain" />
+                ) : '—'}
+              </TableCell>
+              <TableCell className="font-medium">{brand.name}</TableCell>
+              <TableCell className="text-muted-foreground">{brand.slug}</TableCell>
+              <TableCell className="text-right">
+                <Button size="icon-sm" variant="ghost" aria-label={t('editBrand', { name: brand.name })} onClick={() => edit(brand)} data-testid="edit-brand">
+                  <PencilIcon aria-hidden />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {editing && <BrandDialog key={editing.id ?? 'new'} editing={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ Colorly web app. Design docs for the web app are in [docs/](docs/README.md); the
 
 Baseline: Next.js 16 / React 19.2 / TypeScript strict, Node 24. The `.claude/rules/` files hold the idiom detail; read `AGENTS.md` (Next.js 16 differs from older versions).
 
-**Current state:** Explore is built (brands, a brand's categories, the filtered paint list with "load more", the paint detail with its bottles and similar paints in other brands), in English and Spanish, with the light and dark themes. Also built: sign-in (`next-auth`), the favorite and Existences toggles, Favorites and Existences (with the pot count), Match (Measure color on a phone, Scan pot, a hand-off on a desktop) and Recipes (list, detail, create and edit with React Hook Form + Zod, delete, convert to another brand) and Playwright tests. Not built yet: Admin, Account.
+**Current state:** Explore is built (brands, a brand's categories, the filtered paint list with "load more", the paint detail with its bottles and similar paints in other brands), in English and Spanish, with the light and dark themes. Also built: sign-in (`next-auth`), the favorite and Existences toggles, Favorites and Existences (with the pot count), Match (Measure color on a phone, Scan pot, a hand-off on a desktop) and Recipes (list, detail, create and edit with React Hook Form + Zod, delete, convert to another brand) and Playwright tests. Admin (Paints, Users, Brands, Import and the search index) is built too. Not built yet: Account.
 
 ## Commands
 
