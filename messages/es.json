@@ -111,6 +111,7 @@
     "empty": "Aún no hay nada en tus Existencias. Toca la caja de una pintura para añadirla.",
     "emptyFiltered": "Ninguna pintura de tus Existencias coincide con estos filtros.",
     "quantity": "{count, plural, one {# bote} other {# botes}}",
+    "quantityUnit": "{count, plural, one {bote} other {botes}}",
     "increase": "Un bote más",
     "decrease": "Un bote menos",
     "quantityOf": "Botes de {name}",

@@ -111,6 +111,7 @@
     "empty": "Nothing in your Existences yet. Tap the box on a paint to add it.",
     "emptyFiltered": "No paints in your Existences match these filters.",
     "quantity": "{count, plural, one {# pot} other {# pots}}",
+    "quantityUnit": "{count, plural, one {pot} other {pots}}",
     "increase": "One more pot",
     "decrease": "One less pot",
     "quantityOf": "Pots of {name}",

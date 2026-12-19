@@ -17,9 +17,10 @@ export function QuantityStepper({ paintId, name, quantity }: { paintId: number; 
       <Button variant="outline" size="icon-sm" aria-label={t('decrease')} disabled={quantity <= 1} onClick={() => set(quantity - 1)}>
         <MinusIcon aria-hidden />
       </Button>
-      <span className="min-w-8 text-center text-sm tabular-nums" aria-live="polite" data-testid="quantity-value" aria-label={t('quantity', { count: quantity })}>
+      <span className="min-w-6 text-center text-sm tabular-nums" aria-live="polite" data-testid="quantity-value" aria-label={t('quantity', { count: quantity })}>
         {quantity}
       </span>
+      <span className="text-xs text-muted-foreground" aria-hidden>{t('quantityUnit', { count: quantity })}</span>
       <Button variant="outline" size="icon-sm" aria-label={t('increase')} disabled={quantity >= MAX_POT_QUANTITY} onClick={() => set(quantity + 1)}>
         <PlusIcon aria-hidden />
       </Button>
