@@ -24,6 +24,13 @@ describe('parseFilters', () => {
     (query) => expect(parse(query).brandId).toBeUndefined(),
   );
 
+  it('reads the no-color chip, and sends it to the API as None', () => {
+    const filters = parse('colorFamily=none');
+    expect(filters.colorFamily).toBe('None');
+    expect(toApiParams(filters, 0)).toMatchObject({ colorFamily: 'None' });
+    expect(activeFilterCount(filters)).toBe(1);
+  });
+
   it('drops an unknown color family or sort', () => {
     const filters = parse('colorFamily=Teal&sort=price');
     expect(filters.colorFamily).toBeUndefined();
