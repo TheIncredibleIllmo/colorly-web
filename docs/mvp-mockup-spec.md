@@ -1,6 +1,6 @@
 # MVP Mockup / Wireframe Spec
 
-This doc exists because there's no live Figma connection in this environment (no MCP server configured — see [claude-code-setup.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/claude-code/claude-code-setup.md) if that gets added later) — so instead of Claude drawing frames directly, this is the handoff artifact: every MVP screen, its purpose, its states, and the exact components it's built from, cross-referenced to the real folder/component names in [folder-structure.md](folder-structure.md) so a designer (or Claude, once Figma MCP is wired up and reading an actual file) can build faithful mockups without re-deriving the app's structure from scratch. Low-fidelity ASCII layout, not pixel-precise — the goal is unambiguous structure and content, not visual polish.
+This doc is the handoff between the app and the Figma file: every MVP screen, its purpose, its states, and the exact components it's built from, cross-referenced to the real folder/component names in [folder-structure.md](folder-structure.md). The Figma file is edited from Claude Code through the Figma MCP server (see [claude-code-setup.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/claude-code/claude-code-setup.md)), and this doc is kept in step with what is built. Low-fidelity ASCII layout, not pixel-precise: the goal is unambiguous structure and content, not visual polish.
 
 Scope: **Phase 1 (Weeks 1-4) + the auth/account shell** from [colorly_mvp.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/general/colorly_mvp.md) — paint browse, camera color-match, your own recipes, Existences (your paint stock, filled by scanning pots — screens 11 and 12), favorite paints, auth. Phase 2 stretch items (brand conversion) are included but marked **(Phase 2)** so a designer knows what's core vs. stretch. **There are no community or social screens** (pendings #49): no comments, no notifications, no public recipe browse, no sharing. Recipes are private to their owner, and Favorites holds paints.
 
@@ -481,45 +481,43 @@ Step 1 of 5 — mobile, over the Home screen (screen 1)
 
 ### 11. Existences — `/[locale]/existences` (authenticated)
 
-**Purpose**: the paints the user owns (their stock), filled mostly by scanning pots with the phone. Design and decisions: [existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/existences.md). Reached from the **Existences** nav tab (`#existences-nav`).
+**Purpose**: the paints the user owns (their stock) and how many pots of each. Design and decisions: [existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/existences.md). Reached from the **Existences** nav tab. Built as `PaintCollectionView kind="existences"`, the same view as Favorites (screen 6) with a pot stepper added.
 
 ```
 Mobile (< 640px)
 ┌──────────────────────────────┐
 │ Existences                     │
 ├──────────────────────────────┤
-│ ▥  Scan a paint                │  ScanPanel: always at the top,
-│    Barcode or printed code     │  opens the scanner (screen 12)
-│ [       Open scanner       ]   │  = the screen's one primary action
+│ 🔍 Search name or code…        │  the Explore search and filters,
+│ ● ● ● ● ● ● ● ● ● ● ●          │  kept in the page URL
+│ [Brand ▾] [Any|Available|Disc] │
+│ [Sort: Code ▾]                 │
 ├──────────────────────────────┤
-│ 🔍 Search…      [Filters (0)]  │  the Explore filter bar
+│ 37 paints                      │
 ├──────────────────────────────┤
-│ 37 paints you own              │
+│ ● Mephiston Red        [Matte] │  ExistenceRow (Phone layout): swatch,
+│   Citadel · Base · 21-03       │  name, brand · category · code, finish
+│            [−] 1 pot [+] ♡ 📦  │  Badge; the actions sit under the row
 ├──────────────────────────────┤
-│ ●  Mephiston Red        [♥][🗑]│  ExistenceRow: swatch (HexCode),
-│    Citadel · Base · 21-03      │  name, brand · category · brand code;
-├──────────────────────────────┤  right: favorite, then remove
-│ ●  White                [♡][🗑]│
-│    Vallejo · 70.951            │
-├──────────────────────────────┤
-│ ●  Leadbelcher          [♡][🗑]│
-│    Citadel · 21-27             │  [Discontinued] Badge when relevant
+│ ● White                [Satin] │
+│   Vallejo · Model Color · 70…  │
+│            [−] 2 pots [+] ♡ 📦 │
 ├──────────────────────────────┤
 │        [Load more]             │
 └──────────────────────────────┘
 ```
 
-- **Components**: `ScanPanel` (in `features/inventory/components/`): a `Card` at the top of the screen, shown both with rows and in the empty state, with a `barcode` icon, the title "Scan a paint", a one-line hint and a full-width primary `Button` "Open scanner" that goes to `/[locale]/existences/scan`. Below it, `ExistenceRow`: the **color swatch** (a small circle filled with the paint's `HexCode` via inline style — the documented swatch exception in the enforcement rules), the **name** (`font-medium`), and **brand · brand code** on a second line (`text-sm`); a "Discontinued" `Badge` (`warning`) if relevant; and **on the right**, two icon-only `ghost` `Button`s (`size="icon"`), in this order: favorite (`heart` outline / filled when favorited, `aria-label` "Add to favorites" / "Remove from favorites"), then remove (`trash-2`, `variant="destructive"`, `aria-label` "Remove from Existences"). "Load more" `Button` (text) at the bottom; `Skeleton` rows while loading. Tapping the row body (not the icons) opens the paint detail `Sidebar`/`Dialog` from screen 1.
-- **Filters**: the same filter bar as screen 1 sits under the `ScanPanel` (search `q`, brand, category, color family, finish, availability, sort), applied to the paints the user owns, plus **Favorites** (`ToggleButton`, `favorite`): only favorites, or off for all. The Existences-specific "Mine" filter is not shown. The count line follows the filters ("12 of 37 paints you own"). Filters live in the page URL. `GET /api/v1/users/me/inventory` is not cached.
-- **Remove**: immediate and optimistic — the row disappears and a toast with **Undo** appears for 5 seconds (re-adding is one `PUT`), rather than a confirmation `Dialog`: removing an owned paint is low-stakes and easy to reverse, unlike deleting a recipe.
-- **Favorite**: toggles the paint in Favorites (screen 6) — the same favorite as everywhere else, optimistic.
-- **Data**: `GET /api/v1/users/me/inventory` (the filter parameters, `skip`/`take`, newest first unless sorted; each item has `hexCode`, `name`, `brand`, `brandCode`, `category`, `finish`, `colorFamily`, `isFavorite`), `DELETE`/`PUT /api/v1/users/me/inventory/{paintId}`, `PUT`/`DELETE /api/v1/users/me/favorite-paints/{paintId}`.
-- **States**: loading (`Skeleton` rows), empty ("No paints in your Existences yet — scan a pot to add it", under the `ScanPanel`), remove (optimistic + Undo toast; on error the row comes back with an error toast), a paint missing its category or brand code leaves that part out of the second line (only the brand if it has neither), error loading (toast).
-- **Desktop / no camera**: the `ScanPanel` reads "Scan with your phone" and holds two buttons: "Show QR code" (outlined; a QR code to `/[locale]/existences/scan`, the same hand-off pattern as screen 2) and "Add a paint" (primary; opens the **manual entry** `Dialog`: brand `Select` + code `Input`, or search by name).
+- **Components**: `ExistenceRow` (Figma component set, `Favorite` × `Layout`): the color swatch (the documented `HexCode` exception), the **name** (`font-medium`, two lines at most), **brand · category · brand code** (`text-sm`, a missing part is left out), the finish `Badge` (`info`) and a "Discontinued" `Badge` (`warning`) when relevant. At the right, in this order: the `QuantityStepper` (`−` and `+` icon `Button`s, `outline`, `size="icon-sm"`, the count and the unit "pot" / "pots"; `−` is disabled at 1, `+` at the maximum), the favorite heart and the Existences box (pressed here; unticking removes the paint). **Phone: the actions drop under the row** so the name and the subtitle keep the full width; from the `sm` breakpoint (desktop frames) everything is on one line. Tapping the row body opens the paint detail dialog from screen 1.
+- **Filters**: the same bar as Explore (search `q`, color family, brand, availability, sort), applied to the paints the user owns. The count line follows the filters ("12 paints"). Filters live in the page URL. `GET /api/v1/users/me/inventory` is not cached.
+- **Pots**: `PUT /api/v1/users/me/inventory/{paintId}?quantity=n` sets the count (1 is the least; remove the paint with the box).
+- **No scan panel here**: scanning a pot is the **Scan pot** mode of Match (screens 2 and 12), which adds to Existences.
+- **Data**: `GET /api/v1/users/me/inventory` (each item has `hexCode`, `name`, `nameEs`, `brand`, `brandCode`, `category`, `finish`, `colorFamily`, `isFavorite`, `quantity`), `PUT`/`DELETE /api/v1/users/me/inventory/{paintId}`, `PUT`/`DELETE /api/v1/users/me/favorite-paints/{paintId}`.
+- **States**: loading (`Skeleton` rows), empty ("Nothing in your Existences yet. Tap the box on a paint to add it." under the search and filters; with filters on, "No paints in your Existences match these filters."), error loading (retry).
+- **Figma**: `existences / mobile`, `/ empty`, `/ desktop`, each light and dark, all using `ExistenceRow`. The older `existences/scan` and "Add a paint (manual entry)" frames are kept, renamed "[Not built: …]".
 
-### 12. Scanner — `/[locale]/existences/scan` (authenticated, phone only)
+### 12. Scanner — the **Scan pot** mode of Match, not a separate route
 
-**Purpose**: identify a paint pot with the camera and add it. Full flow: [scan-to-existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/scan-to-existences.md). Like Match (screen 2), it drops the app shell for a full-bleed camera and only renders on phone-class devices.
+**Built as**: the *Scan pot* mode of `/[locale]/match` (screen 2): a brand `Select` and a code `Input` ("Find"), "Read code from photo", the result with "Exact — identified from the pot", the closest paints in other brands and **Add to Existences** / "In your Existences". Live barcode scanning with the camera is not built yet. The text below is the original design, kept as the target for that step; there is no `/existences/scan` route. **Purpose**: identify a paint pot with the camera and add it. Full flow: [scan-to-existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/scan-to-existences.md). Like Match (screen 2), it drops the app shell for a full-bleed camera and only renders on phone-class devices.
 
 ```
 ┌──────────────────────────────┐
@@ -612,7 +610,9 @@ Every string mocked above needs an English **and** Spanish version considered be
 
 ## Figma handoff structure (recommended)
 
-**Current file:** [Paint Recipe Manager — MVP Mockups](https://www.figma.com/design/AdcB25BI5XLuWr4LInPNyE/Paint-Recipe-Manager-%E2%80%94-MVP-Mockups) (single page). Updated in December 2026 to this spec: Colorly name, 5-tab navigation, no community screens, My Recipes, owner-only recipe detail, Favorite Paints, Existences (list, scanner, desktop and manual-entry dialog), and Match's Scan pot and Calibrating states. All Existences screens (list, empty, scanner, desktop, manual-entry dialog; light and dark) sit together in the **Existences** section at the top of the canvas. Added on 2026-12-18, to the right of that canvas: the **Explore** section (brands, categories, paint list with filters, paint detail with bottles; mobile and desktop, light and dark), the **Admin** section (Brands with the brand dialog, Users with suspend and restore, Import, the paint form; desktop, light and dark), **Recipe conversion**, **Sign-in** (`/login`) and **Flows** (each new workflow step by step with its API calls, starting with how an Admin opens the Admin pages). Every Admin frame's top bar has the active **Admin** link (`NavLink / Admin`, `shield`), the phone Admin frames have the header shield, `DropdownMenu / Avatar / Admin role` holds the menu entry, and the original `admin` frames show the four tabs. The first tab is **Explore** (`compass`) everywhere. The original `home` frames (a flat search list) are superseded by the Explore section.
+**Current file:** [Paint Recipe Manager — MVP Mockups](https://www.figma.com/design/AdcB25BI5XLuWr4LInPNyE/Paint-Recipe-Manager-%E2%80%94-MVP-Mockups) (single page). Updated in December 2026 to this spec: Colorly name, 5-tab navigation, no community screens, My Recipes, owner-only recipe detail, Favorite Paints, Existences (list, empty, desktop), and Match's Scan pot and Calibrating states. All Existences screens (list, empty, desktop; light and dark, plus the superseded scanner and manual-entry frames) sit together in the **Existences** section at the top of the canvas. Added on 2026-12-18, to the right of that canvas: the **Explore** section (brands, categories, paint list with filters, paint detail with bottles; mobile and desktop, light and dark), the **Admin** section (Brands with the brand dialog, Users with suspend and restore, Import, the paint form; desktop, light and dark), **Recipe conversion**, **Sign-in** (`/login`) and **Flows** (each new workflow step by step with its API calls, starting with how an Admin opens the Admin pages). Every Admin frame's top bar has the active **Admin** link (`NavLink / Admin`, `shield`), the phone Admin frames have the header shield, `DropdownMenu / Avatar / Admin role` holds the menu entry, and the original `admin` frames show the four tabs. The first tab is **Explore** (`compass`) everywhere. The original `home` frames (a flat search list) are superseded by the Explore section.
+
+**Existences brought up to date on 2026-12-18.** `ExistenceRow` is now a component set with `Favorite` (Off/On) and `Layout` (Desktop/Phone) variants: category in the subtitle, finish tag, pot stepper ("− 1 pot +"), heart and Existences box; the trash icon and the `ScanPanel` are gone from the screen. The search, color chips and filter row come from the Explore frames. Layer names that still said `pi-…` (PrimeIcons) now say `lucide/…`.
 
 **Restyled for shadcn/ui on 2026-12-18.** The **Design Tokens** variables now hold the values in [ui-styling-strategy.md](ui-styling-strategy.md#theme-the-design-tokens) (neutral surfaces, indigo accent, info/success/warning; Dark mode's border is white at 10%), and every frame binds to them, so a dark frame is the same frame with the collection's mode set to Dark. Type is **Geist**. Icons are **Lucide** components named `lucide/<name>` (the real `lucide-static` 1.94 SVGs, 2px stroke on a 24px grid, scaled to 1.33px at 16px), colored through their stroke. The shared pieces in **Components (Colorly)** carry their shadcn/ui names and anatomy: `Button` (`default`, `outline`, `ghost`, `destructive`; 36px, 10px radius), `Badge` (`info`, `success`, `warning`, `destructive`, `secondary`; tinted pills), `Input`, `Select`, `ToggleGroup / 3 options` and `/ Match mode` (outline, the pressed item muted), `Tabs / Admin` (muted list, active trigger on the background), `Checkbox`, `Switch`, `Progress`, and the Colorly compositions `PaintRow` and `ExistenceRow` (flat rows with a bottom border, as in the web app), `BrandTile`, `CategoryTile`, `ScanPanel`, `ScanResultCard` (cards: 14px radius, hairline border, no shadow), `Nav/BottomTabBar` and `FlowStep`. The paint detail panel is `Sheet / Paint Detail`, the avatar menus `DropdownMenu / Avatar / …`, and the toasts follow Sonner. The frames are hand-built to match shadcn/ui's `base-nova` style, not a shadcn Figma kit, so treat fine spacing as approximate and the code as the reference.
 
