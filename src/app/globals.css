@@ -105,4 +105,11 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Tailwind resets buttons to the arrow; anything that can be pressed shows the hand (a disabled one does not). */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
 }

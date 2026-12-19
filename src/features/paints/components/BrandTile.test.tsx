@@ -19,10 +19,18 @@ describe('BrandTile', () => {
     expect(screen.getByText('16 categories')).toBeInTheDocument();
   });
 
-  it('shows the logo instead of the name when there is one', () => {
+  it('shows the name beside the logo when there is one', () => {
     renderWithIntl(<BrandTile brand={{ ...vallejo, logoUrl: 'https://logos.test/v.webp' }} />);
 
-    expect(screen.getByRole('img', { name: 'Vallejo' })).toHaveAttribute('src', 'https://logos.test/v.webp');
+    expect(screen.getByTestId('brand-logo').querySelector('img')).toHaveAttribute('src', 'https://logos.test/v.webp');
+    expect(screen.getByText('Vallejo')).toBeInTheDocument();
+  });
+
+  it('shows only the name when there is no logo', () => {
+    renderWithIntl(<BrandTile brand={vallejo} />);
+
+    expect(screen.queryByTestId('brand-logo')).not.toBeInTheDocument();
+    expect(screen.getByText('Vallejo')).toBeInTheDocument();
   });
 
   it('is dimmed and goes nowhere while the brand has no paints', () => {

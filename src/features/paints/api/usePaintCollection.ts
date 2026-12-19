@@ -15,7 +15,7 @@ const PATHS: Record<CollectionKind, string> = { favorites: '/users/me/favorite-p
 export const COLLECTION_KEYS: Record<CollectionKind, string> = { favorites: 'favorites', existences: 'inventory' };
 
 /** GET /users/me/favorite-paints or /users/me/inventory with Explore's filters, 20 at a time. */
-export function usePaintCollection(kind: CollectionKind, filters: PaintFilters) {
+export function usePaintCollection(kind: CollectionKind, filters: PaintFilters, enabled = true) {
   return useInfiniteQuery({
     queryKey: [COLLECTION_KEYS[kind], filters] as const,
     queryFn: async ({ pageParam, signal }): Promise<CollectionPage> => {
@@ -36,5 +36,6 @@ export function usePaintCollection(kind: CollectionKind, filters: PaintFilters) 
       return loaded < lastPage.total ? loaded : undefined;
     },
     placeholderData: keepPreviousData,
+    enabled,
   });
 }

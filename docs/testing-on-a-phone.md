@@ -55,6 +55,11 @@ The tunnel's https address is public on the internet while it runs, so it is ope
 
 If the page loads but calls fail, check the API address in `.env.local` and the `Cors:AllowedOrigins:0` secret. A `502` from the tunnel means the port behind it is not answering (the local server is down, or the port was created with the wrong protocol).
 
+## Things that only show on an iPhone
+
+- **Hydration error in the dev overlay** ("a tree hydrated but some attributes of the server rendered HTML didn't match"): iOS Safari turns number-like text (a paint code such as `70.951`, "728 paints") into phone links before React hydrates. The root layout sets `formatDetection: { telephone: false }` so Safari leaves the text alone. If the overlay still shows up, open its "Issue 1" details and check which element differs.
+- **Photos are several MB**: "Read code" shrinks the photo in the browser before it is sent (the API takes at most 1 MB).
+
 ## Test sign-in instead of Entra
 
 Without the Entra redirect URI, use the test sign-in (`E2E_SIGNING_KEY`, see [e2e-testing.md](e2e-testing.md)). It needs no tenant change, but **it is dangerous over a public tunnel**: anyone who has the address and the key can sign in as any role, Admin included. Use it only for a short session, and never with a key that is used elsewhere.

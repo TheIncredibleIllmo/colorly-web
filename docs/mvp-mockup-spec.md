@@ -112,9 +112,9 @@ Mobile shell (< 768px)                    Desktop shell (≥ 1024px)
 ```
 Level 1: brands  /explore                 Level 2: categories  /explore/vallejo
 ┌─────────────────────────┐              ┌─────────────────────────┐
-│ #paint-search            │              │ ← Explore  Vallejo        │
+│ #browse-all-paints       │              │ ← Explore  Vallejo        │
 │ ┌───────────────────┐   │              │ 230 paints · 4 categories │
-│ │🔍 Search all paints │   │              ├─────────────────────────┤
+│ │⊞ Browse all paints  │   │              ├─────────────────────────┤
 │ └───────────────────┘   │              │ ┌───────────────────┐   │
 ├─────────────────────────┤              │ │ All Vallejo paints   │   │  tile → level 3, whole brand
 │ ┌─────────┐ ┌─────────┐ │              │ │ 230                  │   │
@@ -147,7 +147,7 @@ Level 3: paints  /explore/paints?brandId=1&category=Model%20Color
 ```
 
 - **Components**:
-  - Level 1: `Input` with a `search` icon (id `paint-search`, the onboarding tour selector; submitting goes to level 3 with `q`), `BrandTile` (`Card`: logo from `LogoUrl` or the name, "N paints", "N categories"; a brand with 0 paints is shown dimmed and not tappable), `Skeleton` tiles while loading.
+  - Level 1: a "Browse all paints" link (`browse-all-paints`) to level 3 with no brand, where the search is one of the filters (there is no search bar here), `BrandTile` (`Card`: the name always, with the logo beside it on a white box when the brand has one, "N paints", "N categories"; a brand with 0 paints is shown dimmed and not tappable), `Skeleton` tiles while loading.
   - Level 2: `Breadcrumb` (Explore › brand), an "All {brand} paints" tile first (this is also where a brand's paints with no category are reached), then a `CategoryTile` per category: name, count and a row of up to five small swatches from `SampleHexCodes`. A brand with no categories shows only the "All" tile. A brand with eight or more categories also gets a search box above the tiles that filters them as you type (ignoring case and accents); the "All" tile stays.
   - Level 3: the **same row as the Existences list** (`PaintRow`: swatch from `HexCode` via inline style, name, "brand · category · brand code", `Badge`s for finish (`info`) and Discontinued (`warning`)), with two icon toggles on the right: favorite (`heart`) and Existences (`package`, filled with a check when owned), both hidden for signed-out visitors. Above the list: `Input` search, the **filter bar** below, a result count and a sort `Dropdown`. Rows are a list, not the card grid the screen used to have, so a screen of 8 to 12 paints can be compared by name and code at a glance.
   - The heart and the box each have a `Tooltip` saying what pressing it does, on hover and on keyboard focus.
@@ -188,10 +188,10 @@ The same heart and Existences box as the row sit at the right of the swatch (sig
 └───────────────────────────┘
 ```
 
-- **Equivalencies section components**: reuses the `Swatch` pattern (small circle from the equivalent paint's own `HexCode`, not the source paint's color) + name + brand + a confidence-score `Badge`, capped at exactly 3 rows — no "show more," since [schema.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/database/schema.md#top-paint-equivalencies-a-view-capped-at-3) caps the query itself at top 3, there's no larger list behind it to expand into.
-- **Equivalencies states**: the closest paints from other brands are always shown. If the first is a `PoorMatch`, add a "No close match" note above the list. The section doesn't render only when `topEquivalencies` is empty, which means no other brand has paints.
+- **Equivalencies section components**: reuses the `Swatch` pattern (small circle from the equivalent paint's own `HexCode`, not the source paint's color) + name + brand + a confidence-score label, capped at 5 rows (`GET /paints/{id}` returns the 5 closest in other brands), behind the "Show the 5 closest in other brands" button (see "Similar in other brands" below).
+- **Equivalencies states**: closed by default. Open, the closest paints from other brands are listed best first. If the first is a `PoorMatch`, a "No close match" note comes above the list. With no paint in any other brand the list says so; a paint with no color has no section.
 - **Add to Existences**: the paint detail also has a `outline` `Button` (`package`, "Add to Existences" / "In your Existences ✓" when already owned) for signed-in users — the no-camera way to add a paint you found by searching (`PUT /api/v1/users/me/inventory/{paintId}`).
-- Tapping an equivalency row navigates to that paint's own detail view (same `Sheet`/`Dialog`, new `paintId`) — browsing brand-to-brand this way is a real, if secondary, use case this section enables.
+- Tapping an equivalency row to open that paint's own detail is **not built**; the rows are not pressable yet.
 
 ### 2. Camera Color Match — `/[locale]/match`
 
@@ -263,6 +263,9 @@ check in camera-color-match.md) — hand-off screen, not a capture UI
 - **This screen keeps the standard app shell on desktop** (unlike the mobile capture variant, which drops it — see below) since the hand-off panel isn't fighting for viewport space the way a live camera feed is.
 - **Mobile-capture note**: this is still the one screen that deliberately drops the [standard app shell](#app-shell--navigation) (bottom tab bar, theme toggle) in favor of a minimal `← Back` header on the phone variant specifically — every pixel of vertical space goes to the camera viewport, and the bottom tab bar would sit awkwardly under the thumb-reach capture button anyway.
 
+- **Similar in other brands** (paint detail): a `outline` `Button` "Show the 5 closest in other brands" (`aria-expanded`) opens the list, best first, each row with swatch, name, brand and a "% match" score; pressed again it hides them. When no other brand has a paint yet the list says "No paints from other brands yet."; a paint with no color has no button. The old note on barcodes ("worked out from the code") is no longer in the dialog: "Not confirmed" lives only in the Admin paint form.
+- **Detail dialog focus**: the dialog takes focus itself, not the heart, so no tooltip ("Remove from favorites") opens on its own.
+- **Name or code search**: it is the first control of the list's filter bar (`PaintFilterBar`, prop `search`), counted by "Clear all" like any filter.
 ### 3. My Recipes — `/[locale]/recipes` (authenticated)
 
 **Purpose**: the signed-in user's own recipes — the only recipes they can see. Replaces the former Community browse screen (pendings #49).
@@ -288,6 +291,7 @@ check in camera-color-match.md) — hand-off screen, not a capture UI
 - **Data**: `GET /api/v1/recipes` (`skip`/`take`) — the caller's own recipes only, read from SQL Server (`sp_ListUserRecipes`), newest first. No search box for MVP: one painter's list is short enough to scan; add a client-side name filter if lists grow.
 - **States**: loading (`Skeleton` cards), empty ("You haven't saved a recipe yet" + "Create your first recipe" CTA), error (toast), signed out (redirect to sign-in — this route lives in the `(authenticated)` route group).
 
+- **Results are rows you can press**: each match (Measure color) and each scanned pot (Scan pot) opens the paint's detail dialog. When the answer arrives, on a phone it is often below the camera: a toast says how many were found and the list scrolls into view.
 ### 4. Recipe Detail — `/[locale]/recipes/[id]` (authenticated, owner only)
 
 **Purpose**: one of your recipes — ingredients, description, edit/delete, and brand conversion (behind the `RecipeConversion.Enabled` flag).
@@ -344,6 +348,7 @@ check in camera-color-match.md) — hand-off screen, not a capture UI
 - **States**: validation errors inline (`FieldError` text under the field, per-field — not a toast, per [error-handling-strategy.md](error-handling-strategy.md)'s "validation errors already render inline, don't double-show as toast" rule), submit-pending (button disabled + a spinning `loader-circle` icon in it), submit-error (toast, form stays populated — never clear a form on failure), submit-success (redirect to the new recipe's detail page).
 - **Empty state N/A** — this is a create form, not a list; the meaningful "empty" moment is zero ingredient rows, which should visually nudge toward "+ Add ingredient" rather than look broken.
 
+- **Paint picker**: a `ToggleGroup` chooses where to look: all paints (results once something is typed), My Existences or My favorites (their paints show at once, typing narrows them). Only the chosen source is queried.
 ### 6. Favorite Paints — `/[locale]/favorites` (authenticated)
 
 **Purpose**: the paints the user has hearted — a quick way back to the paints they use or want to match. Reached from the **Favorites** nav tab (`#favorites-nav`). Favorites used to hold public recipes; with recipes now private it holds paints (pendings #49).
@@ -447,6 +452,7 @@ check in camera-color-match.md) — hand-off screen, not a capture UI
 - **Data**: `GET /api/v1/brands` (the paint form's Brand dropdown), `POST`/`PUT /api/v1/paints`; `DELETE /api/v1/admin/paints/{id}` and `POST /api/v1/admin/paints/delete` (soft delete of one paint, or of the ticked ones); `POST /api/v1/admin/brands`, `PUT /api/v1/admin/brands/{id}`, `PUT /api/v1/admin/brands/{id}/logo`; `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/{id}/role`, `DELETE /api/v1/admin/users/{id}` (suspend), `POST /api/v1/admin/users/{id}/restore`; `POST /api/v1/admin/paints/imports`, `GET /api/v1/admin/paints/imports/{id}`, `POST /api/v1/admin/paints/imports/{id}/cancel`; `POST /api/v1/admin/search/reindex`.
 - **Access control note for the mockup**: this route renders nothing (or redirects) for a `Painter` role — don't mock a "you don't have access" page as if it's a real destination non-admins land on; the top-bar link, the phone shield and the avatar menu's Admin item show only to the Admin role, so a Painter never sees the way in.
 
+- **After an import**: when the import stops running, the Paints tab and Explore refresh by themselves (`['paints']` and `['explore']` queries are invalidated), and the API clears its catalog cache the first time it reads the import as finished, so nothing needs a reload. Saving or deleting a brand or a paint refreshes them the same way.
 ### 9. Sign-in / Sign-up
 
 **Two parts: one screen to design, one to restyle.** (1) The app's own `/login` page: themed and localized (EN/ES), a logo, a short value line and a single **Continue** `Button` that starts the `next-auth` Entra sign-in; plus a "Sign in" `Button` in the nav for anonymous users and the post-redirect loading state while `next-auth` establishes the session. (2) Microsoft Entra External ID's hosted sign-in page, which can't be redesigned but is restyled with company branding and custom CSS to match the app (logo, colors, background, light/dark, footer links); see [authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/auth/authentication-strategy.md#making-the-sign-in-page-look-like-this-app-not-microsoft). Social buttons for Google and Apple appear on that hosted page from Phase 2; the MVP is email-based. **The login page shows no navigation tabs** (Explore, Match, Recipes, Existences, Favorites) while the user is signed out and on `/login`: the top bar has only the logo, the theme toggle, the language switch and "Sign in" (the phone has no bottom tab bar there either). The four `login` frames in the Figma file follow this.
@@ -547,6 +553,7 @@ Mobile (< 640px)
 - **Flow**: barcode decoding runs continuously; a successful read pauses the camera, vibrates, and shows the result card. After **Add**, the card collapses into a small confirmation and scanning resumes, so a user can scan a whole shelf of pots in a row.
 - **States**: camera permission pending / denied (same copy and fallback as screen 2, plus "Type it"), scanning (guide box pulses), barcode found (result card), **unknown barcode** ("We don't know this barcode yet — try Read code"), reading code (photo taken, `Skeleton` card while the OCR call runs, ~1-2 s), several candidates (pick one), **nothing recognized** (shows the text that was read and opens "Type it"), already owned (card with disabled button), offline (barcode decoding still works on the device, but lookup needs the network: "You're offline — scanning needs a connection"), rate-limited (error toast "Too many reads, try again in a minute").
 
+- **Reading a code from a photo**: the browser redraws the photo as a JPEG of at most 1,600 pixels a side and about 900 KB before sending it (the API takes 1 MB and a phone photo is several). A photo the browser cannot read says so ("The photo could not be read"), apart from the API's own errors.
 ## Global states (apply across screens, don't re-derive per screen)
 
 | State | Pattern | Reference |

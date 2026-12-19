@@ -21,4 +21,3 @@ export const brandPaintsRoute = (brandId: number, category?: string) =>
   `${ROUTES.explorePaints}?brandId=${brandId}${category ? `&category=${encodeURIComponent(category)}` : ''}`;
 
 /** The paint list for a search text. */
-export const searchPaintsRoute = (q: string) => `${ROUTES.explorePaints}?q=${encodeURIComponent(q)}`;

@@ -14,6 +14,8 @@ import '../globals.css';
 export const metadata: Metadata = {
   title: 'Colorly',
   description: 'Find, match and mix miniature paints across brands.',
+  // iOS Safari turns digit runs (a code like 70.951, "728 paints") into phone links before React hydrates, which is a hydration mismatch.
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 // Geist, self-hosted by next/font (no request to Google from the browser). See docs/ui-styling-strategy.md.

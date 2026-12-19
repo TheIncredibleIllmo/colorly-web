@@ -1,15 +1,18 @@
 'use client';
 
+import { isAxiosError } from 'axios';
 import { CameraIcon, ScanBarcodeIcon, SearchIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MAX_CODE_LENGTH, SCAN_EQUIVALENT_COUNT } from '@/features/camera-match/constants';
 import { usePaintToggles } from '@/features/paints/api/usePaintToggles';
+import { PaintDetailDialog } from '@/features/paints/components/PaintDetailDialog';
 import { Swatch } from '@/features/paints/components/Swatch';
 import { paintName, paintSubtitle } from '@/features/paints/lib/display';
 import { useExploreBrands } from '@/features/paints/api/useExploreBrands';
@@ -26,17 +29,19 @@ function Identified({ paint }: { paint: ScanResult }) {
   const { existence } = usePaintToggles();
   const detail = usePaintDetail(paint.id);
   const [added, setAdded] = useState(paint.isInInventory);
+  const [open, setOpen] = useState(false);
 
   return (
     <li className="flex flex-col gap-3 rounded-lg border p-3" data-testid="scan-result">
-      <div className="flex items-center gap-3">
+      <button type="button" className="flex items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => setOpen(true)} data-testid="scan-result-open">
         <Swatch hex={paint.hexCode} size="2.5rem" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{paintName(paint, locale)}</span>
           <span className="text-sm text-muted-foreground">{paintSubtitle(paint)}</span>
         </span>
         <Badge variant="success" data-testid="exact-badge">{t('exact')}</Badge>
-      </div>
+      </button>
+      <PaintDetailDialog paintId={open ? paint.id : undefined} onClose={() => setOpen(false)} />
       {status === 'authenticated' && (
         <Button variant="outline" disabled={added} data-testid="add-to-existences" onClick={() => { setAdded(true); existence.mutate({ paintId: paint.id, value: true }); }}>
           {added ? t('inExistences') : t('addToExistences')}
@@ -85,6 +90,15 @@ export function ScanPot() {
   const results = identify.data?.candidates ?? lookup.data;
   const searched = lookup.isSuccess || identify.isSuccess;
 
+  // The answer can be below the screen on a phone: say it arrived and bring it into view.
+  const resultsView = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!results) return;
+    if (results.length > 0) toast.success(t('scanFound', { count: results.length }));
+    resultsView.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [results, t]);
+  const photoFailed = identify.isError && !isAxiosError(identify.error); // the photo could not be prepared, not the API's answer
+
   return (
     <div className="flex flex-col gap-4" data-testid="scan-pot">
       <form className="flex flex-col gap-2" onSubmit={search}>
@@ -127,11 +141,13 @@ export function ScanPot() {
           {t('readCode')}
         </Button>
       </div>
-      {(lookup.isError || identify.isError) && <p className="text-sm text-destructive" role="alert">{t('scanError')}</p>}
-      {searched && results?.length === 0 && <p className="text-center text-muted-foreground" data-testid="scan-none">{t('scanNone')}</p>}
-      {results && results.length > 0 && (
-        <ul className="flex flex-col gap-3">{results.map((paint) => <Identified key={paint.id} paint={paint} />)}</ul>
-      )}
+      {(lookup.isError || identify.isError) && <p className="text-sm text-destructive" role="alert">{photoFailed ? t('photoError') : t('scanError')}</p>}
+      <div ref={resultsView} className="scroll-mt-4 flex flex-col gap-3">
+        {searched && results?.length === 0 && <p className="text-center text-muted-foreground" data-testid="scan-none">{t('scanNone')}</p>}
+        {results && results.length > 0 && (
+          <ul className="flex flex-col gap-3">{results.map((paint) => <Identified key={paint.id} paint={paint} />)}</ul>
+        )}
+      </div>
     </div>
   );
 }

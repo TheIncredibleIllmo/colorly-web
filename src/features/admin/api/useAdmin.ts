@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { ADMIN_PAGE_SIZE, IMPORT_LIST_PAGE_SIZE, IMPORT_POLL_MS } from '@/config/constants';
 import { apiClient, type Schemas } from '@/lib/api-client';
 
@@ -63,7 +64,7 @@ export function useSaveBrand(id?: number) {
       }
       return brand;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'brands'] }),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ['admin', 'brands'] }), queryClient.invalidateQueries({ queryKey: ['explore'] })]),
   });
 }
 
@@ -102,13 +103,31 @@ export function useStartImport() {
 /** True while an import still has rows to report. */
 export const importIsRunning = (status: string | undefined) => status === 'Processing' || status === 'Cancelling';
 
-/** GET /admin/paints/imports/{id}, polled every few seconds while it runs. */
+/** What an import (or its undo) changes on screen: the paint lists, and Explore's brands, categories and counts. */
+export function invalidateCatalog(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all([queryClient.invalidateQueries({ queryKey: ['paints'] }), queryClient.invalidateQueries({ queryKey: ['explore'] })]);
+}
+
+/**
+ * GET /admin/paints/imports/{id}, polled every few seconds while it runs. The moment it stops running the catalog on
+ * screen is refreshed, so the Paints tab and Explore show the new paints and brands with no reload.
+ */
 export function useCatalogImport(id: number) {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: ['admin', 'import', id] as const,
     queryFn: async ({ signal }) => (await apiClient.get<CatalogImport>(`/admin/paints/imports/${id}`, { signal })).data,
-    refetchInterval: (query) => (importIsRunning(query.state.data?.status) || !query.state.data ? IMPORT_POLL_MS : false),
+    refetchInterval: (current) => (importIsRunning(current.state.data?.status) || !current.state.data ? IMPORT_POLL_MS : false),
   });
+
+  const running = importIsRunning(query.data?.status);
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !running && query.data) void invalidateCatalog(queryClient);
+    wasRunning.current = running;
+  }, [running, query.data, queryClient]);
+
+  return query;
 }
 
 /** POST /admin/paints/imports/{id}/cancel: undoes everything the import did. */
@@ -116,7 +135,7 @@ export function useCancelImport(id: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => (await apiClient.post<Schemas['CatalogImportCancelled']>(`/admin/paints/imports/${id}/cancel`)).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'import', id] }),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ['admin', 'import', id] }), invalidateCatalog(queryClient)]),
   });
 }
 
@@ -144,7 +163,7 @@ export function useDeletePaints() {
       }
       return (await apiClient.post<PaintsDeleted>('/admin/paints/delete', { ids })).data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['paints'] }),
+    onSuccess: () => invalidateCatalog(queryClient),
   });
 }
 
@@ -156,6 +175,6 @@ export function useSavePaint(id?: number) {
       if (id === undefined) return (await apiClient.post('/paints', request)).data;
       return (await apiClient.put(`/paints/${id}`, request)).data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['paints'] }),
+    onSuccess: () => invalidateCatalog(queryClient),
   });
 }
