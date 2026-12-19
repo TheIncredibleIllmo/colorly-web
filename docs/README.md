@@ -35,5 +35,5 @@ A document lives in the repo of the code it describes.
 | [seo-metadata-strategy.md](seo-metadata-strategy.md) | SEO and metadata |
 | [realtime-signalr.md](realtime-signalr.md) | SignalR for real-time updates (the recommendation is not to use it in the MVP) |
 | [unit-testing-strategy.md](unit-testing-strategy.md) | Vitest and Testing Library |
-| [testing-on-a-phone.md](testing-on-a-phone.md) | Trying the local app on a real phone: https tunnels, the QR code, CORS |
+| [testing-on-a-phone.md](testing-on-a-phone.md) | Trying the local app on a real phone: a Dev Tunnel with fixed https addresses, the Entra redirect URI, CORS, how to undo it |
 | [e2e-testing.md](e2e-testing.md) | Where the Playwright browser tests live (the colorly-e2e repo) and what this app provides for them |
