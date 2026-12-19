@@ -18,6 +18,8 @@ URL-prefixed locales: `/en/...` (default) and `/es/...`, e.g. `/es/recipes/42`. 
 
 `next-intl`'s middleware handles the prefix routing and redirect-to-default-locale behavior automatically.
 
+The language switcher (and the saved-language redirect after signing in) changes language with a full page load (`window.location.replace(localizedHref(...))`), not the next-intl router. A client-side navigation between two `[locale]` trees makes React render the root layout's inline theme script in the browser, which logs "Encountered a script tag while rendering React component". The page and its filters are kept.
+
 ## Locale detection & persistence, in order of precedence
 
 1. **URL prefix**, if present (`/es/...`) — always wins, so links are stable.
