@@ -24,11 +24,6 @@ describe('parseFilters', () => {
     (query) => expect(parse(query).brandId).toBeUndefined(),
   );
 
-  it('never reads the newest sort from the URL (only the Admin Paints tab asks for it)', () => {
-    expect(parse('sort=newest').sort).toBe('default');
-    expect(toApiParams({ ...NO_FILTERS, sort: 'newest' }, 0)).toMatchObject({ sort: 'newest' });
-  });
-
   it('drops an unknown color family or sort', () => {
     const filters = parse('colorFamily=Teal&sort=price');
     expect(filters.colorFamily).toBeUndefined();
@@ -68,5 +63,15 @@ describe('activeFilterCount', () => {
   it('counts search, color and availability but not brand or category', () => {
     expect(activeFilterCount(parse('brandId=1&category=Inks'))).toBe(0);
     expect(activeFilterCount(parse('q=x&colorFamily=Red&discontinued=false'))).toBe(3);
+  });
+});
+
+describe('the newest sort', () => {
+  it('is never read from the URL (only the Admin Paints tab asks for it)', () => {
+    expect(parse('sort=newest').sort).toBe('default');
+  });
+
+  it('is sent to the API when asked for', () => {
+    expect(toApiParams({ ...NO_FILTERS, sort: 'newest' }, 0)).toMatchObject({ sort: 'newest' });
   });
 });

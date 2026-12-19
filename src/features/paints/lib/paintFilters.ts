@@ -9,8 +9,7 @@ export const COLOR_FAMILIES = [
 export type ColorFamily = (typeof COLOR_FAMILIES)[number];
 
 export const SORTS = ['default', 'name', 'color'] as const;
-/** The sorts the menu offers, plus `newest` (latest added first), which only the Admin Paints tab asks for: it is never read from the page URL. */
-export type Sort = (typeof SORTS)[number] | 'newest';
+export type Sort = (typeof SORTS)[number];
 
 export type Availability = 'any' | 'available' | 'discontinued';
 
@@ -21,7 +20,8 @@ export interface PaintFilters {
   q?: string;
   colorFamily?: ColorFamily;
   availability: Availability;
-  sort: Sort;
+  /** `newest` (latest added first) is not in the menu: only the Admin Paints tab asks for it, and it is never read from the page URL. */
+  sort: Sort | 'newest';
 }
 
 export const NO_FILTERS: PaintFilters = { availability: 'any', sort: 'default' };
