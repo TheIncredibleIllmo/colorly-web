@@ -1,5 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ADMIN_PAGE_SIZE, IMPORT_POLL_MS } from '@/config/constants';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ADMIN_PAGE_SIZE, IMPORT_LIST_PAGE_SIZE, IMPORT_POLL_MS } from '@/config/constants';
 import { apiClient, type Schemas } from '@/lib/api-client';
 
 export type AdminUser = Schemas['UserDto'];
@@ -59,11 +59,22 @@ export function useSaveBrand(id?: number) {
   });
 }
 
-/** GET /admin/paints/imports: the newest imports, so a visit sees the ones started earlier too. */
+/** One page of imports (the newest first), and whether older ones exist after it. */
+export type ImportListPage = { items: CatalogImport[]; hasMore: boolean };
+
+/** Asking for one import more than a page tells whether there is an older page, with no empty one to open. */
+export function toImportListPage(fetched: CatalogImport[]): ImportListPage {
+  return { items: fetched.slice(0, IMPORT_LIST_PAGE_SIZE), hasMore: fetched.length > IMPORT_LIST_PAGE_SIZE };
+}
+
+/** GET /admin/paints/imports: the newest imports, so a visit sees the ones started earlier too; older ones page in. */
 export function useImportList() {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['admin', 'imports'] as const,
-    queryFn: async ({ signal }) => (await apiClient.get<CatalogImport[]>('/admin/paints/imports', { signal })).data,
+    initialPageParam: 0,
+    queryFn: async ({ signal, pageParam }) =>
+      toImportListPage((await apiClient.get<CatalogImport[]>('/admin/paints/imports', { params: { take: IMPORT_LIST_PAGE_SIZE + 1, skip: pageParam }, signal })).data),
+    getNextPageParam: (last, pages) => (last.hasMore ? pages.length * IMPORT_LIST_PAGE_SIZE : undefined),
   });
 }
 

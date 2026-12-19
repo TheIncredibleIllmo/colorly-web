@@ -25,6 +25,8 @@ export const API_USER_SCOPE = 'access_as_user';
 
 /** Admin screens. */
 export const ADMIN_PAGE_SIZE = 25;
+/** How many imports the Import tab lists at first, and each time "Show older imports" is pressed. */
+export const IMPORT_LIST_PAGE_SIZE = 10;
 /** How often a running catalog import is asked for its progress. */
 export const IMPORT_POLL_MS = 3000;
 /** The roles the Admin can give (colorly-api: UserDtos). */

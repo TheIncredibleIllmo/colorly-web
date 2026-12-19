@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { importBadge, importPercent, userStatus } from './importProgress';
+import { importBadge, importPercent, importShowsProgress, importUndoAction, userStatus } from './importProgress';
 
 describe('importPercent', () => {
   it('counts succeeded and failed rows against the total', () => expect(importPercent(200, 50, 50)).toBe(50));
@@ -23,5 +23,21 @@ describe('userStatus', () => {
     expect(userStatus({ isDeleted: true, isErased: true })).toBe('erased');
     expect(userStatus({ isDeleted: true, isErased: false })).toBe('suspended');
     expect(userStatus({ isDeleted: false, isErased: false })).toBe('active');
+  });
+});
+
+describe('importShowsProgress', () => {
+  it('shows the bar while running and full once completed, not for a cancelled import', () => {
+    expect(['Processing', 'Cancelling', 'Completed'].map(importShowsProgress)).toEqual([true, true, true]);
+    expect(importShowsProgress('Cancelled')).toBe(false);
+  });
+});
+
+describe('importUndoAction', () => {
+  it('cancels one that is running, undoes one that finished, and offers nothing else', () => {
+    expect(importUndoAction('Processing')).toBe('cancel');
+    expect(importUndoAction('Completed')).toBe('undo');
+    expect(importUndoAction('Cancelling')).toBeNull();
+    expect(importUndoAction('Cancelled')).toBeNull();
   });
 });
