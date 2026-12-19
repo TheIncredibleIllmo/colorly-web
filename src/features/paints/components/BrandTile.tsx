@@ -17,7 +17,7 @@ export function BrandTile({ brand, onIntent }: { brand: ExploreBrand; onIntent?:
         // eslint-disable-next-line @next/next/no-img-element -- logos come from Blob Storage or a hosted address
         <img src={brand.logoUrl} alt={brand.name} className="max-h-10 max-w-full self-start object-contain" />
       ) : (
-        <span className="font-heading text-lg font-semibold">{brand.name}</span>
+        <span className="line-clamp-2 break-words font-heading text-lg font-semibold">{brand.name}</span>
       )}
       <span className="text-muted-foreground">{t('paintCount', { count: brand.paintCount })}</span>
       <span className="text-muted-foreground">{t('categoryCount', { count: brand.categoryCount })}</span>

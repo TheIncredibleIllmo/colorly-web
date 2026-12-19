@@ -86,11 +86,11 @@ export function PaintDetailDialog({ paintId, onClose, pots }: { paintId?: number
                   {paint.topEquivalencies.map((match) => (
                     <li key={match.paintId} className="flex items-center gap-2">
                       <Swatch hex={match.hexCode} size="1.5rem" />
-                      <span className="flex-1">
+                      <span className="line-clamp-2 min-w-0 flex-1 break-words">
                         {match.name}
                         <span className="text-sm text-muted-foreground"> · {match.brand}</span>
                       </span>
-                      <span className="text-sm tabular-nums">{t('detail.match', { confidence: Math.round(match.confidence) })}</span>
+                      <span className="shrink-0 text-sm tabular-nums">{t('detail.match', { confidence: Math.round(match.confidence) })}</span>
                     </li>
                   ))}
                 </ul>

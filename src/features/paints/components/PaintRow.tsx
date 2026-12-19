@@ -8,30 +8,38 @@ import type { PaintRowData } from '../types';
 import { Swatch } from './Swatch';
 
 /**
- * The row Explore, Favorites and Existences share: swatch, name, "brand · category · code", finish and Discontinued
- * tags. `actions` is the slot at the right (under the row on a phone, so nothing gets squeezed): the favorite and Existences toggles, or the pot count.
+ * The row Explore, Favorites and Existences share. The paint's details are on the left: swatch, name, "brand ·
+ * category · code" and, under them, the finish and Discontinued tags plus `meta` (the pot count in Existences). The
+ * actions are on the right (`actions`: the favorite and Existences toggles). Long names and subtitles are cut at two
+ * lines with an ellipsis, so a row never grows past its place on a phone.
  */
-export function PaintRow({ paint, onOpen, actions }: { paint: PaintRowData; onOpen: (paintId: number) => void; actions?: ReactNode }) {
+export function PaintRow({ paint, onOpen, meta, actions }: { paint: PaintRowData; onOpen: (paintId: number) => void; meta?: ReactNode; actions?: ReactNode }) {
   const t = useTranslations('paints');
   const locale = useLocale();
   const name = paintName(paint, locale);
+  const hasTags = Boolean(paint.finish) || paint.isDiscontinued || meta !== undefined;
 
   return (
-    <li className="flex flex-wrap items-center border-b sm:flex-nowrap" data-testid="paint-row" data-paint-id={paint.id}>
+    <li className="flex items-center border-b" data-testid="paint-row" data-paint-id={paint.id}>
       <button
         type="button"
-        className="flex min-w-0 basis-full items-center gap-3 px-2 py-3 sm:basis-0 sm:flex-1 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
+        className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
         onClick={() => onOpen(paint.id)}
       >
         <Swatch hex={paint.hexCode} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="line-clamp-2 font-medium">{name}</span>
-          <span className="text-sm text-muted-foreground">{paintSubtitle(paint)}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="line-clamp-2 break-words font-medium">{name}</span>
+          <span className="line-clamp-2 break-words text-sm text-muted-foreground">{paintSubtitle(paint)}</span>
+          {hasTags && (
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              {paint.finish && <Badge variant="info">{paint.finish}</Badge>}
+              {paint.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
+              {meta}
+            </span>
+          )}
         </span>
-        {paint.finish && <Badge variant="info">{paint.finish}</Badge>}
-        {paint.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
       </button>
-      {actions && <div className="flex w-full shrink-0 items-center justify-end gap-1 px-1 pb-2 sm:w-auto sm:px-0 sm:pb-0 sm:pr-1">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-1 pr-1">{actions}</div>}
     </li>
   );
 }

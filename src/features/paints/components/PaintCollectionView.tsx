@@ -90,16 +90,14 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
               key={paint.id}
               paint={paint}
               onOpen={setOpenPaintId}
-              actions={
-                <>
-                  {kind === 'existences' && paint.quantity !== undefined && (
-                    <span className="px-1 text-sm text-muted-foreground tabular-nums" data-testid="pot-count">
-                      {te('quantity', { count: paint.quantity })}
-                    </span>
-                  )}
-                  <PaintToggles paintId={paint.id} isFavorite={paint.isFavorite} inExistences={paint.inExistences} />
-                </>
+              meta={
+                kind === 'existences' && paint.quantity !== undefined ? (
+                  <span className="text-sm text-muted-foreground tabular-nums" data-testid="pot-count">
+                    {te('quantity', { count: paint.quantity })}
+                  </span>
+                ) : undefined
               }
+              actions={<PaintToggles paintId={paint.id} isFavorite={paint.isFavorite} inExistences={paint.inExistences} />}
             />
           ))}
         </ul>
