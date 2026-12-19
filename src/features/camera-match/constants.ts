@@ -21,3 +21,5 @@ export const BARCODE_MAX_DIGITS = 14;
 export const MAX_CODE_LENGTH = 64;
 /** A phone-class device: the camera screen needs a rear camera held by hand, which a coarse pointer implies. */
 export const PHONE_MEDIA_QUERY = '(pointer: coarse)';
+/** A white-reference calibration is only good for the light it was made in: it lapses after this long (10 minutes). */
+export const CALIBRATION_TTL_MS = 10 * 60 * 1000;

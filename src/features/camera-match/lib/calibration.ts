@@ -1,3 +1,4 @@
+import { CALIBRATION_TTL_MS } from '../constants';
 import type { Rgb } from './extractColor';
 
 /**
@@ -78,4 +79,9 @@ export function applyGains(color: Rgb, gains: Gains): Rgb {
     g: toSrgb(toLinear(color.g) * gains.g),
     b: toSrgb(toLinear(color.b) * gains.b),
   };
+}
+
+/** A calibration made at `madeAt` (ms since 1970) still holds at `now`: the light has not had time to change. */
+export function calibrationHolds(madeAt: number, now: number): boolean {
+  return now - madeAt < CALIBRATION_TTL_MS;
 }
