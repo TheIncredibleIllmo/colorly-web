@@ -1,7 +1,7 @@
 'use client';
 
 import { LoaderCircleIcon, PlusIcon } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +16,7 @@ import { CARD_SWATCH_COUNT } from '../constants';
 export function RecipesView() {
   const t = useTranslations('recipes');
   const format = useFormatter();
+  const now = useNow();
   const recipes = useRecipes();
   const items = recipes.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -50,7 +51,7 @@ export function RecipesView() {
                       <span className="ml-1 text-sm text-muted-foreground">{t('ingredientCount', { count: recipe.ingredientCount })}</span>
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {t('edited', { when: format.relativeTime(new Date(recipe.updatedAt ?? recipe.createdAt)) })}
+                      {t('edited', { when: format.relativeTime(new Date(recipe.updatedAt ?? recipe.createdAt), now) })}
                     </span>
                   </CardContent>
                 </Card>
