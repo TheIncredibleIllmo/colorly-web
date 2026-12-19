@@ -3,8 +3,9 @@
 import { ExternalLinkIcon, LoaderCircleIcon, UserIcon } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
+import { FilePicker } from '@/components/file-picker';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,6 @@ const PROFILE_URL = process.env.NEXT_PUBLIC_ENTRA_PROFILE_URL;
 export function AccountView() {
   const t = useTranslations('account');
   const session = useSession();
-  const fileInput = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -32,8 +32,7 @@ export function AccountView() {
   const erase = useDeleteAccount();
   const name = me.data?.username ?? session.data?.user?.name ?? '';
 
-  const choose = (file: File | undefined) => {
-    if (!file) return;
+  const choose = (file: File) => {
     const problem = validateAvatar(file);
     if (problem) return setPhotoError(t(`photoErrors.${problem}`));
     setPhotoError(null);
@@ -65,11 +64,7 @@ export function AccountView() {
           <AvatarFallback>{name ? name.slice(0, 1).toUpperCase() : <UserIcon className="size-6" aria-hidden />}</AvatarFallback>
         </Avatar>
         <div className="flex flex-col gap-1">
-          <input ref={fileInput} type="file" accept={AVATAR_TYPES.join(',')} className="hidden" onChange={(event) => choose(event.target.files?.[0])} data-testid="photo-file" />
-          <Button variant="ghost" className="self-start" disabled={upload.isPending} onClick={() => fileInput.current?.click()} data-testid="change-photo">
-            {upload.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />}
-            {t('changePhoto')}
-          </Button>
+          <FilePicker label={t('changePhoto')} accept={AVATAR_TYPES.join(',')} onFile={choose} pending={upload.isPending} className="self-start" inputTestId="photo-file" buttonTestId="change-photo" />
           {photoError && <p className="text-sm text-destructive" role="alert" data-testid="photo-error">{photoError}</p>}
         </div>
       </div>

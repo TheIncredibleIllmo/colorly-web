@@ -4,6 +4,7 @@ import { LoaderCircleIcon, PencilIcon, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { FilePicker } from '@/components/file-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -50,11 +51,14 @@ function BrandDialog({ editing, onClose }: { editing: NonNullable<Editing>; onCl
             {t('slug')}
             <Input value={slug} placeholder={t('slugHint')} onChange={(event) => setSlug(event.target.value)} data-testid="brand-slug" />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            {t('logo')}
-            <input type="file" accept={LOGO_ACCEPT} onChange={(event) => setLogo(event.target.files?.[0] ?? null)} data-testid="brand-logo" className="text-sm font-normal" />
-            <span className="text-xs font-normal text-muted-foreground">{t('logoHint')}</span>
-          </label>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">{t('logo')}</span>
+            <div className="flex items-center gap-3">
+              <FilePicker label={t('chooseLogo')} accept={LOGO_ACCEPT} onFile={setLogo} inputTestId="brand-logo" buttonTestId="choose-logo" />
+              {logo && <span className="min-w-0 truncate text-sm" data-testid="brand-logo-name">{logo.name}</span>}
+            </div>
+            <span className="text-xs text-muted-foreground">{t('logoHint')}</span>
+          </div>
           {editing.id !== undefined && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} data-testid="brand-active" />
