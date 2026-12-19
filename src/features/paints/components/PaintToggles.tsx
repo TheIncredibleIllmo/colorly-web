@@ -8,7 +8,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { usePaintToggles } from '../api/usePaintToggles';
 
 /** The heart and the box. Not shown to a visitor who is not signed in: nothing asks them to sign in until they open a personal screen. */
-export function PaintToggles({ paintId, isFavorite, inExistences }: { paintId: number; isFavorite: boolean; inExistences: boolean }) {
+export function PaintToggles({ paintId, isFavorite, inExistences, onToggled }: {
+  paintId: number;
+  isFavorite: boolean;
+  inExistences: boolean;
+  /** Told after a press, for a parent that keeps its own copy of the marks. */
+  onToggled?: (mark: 'isFavorite' | 'inExistences', value: boolean) => void;
+}) {
   const t = useTranslations('paints');
   const { status } = useSession();
   const { favorite, existence } = usePaintToggles();
@@ -25,7 +31,7 @@ export function PaintToggles({ paintId, isFavorite, inExistences }: { paintId: n
             <Toggle
               aria-label={favoriteLabel}
               pressed={isFavorite}
-              onPressedChange={(value) => favorite.mutate({ paintId, value })}
+              onPressedChange={(value) => { onToggled?.('isFavorite', value); favorite.mutate({ paintId, value }); }}
               data-testid="favorite-toggle"
             />
           }
@@ -40,7 +46,7 @@ export function PaintToggles({ paintId, isFavorite, inExistences }: { paintId: n
             <Toggle
               aria-label={existenceLabel}
               pressed={inExistences}
-              onPressedChange={(value) => existence.mutate({ paintId, value })}
+              onPressedChange={(value) => { onToggled?.('inExistences', value); existence.mutate({ paintId, value }); }}
               data-testid="existence-toggle"
             />
           }
