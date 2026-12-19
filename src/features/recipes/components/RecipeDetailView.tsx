@@ -1,6 +1,6 @@
 'use client';
 
-import { LoaderCircleIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { LoaderCircleIcon, PencilIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
@@ -56,6 +57,16 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
         <h1 className="font-heading text-lg font-semibold" data-testid="recipe-title">{data.name}</h1>
         {data.description && <p className="text-sm text-muted-foreground">{data.description}</p>}
       </div>
+
+      {data.missingIngredients > 0 && (
+        <Alert data-testid="missing-ingredients">
+          <TriangleAlertIcon aria-hidden />
+          <AlertDescription>
+            {ingredients.length === 0 ? t('missingAll') : t('missingSome', { count: data.missingIngredients })}
+          </AlertDescription>
+        </Alert>
+      )}
+      {ingredients.length === 0 && data.missingIngredients === 0 && <p className="text-sm text-muted-foreground">{t('noIngredients')}</p>}
 
       <ol className="flex flex-col gap-2">
         {ingredients.map((ingredient) => (
@@ -112,7 +123,7 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
                 <option key={brand.id} value={brand.id}>{brand.name}</option>
               ))}
             </select>
-            <Button disabled={!targetBrandId || convert.isPending} onClick={() => convert.mutate({ id: recipeId, targetBrandId: Number(targetBrandId) })} data-testid="convert-go">
+            <Button disabled={!targetBrandId || convert.isPending || ingredients.length === 0} onClick={() => convert.mutate({ id: recipeId, targetBrandId: Number(targetBrandId) })} data-testid="convert-go">
               {convert.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />}
               {t('convert')}
             </Button>

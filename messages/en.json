@@ -164,6 +164,10 @@
     "brandNeeded": "A brand code needs its brand. A barcode does not."
   },
   "recipes": {
+    "missingSome": "{count, plural, one {# ingredient was removed from this recipe because its paint was deleted from the catalog.} other {# ingredients were removed from this recipe because their paints were deleted from the catalog.}} Edit the recipe to add others and check the ratios.",
+    "missingAll": "All the ingredients were removed from this recipe because their paints were deleted from the catalog. Edit the recipe to add new ones.",
+    "missingCard": "{count, plural, one {# ingredient removed: its paint was deleted} other {# ingredients removed: their paints were deleted}}",
+    "noIngredients": "This recipe has no ingredients.",
     "title": "My recipes",
     "new": "New recipe",
     "createFirst": "Create your first recipe",

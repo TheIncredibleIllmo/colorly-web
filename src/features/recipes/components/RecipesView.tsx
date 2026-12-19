@@ -1,6 +1,6 @@
 'use client';
 
-import { LoaderCircleIcon, PlusIcon } from 'lucide-react';
+import { LoaderCircleIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -50,6 +50,12 @@ export function RecipesView() {
                       {recipe.swatches.slice(0, CARD_SWATCH_COUNT).map((hex, index) => <Swatch key={index} hex={hex} size="1rem" />)}
                       <span className="ml-1 text-sm text-muted-foreground">{t('ingredientCount', { count: recipe.ingredientCount })}</span>
                     </span>
+                    {recipe.missingIngredients > 0 && (
+                      <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400" data-testid="recipe-missing">
+                        <TriangleAlertIcon className="size-3.5" aria-hidden />
+                        {t('missingCard', { count: recipe.missingIngredients })}
+                      </span>
+                    )}
                     <span className="text-xs text-muted-foreground">
                       {t('edited', { when: format.relativeTime(new Date(recipe.updatedAt ?? recipe.createdAt), now) })}
                     </span>

@@ -164,6 +164,10 @@
     "brandNeeded": "Un código de marca necesita su marca. Un código de barras no."
   },
   "recipes": {
+    "missingSome": "{count, plural, one {Se quitó # ingrediente de esta receta porque su pintura se eliminó del catálogo.} other {Se quitaron # ingredientes de esta receta porque sus pinturas se eliminaron del catálogo.}} Edita la receta para añadir otros y revisa las proporciones.",
+    "missingAll": "Se quitaron todos los ingredientes de esta receta porque sus pinturas se eliminaron del catálogo. Edita la receta para añadir nuevos.",
+    "missingCard": "{count, plural, one {# ingrediente quitado: su pintura se eliminó} other {# ingredientes quitados: sus pinturas se eliminaron}}",
+    "noIngredients": "Esta receta no tiene ingredientes.",
     "title": "Mis recetas",
     "new": "Nueva receta",
     "createFirst": "Crea tu primera receta",

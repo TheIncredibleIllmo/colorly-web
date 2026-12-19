@@ -1063,6 +1063,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             ingredients: components["schemas"]["RecipeIngredientDto"][];
+            /** Format: int32 */
+            missingIngredients: number;
         };
         RecipeIngredientDto: {
             /** Format: int32 */
@@ -1094,6 +1096,8 @@ export interface components {
             /** Format: int32 */
             ingredientCount: number;
             swatches: string[];
+            /** Format: int32 */
+            missingIngredients: number;
         };
         ReindexSearchResult: {
             /** Format: int32 */
