@@ -8,6 +8,7 @@ import { usePathname } from '@/i18n/navigation';
 import { localizedHref } from '@/i18n/localizedHref';
 import { routing, type Locale } from '@/i18n/routing';
 import { saveLocale } from '@/features/account/api/useAccount';
+import { LOCALE_SAVE_WAIT_MS } from '@/features/account/constants';
 
 /** EN | ES. Keeps the page and its filters; next-intl remembers the choice in the NEXT_LOCALE cookie. Opens the page with a full load. */
 export function LocaleSwitcher() {
@@ -27,8 +28,10 @@ export function LocaleSwitcher() {
       onValueChange={(value) => {
         const next = value[0] as Locale | undefined;
         if (!next || next === locale) return; // pressing the current language keeps it
-        if (signedIn) void saveLocale(next); // remembered for the next device
-        window.location.replace(localizedHref(pathname, searchParams.toString(), next)); // a page load, see localizedHref
+        const href = localizedHref(pathname, searchParams.toString(), next);
+        // Remembered for the next device. A page load cancels a request still in flight, so it waits for the save (not for long).
+        const saved = signedIn ? Promise.race([saveLocale(next), new Promise((resolve) => setTimeout(resolve, LOCALE_SAVE_WAIT_MS))]) : Promise.resolve();
+        void saved.then(() => window.location.replace(href)); // a page load, see localizedHref
       }}
     >
       {routing.locales.map((value) => (

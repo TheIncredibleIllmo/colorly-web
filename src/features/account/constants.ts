@@ -6,3 +6,6 @@ export const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const DELETE_CONFIRMATION = 'DELETE';
 /** Set once the saved language was applied in this browser tab, so a language picked afterwards is not undone. */
 export const LOCALE_APPLIED_KEY = 'colorly:locale-applied';
+
+/** The language switcher waits this long for the account to save the language before it reloads the page. */
+export const LOCALE_SAVE_WAIT_MS = 1500;

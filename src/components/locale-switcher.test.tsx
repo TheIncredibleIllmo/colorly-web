@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveLocale } from '@/features/account/api/useAccount';
@@ -43,7 +43,20 @@ describe('LocaleSwitcher', () => {
     await userEvent.click(screen.getByRole('button', { name: 'ES' }));
 
     expect(saveLocale).toHaveBeenCalledWith('es');
-    expect(replace).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/es/explore/paints?brandId=1&q=azul'));
+  });
+
+  it('waits for the account to save the language before reloading, so the request is not cancelled', async () => {
+    status = 'authenticated';
+    let finishSaving: () => void = () => {};
+    vi.mocked(saveLocale).mockReturnValueOnce(new Promise<void>((resolve) => { finishSaving = resolve; }));
+    renderWithIntl(<LocaleSwitcher />, 'en');
+
+    await userEvent.click(screen.getByRole('button', { name: 'ES' }));
+    expect(replace).not.toHaveBeenCalled();
+
+    finishSaving();
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
   });
 
   it('does nothing when the language already showing is pressed', async () => {
