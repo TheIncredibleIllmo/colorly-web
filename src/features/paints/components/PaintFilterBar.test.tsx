@@ -37,4 +37,44 @@ describe('PaintFilterBar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Any' }));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  describe('the sort menu', () => {
+    const open = async (ui: ReturnType<typeof PaintFilterBar>) => {
+      renderWithIntl(ui);
+      await userEvent.click(screen.getByRole('combobox', { name: 'Sort' }));
+      await screen.findByRole('listbox'); // the menu opens a moment after the click
+    };
+
+    it('offers name, code and color next to the default order', async () => {
+      await open(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} />);
+
+      for (const label of ['Sort: Catalog order', 'Sort: Name', 'Sort: Code', 'Sort: Color']) {
+        expect(screen.getByRole('option', { name: label })).toBeInTheDocument();
+      }
+    });
+
+    it.each([
+      ['favorites', 'Sort: Recently saved'],
+      ['existences', 'Sort: Recently added'],
+    ] as const)('calls the default order of %s by when the paint was added', async (collection, label) => {
+      await open(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} collection={collection} />);
+
+      expect(await screen.findByRole('option', { name: label })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'Sort: Catalog order' })).not.toBeInTheDocument();
+    });
+
+    it('calls the default order the best match while searching', async () => {
+      await open(<PaintFilterBar filters={{ ...NO_FILTERS, q: 'blue' }} onChange={vi.fn()} showBrand={false} collection="favorites" />);
+
+      expect(await screen.findByRole('option', { name: 'Sort: Best match' })).toBeInTheDocument();
+    });
+
+    it('chooses the code sort', async () => {
+      const onChange = vi.fn();
+      await open(<PaintFilterBar filters={NO_FILTERS} onChange={onChange} showBrand={false} />);
+
+      await userEvent.click(screen.getByRole('option', { name: 'Sort: Code' }));
+      expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, sort: 'code' });
+    });
+  });
 });

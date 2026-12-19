@@ -42,15 +42,19 @@ function FilterSelect<T extends string | number>({ label, value, items, onChange
  * The paint list's filters: color family chips, availability, sort, and brand and category when the list is not
  * already one brand's. "Mine" and "Favorites" come with sign-in; finish waits for catalog data that has it.
  */
-export function PaintFilterBar({ filters, onChange, showBrand }: {
+export function PaintFilterBar({ filters, onChange, showBrand, collection }: {
   filters: PaintFilters;
   onChange: (next: PaintFilters) => void;
   showBrand: boolean;
+  /** Which saved list this is, if any: its default order is when you saved the paint, not the catalog's. */
+  collection?: 'favorites' | 'existences';
 }) {
   const t = useTranslations('paints');
   const brands = useExploreBrands();
   const brandPage = useExploreBrand(showBrand ? filters.brandId : undefined);
   const categories = brandPage.data?.categories ?? [];
+  // What the default order is called depends on where you are: the best match of a search, when you saved it, or the catalog's own order.
+  const defaultSort = filters.q ? 'defaultSearch' : collection === 'favorites' ? 'defaultFavorites' : collection === 'existences' ? 'defaultExistences' : 'default';
 
   return (
     <div className="flex flex-col gap-3">
@@ -116,7 +120,7 @@ export function PaintFilterBar({ filters, onChange, showBrand }: {
         <FilterSelect
           label={t('sort.label')}
           value={filters.sort}
-          items={SORTS.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value}`)}` }))}
+          items={SORTS.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value === 'default' ? defaultSort : value}`)}` }))}
           onChange={(sort) => sort && onChange({ ...filters, sort: sort as Sort })}
         />
       </div>

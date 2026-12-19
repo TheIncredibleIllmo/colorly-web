@@ -61,7 +61,7 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
       <h1 className="font-heading text-lg font-semibold">{t('title')}</h1>
 
       <SearchField type="search" placeholder={tp('search')} maxLength={MAX_SEARCH_LENGTH} value={search} onChange={(event) => setSearch(event.target.value)} />
-      <PaintFilterBar filters={filters} onChange={apply} showBrand />
+      <PaintFilterBar filters={filters} onChange={apply} showBrand collection={kind} />
 
       <div className="flex min-h-8 items-center justify-between">
         <span className="text-sm text-muted-foreground" aria-live="polite" data-testid="collection-count">
