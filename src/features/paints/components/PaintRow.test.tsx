@@ -39,6 +39,15 @@ describe('PaintRow', () => {
     expect(screen.getByText('Matt')).toBeInTheDocument();
   });
 
+  it('puts the extra detail (the pot count) with the tags and the actions apart from the details', () => {
+    renderWithIntl(<ul><PaintRow paint={{ ...white, finish: 'Matt' }} onOpen={vi.fn()} meta={<span>2 pots</span>} actions={<button type="button">Heart</button>} /></ul>);
+
+    const details = screen.getByText('White').closest('button');
+    expect(details).toHaveTextContent('Matt');
+    expect(details).toHaveTextContent('2 pots');
+    expect(details).not.toContainElement(screen.getByRole('button', { name: 'Heart' }));
+  });
+
   it('opens the paint when tapped', async () => {
     const onOpen = vi.fn();
     renderWithIntl(<ul><PaintRow paint={white} onOpen={onOpen} /></ul>);
