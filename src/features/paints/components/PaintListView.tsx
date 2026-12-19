@@ -14,7 +14,7 @@ import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS, SEARCH_DELAY_MS } from '..
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
 import { LoadError } from './LoadError';
-import { PaintDetailDialog } from './PaintDetailDialog';
+import { marksOf, PaintDetailDialog } from './PaintDetailDialog';
 import { PaintFilterBar } from './PaintFilterBar';
 import { PaintRow } from './PaintRow';
 import { PaintToggles } from './PaintToggles';
@@ -122,7 +122,7 @@ export function PaintListView() {
         </Button>
       )}
 
-      <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} />
+      <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} marks={marksOf(items.find((paint) => paint.id === openPaintId))} />
     </section>
   );
 }

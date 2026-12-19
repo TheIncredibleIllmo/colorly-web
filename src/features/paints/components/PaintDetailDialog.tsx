@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,15 +9,55 @@ import { QuantityStepper } from '@/features/inventory/components/QuantityStepper
 import { usePaintDetail } from '../api/usePaintDetail';
 import { paintName, paintSubtitle } from '../lib/display';
 import { LoadError } from './LoadError';
+import { PaintToggles } from './PaintToggles';
 import { Swatch } from './Swatch';
 
 const POOR_MATCH = 'PoorMatch';
 
+type Marks = { isFavorite: boolean; inExistences: boolean };
+const NO_MARKS: Marks = { isFavorite: false, inExistences: false };
+
+/**
+ * The heart and the box in the dialog. It keeps its own copy of the marks, so they stay right when the list that
+ * opened the dialog drops the paint (un-hearting it in Favorites removes the row) and can still be pressed again.
+ * It follows the list again whenever the list's marks change. Not shown to a visitor who is not signed in.
+ */
+function DetailToggles({ paintId, marks }: { paintId: number; marks: Marks | undefined }) {
+  const [current, setCurrent] = useState<Marks>(marks ?? NO_MARKS);
+  const [seen, setSeen] = useState(marks);
+  if (marks?.isFavorite !== seen?.isFavorite || marks?.inExistences !== seen?.inExistences) {
+    setSeen(marks);
+    if (marks) setCurrent(marks); // the list no longer has the paint: keep what was pressed
+  }
+  return (
+    <div className="ml-auto flex shrink-0 items-center gap-1" data-testid="detail-toggles">
+      <PaintToggles
+        paintId={paintId}
+        isFavorite={current.isFavorite}
+        inExistences={current.inExistences}
+        onToggled={(mark, value) => setCurrent((previous) => ({ ...previous, [mark]: value }))}
+      />
+    </div>
+  );
+}
+
+/** The marks the dialog shows for a paint of a list: nothing when the list no longer has it (it was filtered out meanwhile). */
+export function marksOf(paint: { isFavorite?: boolean | null; inExistences?: boolean | null } | undefined) {
+  return paint ? { isFavorite: paint.isFavorite ?? false, inExistences: paint.inExistences ?? false } : undefined;
+}
+
 /**
  * A paint's detail: its color, its bottles and the closest paints in other brands. Opened from a row. `pots` is how many
- * pots of it you own, given only for a paint in your Existences: the dialog is where the count is edited.
+ * pots of it you own, given only for a paint in your Existences: the dialog is where the count is edited. `marks` says
+ * whether the paint is a favorite and in your Existences (the list that opened the dialog knows); it shows the same heart
+ * and box as the row, for someone signed in.
  */
-export function PaintDetailDialog({ paintId, onClose, pots }: { paintId?: number; onClose: () => void; pots?: number }) {
+export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
+  paintId?: number;
+  onClose: () => void;
+  pots?: number;
+  marks?: { isFavorite: boolean; inExistences: boolean };
+}) {
   const t = useTranslations('paints');
   const te = useTranslations('existences');
   const locale = useLocale();
@@ -48,6 +89,7 @@ export function PaintDetailDialog({ paintId, onClose, pots }: { paintId?: number
                   {paint.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
                 </span>
               </div>
+              <DetailToggles key={paint.id} paintId={paint.id} marks={marks} />
             </div>
 
             {pots !== undefined && (
