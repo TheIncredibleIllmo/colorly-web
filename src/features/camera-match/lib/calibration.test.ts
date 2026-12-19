@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyGains, gainsFromReference, referenceColor, referenceProblem, toLinear, toSrgb } from './calibration';
+import { applyGains, calibrationHolds, gainsFromReference, referenceColor, referenceProblem, toLinear, toSrgb } from './calibration';
 
 /** RGBA bytes for pixels of the given colors. */
 const pixels = (...colors: [number, number, number][]) => Uint8ClampedArray.from(colors.flatMap(([r, g, b]) => [r, g, b, 255]));
@@ -63,5 +63,18 @@ describe('calibration', () => {
     const corrected = applyGains(paintUnderWarmLight, gains);
     // blue comes up relative to red: the warm cast is gone
     expect(corrected.b / corrected.r).toBeGreaterThan(paintUnderWarmLight.b / paintUnderWarmLight.r);
+  });
+});
+
+describe('calibrationHolds', () => {
+  const madeAt = 1_000_000;
+
+  it('holds for 10 minutes', () => {
+    expect(calibrationHolds(madeAt, madeAt)).toBe(true);
+    expect(calibrationHolds(madeAt, madeAt + 10 * 60 * 1000 - 1)).toBe(true);
+  });
+
+  it('lapses at 10 minutes, because the light may have changed', () => {
+    expect(calibrationHolds(madeAt, madeAt + 10 * 60 * 1000)).toBe(false);
   });
 });

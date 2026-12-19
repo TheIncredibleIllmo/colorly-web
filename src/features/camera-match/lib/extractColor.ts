@@ -50,8 +50,8 @@ export function dominantColor(frames: ArrayLike<number>[]): Rgb {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Reads the guide box of the live video over about half a second and returns its color. */
-export async function captureColor(video: HTMLVideoElement): Promise<Rgb> {
+/** The RGBA pixels of the guide box in `count` frames of the live video, `CAPTURE_FRAME_GAP_MS` apart. */
+export async function guideBoxFrames(video: HTMLVideoElement, count: number): Promise<Uint8ClampedArray[]> {
   const canvas = document.createElement('canvas');
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
@@ -62,10 +62,15 @@ export async function captureColor(video: HTMLVideoElement): Promise<Rgb> {
   const y = Math.floor((canvas.height - side) / 2);
 
   const frames: Uint8ClampedArray[] = [];
-  for (let frame = 0; frame < CAPTURE_FRAMES; frame++) {
+  for (let frame = 0; frame < count; frame++) {
     if (frame > 0) await wait(CAPTURE_FRAME_GAP_MS);
     context.drawImage(video, 0, 0);
     frames.push(context.getImageData(x, y, side, side).data);
   }
-  return dominantColor(frames);
+  return frames;
+}
+
+/** Reads the guide box of the live video over about half a second and returns its color. */
+export async function captureColor(video: HTMLVideoElement): Promise<Rgb> {
+  return dominantColor(await guideBoxFrames(video, CAPTURE_FRAMES));
 }
