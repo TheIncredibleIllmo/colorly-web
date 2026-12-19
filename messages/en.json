@@ -27,6 +27,8 @@
     "searchAll": "Search all paints",
     "paintCount": "{count, plural, =0 {No paints} one {# paint} other {# paints}}",
     "categoryCount": "{count, plural, =0 {No categories} one {# category} other {# categories}}",
+    "searchCategories": "Search categories…",
+    "noCategoryMatches": "No category matches your search.",
     "allBrandPaints": "All {brand} paints",
     "nothingYet": "Nothing here yet",
     "brandNotFound": "This brand does not exist.",
