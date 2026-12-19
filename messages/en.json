@@ -71,7 +71,8 @@
       "Brown": "Brown",
       "White": "White",
       "Grey": "Grey",
-      "Black": "Black"
+      "Black": "Black",
+      "None": "No color"
     },
     "detail": {
       "loading": "Loading paint…",

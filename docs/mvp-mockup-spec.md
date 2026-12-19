@@ -156,7 +156,7 @@ Level 3: paints  /explore/paints?brandId=1&category=Model%20Color
 | Filter | Control | Parameter | Why it is on the list |
 |---|---|---|---|
 | Search | `Input`, debounced 300 ms | `q` | Find a paint by part of its name or by the code on the pot ("70.951" and "70951" both work). |
-| Color | Row of 11 round chips (Red, Orange, Yellow, Green, Blue, Purple, Pink, Brown, White, Grey, Black), multi-select off, tap again to clear | `colorFamily` | Painters think "I need a dark green", not a code. Most useful with a brand or category chosen. |
+| Color | Row of 12 round chips (Red, Orange, Yellow, Green, Blue, Purple, Pink, Brown, White, Grey, Black, and **No color** with a slashed circle: paints that have no color, such as varnishes and mediums), multi-select off, tap again to clear | `colorFamily` | Painters think "I need a dark green", not a code. Most useful with a brand or category chosen. |
 | Mine | `ToggleGroup`: All, In my Existences, Not in my Existences (signed in only; shown as a sign-in hint otherwise) | `owned` | "What do I already have?" and "what is left to buy?". |
 | Favorites | `ToggleButton` "♥ Favorites" (signed in only) | `favorite` | A shortlist across brands. |
 | Finish | `Select` of finishes | `finish` | Matt, gloss and metallic are different jobs. |

@@ -15,6 +15,13 @@ describe('parseFilters', () => {
     });
   });
 
+  it('reads the no-color chip, and sends it to the API as None', () => {
+    const filters = parse('colorFamily=none');
+    expect(filters.colorFamily).toBe('None');
+    expect(toApiParams(filters, 0)).toMatchObject({ colorFamily: 'None' });
+    expect(activeFilterCount(filters)).toBe(1);
+  });
+
   it('has no filters for an empty URL', () => {
     expect(parse('')).toEqual({ ...NO_FILTERS, brandId: undefined, category: undefined, q: undefined, colorFamily: undefined });
   });

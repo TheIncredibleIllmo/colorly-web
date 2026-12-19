@@ -71,7 +71,8 @@
       "Brown": "Marrón",
       "White": "Blanco",
       "Grey": "Gris",
-      "Black": "Negro"
+      "Black": "Negro",
+      "None": "Sin color"
     },
     "detail": {
       "loading": "Cargando pintura…",

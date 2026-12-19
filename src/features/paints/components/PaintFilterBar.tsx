@@ -1,14 +1,15 @@
 'use client';
 
+import { BanIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
-import { type Availability, COLOR_FAMILIES, type PaintFilters, type Sort, SORTS } from '../lib/paintFilters';
+import { type Availability, COLOR_FILTERS, type PaintFilters, NO_COLOR, type Sort, SORTS } from '../lib/paintFilters';
 
 // The chips' colors: a typical paint of each family, not the paints' own colors.
-const CHIP_COLORS: Record<(typeof COLOR_FAMILIES)[number], string> = {
+const CHIP_COLORS: Record<Exclude<(typeof COLOR_FILTERS)[number], typeof NO_COLOR>, string> = {
   Red: '#C62828', Orange: '#EF6C00', Yellow: '#F9A825', Green: '#2E7D32', Blue: '#1565C0', Purple: '#6A1B9A',
   Pink: '#D81B60', Brown: '#6D4C41', White: '#FAFAFA', Grey: '#9E9E9E', Black: '#212121',
 };
@@ -59,19 +60,21 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection }: {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('colorFamily.label')}>
-        {COLOR_FAMILIES.map((family) => {
+        {COLOR_FILTERS.map((family) => {
           const pressed = filters.colorFamily === family;
           return (
             <button
               key={family}
               type="button"
-              className="size-7 rounded-full border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-3 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background"
-              style={{ backgroundColor: CHIP_COLORS[family] }}
+              className="flex size-7 items-center justify-center rounded-full border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-3 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background"
+              style={family === NO_COLOR ? undefined : { backgroundColor: CHIP_COLORS[family] }}
               aria-pressed={pressed}
               aria-label={t(`colorFamily.${family}`)}
               title={t(`colorFamily.${family}`)}
               onClick={() => onChange({ ...filters, colorFamily: pressed ? undefined : family })}
-            />
+            >
+              {family === NO_COLOR && <BanIcon className="size-4 text-muted-foreground" aria-hidden />}
+            </button>
           );
         })}
       </div>
