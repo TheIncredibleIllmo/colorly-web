@@ -481,7 +481,7 @@ Step 1 of 5 — mobile, over the Home screen (screen 1)
 
 ### 11. Existences — `/[locale]/existences` (authenticated)
 
-**Purpose**: the paints the user owns (their stock) and how many pots of each. Design and decisions: [existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/existences.md). Reached from the **Existences** nav tab. Built as `PaintCollectionView kind="existences"`, the same view as Favorites (screen 6) with a pot stepper added.
+**Purpose**: the paints the user owns (their stock) and how many pots of each. Design and decisions: [existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/existences.md). Reached from the **Existences** nav tab. Built as `PaintCollectionView kind="existences"`, the same view as Favorites (screen 6) with the pot count added.
 
 ```
 Mobile (< 640px)
@@ -497,23 +497,23 @@ Mobile (< 640px)
 ├──────────────────────────────┤
 │ ● Mephiston Red        [Matte] │  ExistenceRow (Phone layout): swatch,
 │   Citadel · Base · 21-03       │  name, brand · category · code, finish
-│            [−] 1 pot [+] ♡ 📦  │  Badge; the actions sit under the row
+│              1 pot    ♡ 📦    │  Badge; the actions sit under the row
 ├──────────────────────────────┤
 │ ● White                [Satin] │
 │   Vallejo · Model Color · 70…  │
-│            [−] 2 pots [+] ♡ 📦 │
+│              2 pots   ♡ 📦    │
 ├──────────────────────────────┤
 │        [Load more]             │
 └──────────────────────────────┘
 ```
 
-- **Components**: `ExistenceRow` (Figma component set, `Favorite` × `Layout`): the color swatch (the documented `HexCode` exception), the **name** (`font-medium`, two lines at most), **brand · category · brand code** (`text-sm`, a missing part is left out), the finish `Badge` (`info`) and a "Discontinued" `Badge` (`warning`) when relevant. At the right, in this order: the `QuantityStepper` (`−` and `+` icon `Button`s, `outline`, `size="icon-sm"`, the count and the unit "pot" / "pots"; `−` is disabled at 1, `+` at the maximum), the favorite heart and the Existences box (pressed here; unticking removes the paint). **Phone: the actions drop under the row** so the name and the subtitle keep the full width; from the `sm` breakpoint (desktop frames) everything is on one line. Tapping the row body opens the paint detail dialog from screen 1.
+- **Components**: `ExistenceRow` (Figma component set, `Favorite` × `Layout`): the color swatch (the documented `HexCode` exception), the **name** (`font-medium`, two lines at most), **brand · category · brand code** (`text-sm`, a missing part is left out), the finish `Badge` (`info`) and a "Discontinued" `Badge` (`warning`) when relevant. At the right, in this order: the pot count as **plain text** ("1 pot", "2 pots", `text-sm text-muted-foreground`; not editable in the list), the favorite heart and the Existences box (pressed here; unticking removes the paint). **Phone: the actions drop under the row** so the name and the subtitle keep the full width; from the `sm` breakpoint (desktop frames) everything is on one line. Tapping the row body opens the paint detail dialog from screen 1.
 - **Filters**: the same bar as Explore (search `q`, color family, brand, availability, sort), applied to the paints the user owns. The count line follows the filters ("12 paints"). Filters live in the page URL. `GET /api/v1/users/me/inventory` is not cached.
-- **Pots**: `PUT /api/v1/users/me/inventory/{paintId}?quantity=n` sets the count (1 is the least; remove the paint with the box).
+- **Pots**: the count is edited only in the paint's dialog (tap the row): a "Pots you own" line with the `QuantityStepper` (`−` and `+` icon `Button`s, `outline`, `size="icon-sm"`, the count and the unit; `−` is disabled at 1, `+` at the maximum). `PUT /api/v1/users/me/inventory/{paintId}?quantity=n` sets it (1 is the least; remove the paint with the box in the list).
 - **No scan panel here**: scanning a pot is the **Scan pot** mode of Match (screens 2 and 12), which adds to Existences.
 - **Data**: `GET /api/v1/users/me/inventory` (each item has `hexCode`, `name`, `nameEs`, `brand`, `brandCode`, `category`, `finish`, `colorFamily`, `isFavorite`, `quantity`), `PUT`/`DELETE /api/v1/users/me/inventory/{paintId}`, `PUT`/`DELETE /api/v1/users/me/favorite-paints/{paintId}`.
 - **States**: loading (`Skeleton` rows), empty ("Nothing in your Existences yet. Tap the box on a paint to add it." under the search and filters; with filters on, "No paints in your Existences match these filters."), error loading (retry).
-- **Figma**: `existences / mobile`, `/ empty`, `/ desktop`, each light and dark, all using `ExistenceRow`. The older `existences/scan` and "Add a paint (manual entry)" frames are kept, renamed "[Not built: …]".
+- **Figma**: `existences / mobile`, `/ empty`, `/ desktop`, each light and dark, all using `ExistenceRow`, and `Dialog / Paint detail / in Existences` (light and dark) with the "Pots you own" stepper. The older `existences/scan` and "Add a paint (manual entry)" frames are kept, renamed "[Not built: …]".
 
 ### 12. Scanner — the **Scan pot** mode of Match, not a separate route
 
@@ -612,7 +612,7 @@ Every string mocked above needs an English **and** Spanish version considered be
 
 **Current file:** [Paint Recipe Manager — MVP Mockups](https://www.figma.com/design/AdcB25BI5XLuWr4LInPNyE/Paint-Recipe-Manager-%E2%80%94-MVP-Mockups) (single page). Updated in December 2026 to this spec: Colorly name, 5-tab navigation, no community screens, My Recipes, owner-only recipe detail, Favorite Paints, Existences (list, empty, desktop), and Match's Scan pot and Calibrating states. All Existences screens (list, empty, desktop; light and dark, plus the superseded scanner and manual-entry frames) sit together in the **Existences** section at the top of the canvas. Added on 2026-12-18, to the right of that canvas: the **Explore** section (brands, categories, paint list with filters, paint detail with bottles; mobile and desktop, light and dark), the **Admin** section (Brands with the brand dialog, Users with suspend and restore, Import, the paint form; desktop, light and dark), **Recipe conversion**, **Sign-in** (`/login`) and **Flows** (each new workflow step by step with its API calls, starting with how an Admin opens the Admin pages). Every Admin frame's top bar has the active **Admin** link (`NavLink / Admin`, `shield`), the phone Admin frames have the header shield, `DropdownMenu / Avatar / Admin role` holds the menu entry, and the original `admin` frames show the four tabs. The first tab is **Explore** (`compass`) everywhere. The original `home` frames (a flat search list) are superseded by the Explore section.
 
-**Existences brought up to date on 2026-12-18.** `ExistenceRow` is now a component set with `Favorite` (Off/On) and `Layout` (Desktop/Phone) variants: category in the subtitle, finish tag, pot stepper ("− 1 pot +"), heart and Existences box; the trash icon and the `ScanPanel` are gone from the screen. The search, color chips and filter row come from the Explore frames. Layer names that still said `pi-…` (PrimeIcons) now say `lucide/…`.
+**Existences brought up to date on 2026-12-18.** `ExistenceRow` is now a component set with `Favorite` (Off/On) and `Layout` (Desktop/Phone) variants: category in the subtitle, finish tag, the pot count as a plain label ("1 pot"), heart and Existences box (the stepper lives in the paint dialog); the trash icon and the `ScanPanel` are gone from the screen. The search, color chips and filter row come from the Explore frames. Layer names that still said `pi-…` (PrimeIcons) now say `lucide/…`.
 
 **Restyled for shadcn/ui on 2026-12-18.** The **Design Tokens** variables now hold the values in [ui-styling-strategy.md](ui-styling-strategy.md#theme-the-design-tokens) (neutral surfaces, indigo accent, info/success/warning; Dark mode's border is white at 10%), and every frame binds to them, so a dark frame is the same frame with the collection's mode set to Dark. Type is **Geist**. Icons are **Lucide** components named `lucide/<name>` (the real `lucide-static` 1.94 SVGs, 2px stroke on a 24px grid, scaled to 1.33px at 16px), colored through their stroke. The shared pieces in **Components (Colorly)** carry their shadcn/ui names and anatomy: `Button` (`default`, `outline`, `ghost`, `destructive`; 36px, 10px radius), `Badge` (`info`, `success`, `warning`, `destructive`, `secondary`; tinted pills), `Input`, `Select`, `ToggleGroup / 3 options` and `/ Match mode` (outline, the pressed item muted), `Tabs / Admin` (muted list, active trigger on the background), `Checkbox`, `Switch`, `Progress`, and the Colorly compositions `PaintRow` and `ExistenceRow` (flat rows with a bottom border, as in the web app), `BrandTile`, `CategoryTile`, `ScanPanel`, `ScanResultCard` (cards: 14px radius, hairline border, no shadow), `Nav/BottomTabBar` and `FlowStep`. The paint detail panel is `Sheet / Paint Detail`, the avatar menus `DropdownMenu / Avatar / …`, and the toasts follow Sonner. The frames are hand-built to match shadcn/ui's `base-nova` style, not a shadcn Figma kit, so treat fine spacing as approximate and the code as the reference.
 
