@@ -830,7 +830,7 @@ export interface components {
             total: number;
         };
         PaginatedPaints: {
-            items: components["schemas"]["PaintDto"][];
+            items: components["schemas"]["PaintListItemDto"][];
             /** Format: int32 */
             total: number;
         };
