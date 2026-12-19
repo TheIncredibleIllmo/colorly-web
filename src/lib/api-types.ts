@@ -907,6 +907,11 @@ export interface components {
             isFavorite?: null | boolean;
             /** @description In the caller's Existences. Null when the caller is not signed in. */
             inExistences?: null | boolean;
+            /**
+             * Format: date-time
+             * @description When the paint was added to the catalog (UTC). Only the catalog list (GET /paints) fills it; Favorites leaves it null.
+             */
+            createdAt?: null | string;
             /** Format: int32 */
             id: number;
             /** Format: int32 */
