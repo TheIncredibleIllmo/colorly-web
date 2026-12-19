@@ -284,7 +284,7 @@
       "slugHint": "En blanco: se crea del nombre",
       "logo": "Logo",
       "chooseLogo": "Elegir logo",
-      "logoHint": "PNG, JPEG o WebP, hasta 1 MB.",
+      "logoHint": "PNG, JPEG o WebP. Una imagen grande se reduce por ti.",
       "actions": "Acciones",
       "cancel": "Cancelar",
       "save": "Guardar",
@@ -389,7 +389,7 @@
     "changePhoto": "Cambiar foto",
     "photoErrors": {
       "type": "La foto debe ser una imagen JPEG, PNG o WebP.",
-      "size": "La foto debe pesar entre 1 KB y 5 MB.",
+      "size": "La foto es demasiado pequeña o demasiado grande.",
       "tooMany": "Demasiados cambios de foto. Inténtalo más tarde.",
       "failed": "No se pudo subir la foto. Debe medir al menos 200×200 píxeles."
     },
