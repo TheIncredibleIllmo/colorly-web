@@ -172,6 +172,7 @@ Level 3: paints  /explore/paints?brandId=1&category=Model%20Color
 
 ```
 Paint detail Sheet/Dialog — appended section, below the existing brand code/RGB/release-year/discontinued block
+The same heart and Existences box as the row sit at the right of the swatch (signed-in only); they start from the marks the list that opened the dialog has, and stay pressable if that list drops the paint (un-hearting in Favorites removes the row).
 ┌───────────────────────────┐
 │ Similar in other brands      │
 │ ┌───────────────────────┐ │
