@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ADMIN_PAGE_SIZE, USER_ROLES } from '@/config/constants';
+import { USER_ROLES } from '@/config/constants';
 import { MAX_SEARCH_LENGTH } from '@/features/paints/constants';
 import { LoadError } from '@/features/paints/components/LoadError';
 import { type AdminUser, useAdminUsers, useRestoreUser, useSetRole, useSuspendUser } from '../api/useAdmin';
@@ -49,7 +49,7 @@ export function UsersTab() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {(users.data ?? []).map((user) => {
+          {(users.data?.items ?? []).map((user) => {
             const status = userStatus(user);
             const isAdmin = user.role === 'Admin';
             return (
@@ -84,12 +84,12 @@ export function UsersTab() {
           })}
         </TableBody>
       </Table>
-      {users.isSuccess && users.data.length === 0 && <p className="text-center text-sm text-muted-foreground" data-testid="users-empty">{t('empty')}</p>}
+      {users.isSuccess && users.data.items.length === 0 && <p className="text-center text-sm text-muted-foreground" data-testid="users-empty">{t('empty')}</p>}
 
       <div className="flex items-center justify-between">
         <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>{t('previous')}</Button>
         <span className="text-sm text-muted-foreground">{t('page', { page: page + 1 })}</span>
-        <Button variant="outline" size="sm" disabled={(users.data?.length ?? 0) < ADMIN_PAGE_SIZE} onClick={() => setPage((p) => p + 1)}>{t('next')}</Button>
+        <Button variant="outline" size="sm" disabled={!users.data?.hasMore} onClick={() => setPage((p) => p + 1)}>{t('next')}</Button>
       </div>
 
       <AlertDialog open={toSuspend !== null} onOpenChange={(open) => { if (!open) setToSuspend(null); }}>
