@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../api/usePaintDetail', () => ({
   usePaintDetail: () => ({
     isError: false,
-    data: { id: 7, brandId: 1, brand: 'Vallejo', name: 'Dark Prussian Blue', hexCode: '#112244', isDiscontinued: false, packages: [], topEquivalencies: [] },
+    data: { id: 7, brandId: 1, brand: 'Vallejo', name: 'Dark Prussian Blue', hexCode: '#112244', isDiscontinued: false, packages: [{ id: 1, volumeMl: 17, packageCode: '70.899', barcode: '8429551708997', barcodeDerived: true }], topEquivalencies: withSimilar.matches },
   }),
 }));
 
@@ -24,6 +24,8 @@ const dialog = (props: Partial<Parameters<typeof PaintDetailDialog>[0]>) => (
   <QueryClientProvider client={client}><PaintDetailDialog paintId={7} onClose={vi.fn()} {...props} /></QueryClientProvider>
 );
 const client = new QueryClient();
+
+const withSimilar = vi.hoisted(() => ({ matches: [] as { paintId: number; name: string; brand: string; hexCode: string; confidence: number; matchQuality: string }[] }));
 
 describe('PaintDetailDialog toggles', () => {
   beforeEach(() => {
@@ -69,5 +71,51 @@ describe('PaintDetailDialog toggles', () => {
 
     await screen.findByText('Dark Prussian Blue');
     expect(screen.queryByTestId('favorite-toggle')).not.toBeInTheDocument();
+  });
+
+  it('does not put focus on the heart when it opens, so no tooltip pops up on its own', async () => {
+    renderWithIntl(dialog({ marks: marks(true, false) }));
+
+    const heart = await screen.findByTestId('favorite-toggle');
+
+    expect(heart).not.toHaveFocus();
+    expect(screen.queryByText('Remove from favorites', { selector: '[data-slot="tooltip-content"]' })).not.toBeInTheDocument();
+  });
+
+  it('shows the barcode without a note about where it came from', async () => {
+    renderWithIntl(dialog({}));
+
+    expect(await screen.findByText(/8429551708997/)).toBeInTheDocument();
+    expect(screen.queryByText(/worked out/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('PaintDetailDialog similar paints', () => {
+  beforeEach(() => {
+    status = 'authenticated';
+    withSimilar.matches = [];
+  });
+
+  it('keeps the closest paints of other brands behind a button, and says so when there are none yet', async () => {
+    renderWithIntl(dialog({}));
+
+    expect(screen.queryByTestId('similar-list')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByTestId('similar-toggle'));
+
+    expect(screen.getByTestId('similar-list')).toHaveTextContent('No paints from other brands yet.');
+  });
+
+  it('lists up to five matches with their score when the button is pressed, and hides them again', async () => {
+    withSimilar.matches = Array.from({ length: 5 }, (_, index) => ({ paintId: 100 + index, name: `Match ${index}`, brand: 'Citadel', hexCode: '#112255', confidence: 90 - index, matchQuality: 'Good' }));
+    renderWithIntl(dialog({}));
+
+    await userEvent.click(await screen.findByTestId('similar-toggle'));
+    const rows = screen.getAllByTestId('similar-row');
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toHaveTextContent('Match 0 · Citadel');
+    expect(rows[0]).toHaveTextContent('90% match');
+
+    await userEvent.click(screen.getByTestId('similar-toggle'));
+    expect(screen.queryByTestId('similar-list')).not.toBeInTheDocument();
   });
 });

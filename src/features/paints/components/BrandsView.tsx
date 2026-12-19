@@ -1,45 +1,30 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { ListFilterIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { searchPaintsRoute } from '@/config/routes';
-import { useRouter } from '@/i18n/navigation';
+import { ROUTES } from '@/config/routes';
+import { Link } from '@/i18n/navigation';
 import { exploreBrandOptions } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
-import { BRAND_GRID_SKELETON_TILES, MAX_SEARCH_LENGTH } from '../constants';
+import { BRAND_GRID_SKELETON_TILES } from '../constants';
 import { BrandTile } from './BrandTile';
 import { LoadError } from './LoadError';
-import { SearchField } from './SearchField';
 
-/** Explore level 1: a search over every paint, then a tile per brand. */
+/** Explore level 1: a way into every paint (the list has the search and the filters), then a tile per brand. */
 export function BrandsView() {
   const t = useTranslations('explore');
-  const router = useRouter();
   const queryClient = useQueryClient();
   const brands = useExploreBrands();
-  const [search, setSearch] = useState('');
 
   return (
     <section className="flex flex-col gap-4">
       <h1 className="font-heading text-2xl font-semibold">{t('title')}</h1>
-      <form
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const q = search.trim();
-          if (q) router.push(searchPaintsRoute(q));
-        }}
-      >
-        <SearchField
-          id="paint-search"
-          placeholder={t('searchAll')}
-          maxLength={MAX_SEARCH_LENGTH}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </form>
+      <Link href={ROUTES.explorePaints} className="inline-flex items-center gap-2 self-start rounded-lg border px-3 py-2 text-sm font-medium outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50" data-testid="browse-all-paints">
+        <ListFilterIcon className="size-4" aria-hidden />
+        {t('browseAll')}
+      </Link>
 
       {brands.isError && <LoadError onRetry={() => brands.refetch()} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">

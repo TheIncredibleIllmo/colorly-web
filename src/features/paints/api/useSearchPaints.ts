@@ -8,7 +8,7 @@ import type { PaintListPage } from '../types';
  * GET /paints, 20 at a time, with "load more". While the filters change the previous rows stay on screen instead of a
  * skeleton (docs/workflows/explore.md, "The app avoids waiting").
  */
-export function useSearchPaints(filters: PaintFilters) {
+export function useSearchPaints(filters: PaintFilters, enabled = true) {
   return useInfiniteQuery({
     queryKey: ['paints', 'list', filters] as const,
     queryFn: async ({ pageParam, signal }) =>
@@ -19,5 +19,6 @@ export function useSearchPaints(filters: PaintFilters) {
       return loaded < lastPage.total ? loaded : undefined;
     },
     placeholderData: keepPreviousData,
+    enabled,
   });
 }

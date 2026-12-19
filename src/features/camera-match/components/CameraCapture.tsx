@@ -2,7 +2,8 @@
 
 import { CameraOffIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,14 @@ export function CameraCapture() {
   const [calibration, setCalibration] = useState<Calibration | null>(null);
   const [calibrating, setCalibrating] = useState(false);
   const [referenceError, setReferenceError] = useState<ReferenceProblem | 'read' | null>(null);
+
+  // On a phone the matches are below the camera, out of sight: say they arrived and bring them into view.
+  const resultsView = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!match.data) return;
+    if (match.data.length > 0) toast.success(t('matchesReady', { count: match.data.length }));
+    resultsView.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [match.data, t]);
 
   // The light changes: the calibration lapses by itself, and the tag with it.
   useEffect(() => {
@@ -120,7 +129,9 @@ export function CameraCapture() {
         </p>
       )}
       {match.isError && <p className="text-center text-sm text-destructive" role="alert">{t('matchError')}</p>}
-      <MatchResults matches={match.data} pending={match.isPending} />
+      <div ref={resultsView} className="scroll-mt-4">
+        <MatchResults matches={match.data} pending={match.isPending} />
+      </div>
     </div>
   );
 }

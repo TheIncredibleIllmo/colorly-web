@@ -1,8 +1,14 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import type { PaintMatch } from '@/features/paints/types';
 import { MatchResults } from './MatchResults';
+
+// The dialog has its own tests; here it only has to be told which paint to open.
+vi.mock('@/features/paints/components/PaintDetailDialog', () => ({
+  PaintDetailDialog: ({ paintId }: { paintId?: number }) => (paintId === undefined ? null : <div data-testid="detail-open">{paintId}</div>),
+}));
 
 const match = (overrides: Partial<PaintMatch>): PaintMatch => ({
   paintId: 1, brand: 'Citadel', category: 'Base', name: 'Leadbelcher', hexCode: '#888B8D', isDiscontinued: false, deltaE: 1.2, confidence: 94.4, matchQuality: 'Excellent', ...overrides,
@@ -27,6 +33,15 @@ describe('MatchResults', () => {
     expect(rows[0]).toHaveTextContent('94% match');
     expect(rows[1]).toHaveTextContent('72% match');
     expect(rows[1]).toHaveTextContent('Discontinued');
+  });
+
+  it('opens the details of the paint whose row is pressed', async () => {
+    renderWithIntl(<MatchResults pending={false} matches={[match({}), match({ paintId: 2, name: 'Old Grey' })]} />);
+    expect(screen.queryByTestId('detail-open')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByTestId('match-open')[1]);
+
+    expect(screen.getByTestId('detail-open')).toHaveTextContent('2');
   });
 
   it('says so when nothing is close', () => {

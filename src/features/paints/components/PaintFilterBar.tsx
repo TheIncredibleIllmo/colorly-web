@@ -4,8 +4,10 @@ import { BanIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { SearchField } from './SearchField';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
+import { MAX_SEARCH_LENGTH } from '../constants';
 import { type Availability, COLOR_FILTERS, type PaintFilters, NO_COLOR, type Sort, SORTS } from '../lib/paintFilters';
 
 // The chips' colors: a typical paint of each family, not the paints' own colors.
@@ -43,10 +45,12 @@ function FilterSelect<T extends string | number>({ label, value, items, onChange
  * The paint list's filters: color family chips, availability, sort, and brand and category when the list is not
  * already one brand's. "Mine" and "Favorites" come with sign-in; finish waits for catalog data that has it.
  */
-export function PaintFilterBar({ filters, onChange, showBrand, collection }: {
+export function PaintFilterBar({ filters, onChange, showBrand, collection, search }: {
   filters: PaintFilters;
   onChange: (next: PaintFilters) => void;
   showBrand: boolean;
+  /** A text filter (name or code) as the first control; the owner debounces it into `filters.q`. Explore passes it. */
+  search?: { value: string; onChange: (value: string) => void };
   /** Which saved list this is, if any: its default order is when you saved the paint, not the catalog's. */
   collection?: 'favorites' | 'existences';
 }) {
@@ -80,6 +84,11 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection }: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {search && (
+          <div className="w-full sm:w-64">
+            <SearchField type="search" placeholder={t('search')} maxLength={MAX_SEARCH_LENGTH} value={search.value} onChange={(event) => search.onChange(event.target.value)} data-testid="paint-search-filter" />
+          </div>
+        )}
         {showBrand && (
           <>
             <FilterSelect

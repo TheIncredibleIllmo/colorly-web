@@ -1,12 +1,15 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ChevronDownIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QuantityStepper } from '@/features/inventory/components/QuantityStepper';
 import { usePaintDetail } from '../api/usePaintDetail';
+import type { PaintDetail } from '../types';
 import { paintName, paintSubtitle } from '../lib/display';
 import { LoadError } from './LoadError';
 import { PaintToggles } from './PaintToggles';
@@ -47,6 +50,48 @@ export function marksOf(paint: { isFavorite?: boolean | null; inExistences?: boo
 }
 
 /**
+ * "Similar in other brands": a button that opens the closest paints of the other brands (up to five, best first) with
+ * how well each matches. A paint with no color has none, and so does a catalog that has only one brand so far; both say so.
+ */
+function SimilarInOtherBrands({ matches, hasColor }: { matches: NonNullable<PaintDetail['topEquivalencies']>; hasColor: boolean }) {
+  const t = useTranslations('paints');
+  const [open, setOpen] = useState(false);
+  if (!hasColor) return null;
+
+  return (
+    <div data-testid="similar-section">
+      <Button variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((value) => !value)} data-testid="similar-toggle">
+        {open ? t('detail.hideSimilar') : t('detail.showSimilar')}
+        <ChevronDownIcon data-icon="inline-end" className={open ? 'rotate-180' : undefined} aria-hidden />
+      </Button>
+      {open && (
+        <div className="mt-3" data-testid="similar-list">
+          {matches.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('detail.noSimilar')}</p>
+          ) : (
+            <>
+              {matches[0]?.matchQuality === POOR_MATCH && <p className="mb-2 text-sm text-muted-foreground">{t('detail.noCloseMatch')}</p>}
+              <ul className="flex flex-col gap-2">
+                {matches.map((match) => (
+                  <li key={match.paintId} className="flex items-center gap-2" data-testid="similar-row">
+                    <Swatch hex={match.hexCode} size="1.5rem" />
+                    <span className="line-clamp-2 min-w-0 flex-1 break-words">
+                      {match.name}
+                      <span className="text-sm text-muted-foreground"> · {match.brand}</span>
+                    </span>
+                    <span className="shrink-0 text-sm tabular-nums">{t('detail.match', { confidence: Math.round(match.confidence) })}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * A paint's detail: its color, its bottles and the closest paints in other brands. Opened from a row. `pots` is how many
  * pots of it you own, given only for a paint in your Existences: the dialog is where the count is edited. `marks` says
  * whether the paint is a favorite and in your Existences (the list that opened the dialog knows); it shows the same heart
@@ -63,10 +108,12 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
   const locale = useLocale();
   const detail = usePaintDetail(paintId);
   const paint = detail.data;
+  // Focus starts on the dialog itself, not on the heart: a focused toggle opens its tooltip, and "Remove from favorites" on open is noise.
+  const popup = useRef<HTMLDivElement>(null);
 
   return (
     <Dialog open={paintId !== undefined} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent ref={popup} initialFocus={popup} tabIndex={-1} className="sm:max-w-lg">
         <DialogHeader>
           {/* The title is always there for screen readers; it shows the name once the paint has loaded. */}
           <DialogTitle className="font-heading text-lg">{paint ? paintName(paint, locale) : t('detail.loading')}</DialogTitle>
@@ -109,7 +156,6 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
                       {bottle.barcode && (
                         <span className="text-muted-foreground">
                           {' · '}{t('detail.barcode')} {bottle.barcode}
-                          {bottle.barcodeDerived && ` (${t('detail.barcodeDerived')})`}
                         </span>
                       )}
                     </li>
@@ -118,26 +164,7 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
               </div>
             )}
 
-            {paint.topEquivalencies !== undefined && paint.topEquivalencies.length > 0 && (
-              <div>
-                <h3 className="mb-2 font-heading font-medium">{t('detail.similar')}</h3>
-                {paint.topEquivalencies[0]?.matchQuality === POOR_MATCH && (
-                  <p className="mb-2 text-sm text-muted-foreground">{t('detail.noCloseMatch')}</p>
-                )}
-                <ul className="flex flex-col gap-2">
-                  {paint.topEquivalencies.map((match) => (
-                    <li key={match.paintId} className="flex items-center gap-2">
-                      <Swatch hex={match.hexCode} size="1.5rem" />
-                      <span className="line-clamp-2 min-w-0 flex-1 break-words">
-                        {match.name}
-                        <span className="text-sm text-muted-foreground"> · {match.brand}</span>
-                      </span>
-                      <span className="shrink-0 text-sm tabular-nums">{t('detail.match', { confidence: Math.round(match.confidence) })}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <SimilarInOtherBrands matches={paint.topEquivalencies ?? []} hasColor={Boolean(paint.hexCode)} />
           </div>
         )}
       </DialogContent>

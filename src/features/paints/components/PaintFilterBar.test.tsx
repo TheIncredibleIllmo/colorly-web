@@ -85,4 +85,19 @@ describe('PaintFilterBar', () => {
       expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, sort: 'code' });
     });
   });
+
+  it('has no text field unless the list gives it one', () => {
+    renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} />);
+
+    expect(screen.queryByTestId('paint-search-filter')).not.toBeInTheDocument();
+  });
+
+  it('puts the name or code search among the filters when the list gives one', async () => {
+    const onChange = vi.fn();
+    renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} search={{ value: '', onChange }} />);
+
+    await userEvent.type(screen.getByTestId('paint-search-filter'), 'g');
+
+    expect(onChange).toHaveBeenCalledWith('g');
+  });
 });

@@ -10,7 +10,7 @@ import { ROUTES } from '@/config/routes';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { useSearchPaints } from '../api/useSearchPaints';
-import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS, SEARCH_DELAY_MS } from '../constants';
+import { PAINT_LIST_SKELETON_ROWS, SEARCH_DELAY_MS } from '../constants';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
 import { LoadError } from './LoadError';
@@ -18,7 +18,6 @@ import { marksOf, PaintDetailDialog } from './PaintDetailDialog';
 import { PaintFilterBar } from './PaintFilterBar';
 import { PaintRow } from './PaintRow';
 import { PaintToggles } from './PaintToggles';
-import { SearchField } from './SearchField';
 
 /** Explore level 3: the filtered paint list. The filters are the page's query string, so Back and shared links work. */
 export function PaintListView() {
@@ -62,15 +61,7 @@ export function PaintListView() {
         {title}
       </Link>
 
-      <SearchField
-        type="search"
-        placeholder={t('search')}
-        maxLength={MAX_SEARCH_LENGTH}
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-
-      <PaintFilterBar filters={filters} onChange={apply} showBrand={!brand} />
+      <PaintFilterBar filters={filters} onChange={apply} showBrand={!brand} search={{ value: search, onChange: setSearch }} />
 
       <div className="flex min-h-8 items-center justify-between">
         <span className="text-sm text-muted-foreground" aria-live="polite">
