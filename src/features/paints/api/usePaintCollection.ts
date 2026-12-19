@@ -22,7 +22,7 @@ export function usePaintCollection(kind: CollectionKind, filters: PaintFilters) 
       const params = toApiParams(filters, pageParam);
       if (kind === 'favorites') {
         const { data } = await apiClient.get<Schemas['PaginatedPaints']>(PATHS.favorites, { params, signal });
-        return { total: data.total, items: data.items.map((paint) => ({ ...paint, isFavorite: true, inExistences: false })) };
+        return { total: data.total, items: data.items.map((paint) => ({ ...paint, isFavorite: true, inExistences: paint.inExistences ?? false })) };
       }
       const { data } = await apiClient.get<Schemas['PaginatedInventory']>(PATHS.existences, { params, signal });
       return {
