@@ -43,8 +43,12 @@
     "discontinued": "Descatalogada",
     "sort": {
       "label": "Ordenar",
-      "default": "Código",
+      "default": "Orden del catálogo",
+      "defaultSearch": "Mejor coincidencia",
+      "defaultFavorites": "Guardadas recientemente",
+      "defaultExistences": "Añadidas recientemente",
       "name": "Nombre",
+      "code": "Código",
       "color": "Color"
     },
     "availability": {

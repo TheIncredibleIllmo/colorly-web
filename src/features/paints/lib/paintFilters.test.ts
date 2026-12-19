@@ -24,6 +24,10 @@ describe('parseFilters', () => {
     (query) => expect(parse(query).brandId).toBeUndefined(),
   );
 
+  it('reads the code sort', () => {
+    expect(parse('sort=code').sort).toBe('code');
+  });
+
   it('drops an unknown color family or sort', () => {
     const filters = parse('colorFamily=Teal&sort=price');
     expect(filters.colorFamily).toBeUndefined();

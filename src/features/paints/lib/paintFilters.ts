@@ -8,7 +8,7 @@ export const COLOR_FAMILIES = [
 ] as const;
 export type ColorFamily = (typeof COLOR_FAMILIES)[number];
 
-export const SORTS = ['default', 'name', 'color'] as const;
+export const SORTS = ['default', 'name', 'code', 'color'] as const;
 export type Sort = (typeof SORTS)[number];
 
 export type Availability = 'any' | 'available' | 'discontinued';

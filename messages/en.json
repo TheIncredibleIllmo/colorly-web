@@ -43,8 +43,12 @@
     "discontinued": "Discontinued",
     "sort": {
       "label": "Sort",
-      "default": "Code",
+      "default": "Catalog order",
+      "defaultSearch": "Best match",
+      "defaultFavorites": "Recently saved",
+      "defaultExistences": "Recently added",
       "name": "Name",
+      "code": "Code",
       "color": "Color"
     },
     "availability": {
