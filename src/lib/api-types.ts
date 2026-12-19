@@ -150,7 +150,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The newest catalog imports with their progress (Admin) */
+        /** The newest catalog imports with their progress and who uploaded them; skip pages back to older ones (Admin) */
         get: operations["ListCatalogImports"];
         put?: never;
         /** Import paints from a CSV file (Admin) */
@@ -640,6 +640,7 @@ export interface components {
             fileName: string;
             /** Format: date-time */
             createdAt: string;
+            uploadedByEmail: null | string;
             status: string;
             /** Format: int32 */
             totalRows: number;
@@ -1826,6 +1827,7 @@ export interface operations {
         parameters: {
             query?: {
                 take?: number;
+                skip?: number;
             };
             header?: never;
             path?: never;
