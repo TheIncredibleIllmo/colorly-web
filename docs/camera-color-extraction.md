@@ -120,6 +120,8 @@ When the user has the **pot** in hand, measuring its color through a camera is t
 
 The scan result shows the identified paint (swatch, name, brand, brand code) with an "Exact — identified from the pot" `Tag` instead of a confidence score, its equivalents (`GET /api/v1/paints/{id}`, the same `topEquivalencies` as the catalog detail), and, for signed-in users, **Add to Existences**. Barcode scanning and typed codes work for anonymous visitors (lookups are public); "Read code" asks anonymous users to sign in, because each OCR call is billed and rate-limited per user.
 
+**Live barcode reading (built).** *Scan barcode* in Scan pot opens the rear camera and reads a frame every 250 ms (`features/scanner/lib/barcodeReader.ts`, `hooks/useBarcodeScan.ts`) until it finds EAN-13, EAN-8, UPC-A or UPC-E digits (8 to 14), then closes the camera and runs the same lookup as a typed code. It uses the browser's own `BarcodeDetector` where there is one (Chrome on Android) and the [`barcode-detector`](https://www.npmjs.com/package/barcode-detector) package elsewhere (Safari on iPhone has none), which decodes with a small WebAssembly file. That file is served by this site from `/_next/static/media/`, never from a CDN: the Content Security Policy only allows `'self'` for connections (and `'wasm-unsafe-eval'` for the decoder), and no visitor's address should reach a third party. The reader is loaded only when the scanner opens. Reading a barcode never leaves the phone; only the digits go to `GET /paints/lookup`.
+
 The scanner UI and lookup hooks live in `features/scanner/`, shared by Match and Existences (see [folder-structure.md](folder-structure.md)).
 
 ## Improvement 2: white-reference calibration

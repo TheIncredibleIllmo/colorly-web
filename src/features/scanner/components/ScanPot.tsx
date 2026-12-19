@@ -1,6 +1,6 @@
 'use client';
 
-import { CameraIcon, SearchIcon } from 'lucide-react';
+import { CameraIcon, ScanBarcodeIcon, SearchIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useRef, useState } from 'react';
@@ -16,6 +16,7 @@ import { useExploreBrands } from '@/features/paints/api/useExploreBrands';
 import { usePaintDetail } from '@/features/paints/api/usePaintDetail';
 import { useIdentifyPaint } from '../api/useIdentifyPaint';
 import { looksLikeBarcode, type ScanResult, useLookupPaint } from '../api/useLookupPaint';
+import { LiveBarcodeScanner } from './LiveBarcodeScanner';
 
 /** The identified paint, with its closest equivalents in other brands and, signed in, Add to Existences. */
 function Identified({ paint }: { paint: ScanResult }) {
@@ -69,6 +70,13 @@ export function ScanPot() {
   const [brandId, setBrandId] = useState<number | null>(null);
   const needsBrand = code.trim() !== '' && !looksLikeBarcode(code.trim());
   const photoInput = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState(false);
+
+  const scanned = (barcode: string) => {
+    setScanning(false);
+    setCode(barcode);
+    lookup.mutate({ text: barcode });
+  };
 
   const search = (event: FormEvent) => {
     event.preventDefault();
@@ -103,6 +111,14 @@ export function ScanPot() {
         </div>
         {needsBrand && brandId === null && <p className="text-xs text-muted-foreground">{t('brandNeeded')}</p>}
       </form>
+      {scanning ? (
+        <LiveBarcodeScanner onCode={scanned} onClose={() => setScanning(false)} />
+      ) : (
+        <Button variant="outline" className="self-start" onClick={() => setScanning(true)} data-testid="scan-barcode">
+          <ScanBarcodeIcon data-icon="inline-start" />
+          {t('scanBarcode')}
+        </Button>
+      )}
       <div>
         <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" data-testid="photo-input" aria-label={t('readCode')}
           onChange={(event) => { const file = event.target.files?.[0]; if (file) identify.mutate(file); event.target.value = ''; }} />
