@@ -65,3 +65,13 @@ describe('activeFilterCount', () => {
     expect(activeFilterCount(parse('q=x&colorFamily=Red&discontinued=false'))).toBe(3);
   });
 });
+
+describe('the newest sort', () => {
+  it('is never read from the URL (only the Admin Paints tab asks for it)', () => {
+    expect(parse('sort=newest').sort).toBe('default');
+  });
+
+  it('is sent to the API when asked for', () => {
+    expect(toApiParams({ ...NO_FILTERS, sort: 'newest' }, 0)).toMatchObject({ sort: 'newest' });
+  });
+});

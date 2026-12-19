@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LoaderCircleIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -147,9 +147,11 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
 /** Paints: search the catalog, add a paint, edit one or mark it discontinued (never deleted). */
 export function PaintsTab() {
   const t = useTranslations('admin.paints');
+  const format = useFormatter();
   const [text, setText] = useState('');
   const q = useDebouncedValue(text.trim() || undefined, SEARCH_DELAY_MS);
-  const paints = useSearchPaints({ ...NO_FILTERS, q });
+  // The newest paints first, so what an import or an edit just added is on top; a search keeps its best match first.
+  const paints = useSearchPaints({ ...NO_FILTERS, q, sort: q ? 'default' : 'newest' });
   const [dialog, setDialog] = useState<{ paint: PaintListItem | null } | null>(null);
   const items = paints.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -166,7 +168,7 @@ export function PaintsTab() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('brand')}</TableHead><TableHead>{t('name')}</TableHead><TableHead>{t('hex')}</TableHead><TableHead className="text-right">{t('actions')}</TableHead>
+            <TableHead>{t('brand')}</TableHead><TableHead>{t('name')}</TableHead><TableHead>{t('hex')}</TableHead><TableHead>{t('uploaded')}</TableHead><TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -178,6 +180,9 @@ export function PaintsTab() {
                 {paint.isDiscontinued && <Badge variant="secondary" className="ml-2">{t('discontinuedBadge')}</Badge>}
               </TableCell>
               <TableCell><span className="inline-flex items-center gap-2"><Swatch hex={paint.hexCode} size="1rem" />{paint.hexCode ?? '—'}</span></TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground" data-testid="admin-paint-uploaded">
+                {paint.createdAt ? format.dateTime(new Date(paint.createdAt), { dateStyle: 'medium', timeStyle: 'short' }) : '—'}
+              </TableCell>
               <TableCell className="text-right">
                 <Button size="icon-sm" variant="ghost" aria-label={t('editPaint', { name: paint.name })} onClick={() => setDialog({ paint })} data-testid="edit-paint">
                   <PencilIcon aria-hidden />
