@@ -32,10 +32,10 @@ const API_SCOPE = process.env.ENTRA_API_SCOPE ?? `api://colorly-api/${API_USER_S
 
 // ---- The test sign-in (Playwright) ---------------------------------------------------------------------------------
 // With E2E_SIGNING_KEY set, a "credentials" provider signs a person in with no Microsoft page, and the app mints the
-// access token itself with the same key the API's Development build trusts (colorly-api: E2E:SigningKey). Never set it
+// access token itself with the same key the API's Development build trusts (colorlyb-api: E2E:SigningKey). Never set it
 // in a deployed environment; the API ignores such tokens outside Development anyway. See docs/e2e-testing.md.
 const E2E_KEY = process.env.E2E_SIGNING_KEY ?? '';
-const E2E_ISSUER = 'colorly-e2e';
+const E2E_ISSUER = 'colorlyb-e2e';
 export const E2E_PROVIDER_ID = 'e2e';
 
 if (E2E_KEY && process.env.ENTRA_CLIENT_ID) {

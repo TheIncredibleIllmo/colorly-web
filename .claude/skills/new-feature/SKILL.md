@@ -1,11 +1,11 @@
 ---
 name: new-feature
-description: Scaffold a feature folder (or a new endpoint in one) in colorly-web, with its TanStack Query hook, types from the generated API types, a component, messages in both languages and co-located Vitest tests. Use when adding a screen or calling a new API route.
+description: Scaffold a feature folder (or a new endpoint in one) in colorlyb-web, with its TanStack Query hook, types from the generated API types, a component, messages in both languages and co-located Vitest tests. Use when adding a screen or calling a new API route.
 ---
 
 # New feature
 
-Read `docs/folder-structure.md`, `.claude/rules/` and the matching workflow in `../colorly-api/docs/workflows/` (the API repo, checked out next to this one) first. `src/features/paints/` is the model to copy.
+Read `docs/folder-structure.md`, `.claude/rules/` and the matching workflow in `../colorlyb-api/docs/workflows/` (the API repo, checked out next to this one) first. `src/features/paints/` is the model to copy.
 
 1. **Types.** If the API changed, regenerate `src/lib/api-types.ts` (`npm run api:types` with the AppHost running). Re-export the schemas the feature uses from `src/features/<domain>/types.ts`.
 2. **Hook.** `src/features/<domain>/api/use<Thing>.ts`: `useQuery` / `useInfiniteQuery` / `useMutation` over `apiClient` (paths relative to `/api/v1`), a stable `queryKey` starting with the domain, `signal` passed to the request. Mutations that toggle something update the cached page with `setQueryData` instead of refetching.

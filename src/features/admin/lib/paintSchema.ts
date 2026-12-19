@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 export const MAX_PAINT_NAME_LENGTH = 128;
 export const MAX_PAINT_TEXT_LENGTH = 64;
-/** The API's limits on bottles (colorly-api: PaintFields.cs). */
+/** The API's limits on bottles (colorlyb-api: PaintFields.cs). */
 export const MAX_PACKAGES = 10;
 export const MAX_VOLUME_ML = 5000;
 export const BARCODE_PATTERN = /^\d{6,14}$/;

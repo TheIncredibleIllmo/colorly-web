@@ -23,12 +23,12 @@ Use the official codemod-assisted path rather than a manual bump:
 npx @next/codemod@canary upgrade latest
 ```
 
-Since this is a from-scratch build (see the Phase 0 setup week in the [MVP doc](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/general/colorly_mvp.md)), there's no existing 14/15 codebase to migrate — `create-next-app` on 16 starts clean. The codemod path matters more once this becomes a real ongoing project past MVP and 17/18 eventually ship.
+Since this is a from-scratch build (see the Phase 0 setup week in the [MVP doc](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/general/colorlyb_mvp.md)), there's no existing 14/15 codebase to migrate — `create-next-app` on 16 starts clean. The codemod path matters more once this becomes a real ongoing project past MVP and 17/18 eventually ship.
 
 ## What stays a hard requirement regardless of Next.js version
 
-- **TypeScript**, strict mode on (`"strict": true` in `tsconfig.json`) — matches the backend's nullable-reference-type enforcement described in [dev-environment-standards.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/devops/dev-environment-standards.md), so a missed-null-check bug class is caught in the same place on both sides of the stack.
-- **Azure App Service (Linux, Node)** as the deployment target, with `output: 'standalone'` and zip deploy through Azure Pipelines (Production gated by Admin approval) — see [../devops/hosting-and-domain.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/devops/hosting-and-domain.md) for the decision (the original doc said Vercel). Azure Container Apps is the documented alternative; Vercel remains a portable fallback.
+- **TypeScript**, strict mode on (`"strict": true` in `tsconfig.json`) — matches the backend's nullable-reference-type enforcement described in [dev-environment-standards.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/devops/dev-environment-standards.md), so a missed-null-check bug class is caught in the same place on both sides of the stack.
+- **Azure App Service (Linux, Node)** as the deployment target, with `output: 'standalone'` and zip deploy through Azure Pipelines (Production gated by Admin approval) — see [../devops/hosting-and-domain.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/devops/hosting-and-domain.md) for the decision (the original doc said Vercel). Azure Container Apps is the documented alternative; Vercel remains a portable fallback.
 
 ## Content Security Policy
 
@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
 };
 ```
 
-`connect-src` explicitly allowlists the api repo's URL (see [state-management-strategy.md](state-management-strategy.md)'s `NEXT_PUBLIC_API_URL`) and Application Insights browser telemetry — nothing else, since every network call this app makes is either to that API or Azure SignalR Service's negotiated WebSocket endpoint (add `wss://*.service.signalr.net` if that turns out not to already be covered once [realtime-signalr.md](realtime-signalr.md) is implemented and the exact endpoint is known). `media-src blob:` is required for the camera color-match flow's captured video frames — see [camera-color-extraction.md](camera-color-extraction.md). `'wasm-unsafe-eval'` lets the browser compile the self-hosted ZXing WebAssembly module the Existences scanner uses on iPhones (where there's no native `BarcodeDetector`); it allows WebAssembly compilation only, not JavaScript `eval`. The `.wasm` file is served from the app's own origin, never a CDN — see [existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/existences.md#1-barcode-decoded-on-the-phone).
+`connect-src` explicitly allowlists the api repo's URL (see [state-management-strategy.md](state-management-strategy.md)'s `NEXT_PUBLIC_API_URL`) and Application Insights browser telemetry — nothing else, since every network call this app makes is either to that API or Azure SignalR Service's negotiated WebSocket endpoint (add `wss://*.service.signalr.net` if that turns out not to already be covered once [realtime-signalr.md](realtime-signalr.md) is implemented and the exact endpoint is known). `media-src blob:` is required for the camera color-match flow's captured video frames — see [camera-color-extraction.md](camera-color-extraction.md). `'wasm-unsafe-eval'` lets the browser compile the self-hosted ZXing WebAssembly module the Existences scanner uses on iPhones (where there's no native `BarcodeDetector`); it allows WebAssembly compilation only, not JavaScript `eval`. The `.wasm` file is served from the app's own origin, never a CDN — see [existences.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/existences.md#1-barcode-decoded-on-the-phone).
 
 ## Related decisions
 

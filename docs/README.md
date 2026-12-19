@@ -1,15 +1,15 @@
-# colorly-web documentation
+# colorlyb-web documentation
 
-Design docs for the web app. The API, database, infrastructure, DevOps and product-wide docs are in the [colorly-api docs](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/README.md).
+Design docs for the web app. The API, database, infrastructure, DevOps and product-wide docs are in the [colorlyb-api docs](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/README.md).
 
 ## Where docs live
 
 A document lives in the repo of the code it describes.
 
-- **Here (`colorly-web/docs`):** the web app. Framework, UI and styling, components, state, forms, i18n, PWA, error handling, web testing, and the Figma mockup spec.
-- **In `colorly-api/docs`:** the API, database, infrastructure, DevOps, observability, and decisions or workflows for the product as a whole (auth, MVP scope, one workflow per app section).
+- **Here (`colorlyb-web/docs`):** the web app. Framework, UI and styling, components, state, forms, i18n, PWA, error handling, web testing, and the Figma mockup spec.
+- **In `colorlyb-api/docs`:** the API, database, infrastructure, DevOps, observability, and decisions or workflows for the product as a whole (auth, MVP scope, one workflow per app section).
 - **A change that touches both** gets one doc in each repo, each describing its own side and linking to the other.
-- **Links across repos are full `https://github.com/TheIncredibleIllmo/...` addresses**, never `../../colorly-api/...`. A path out of the repo works on one laptop and is broken on GitHub. Links inside this repo stay relative.
+- **Links across repos are full `https://github.com/TheIncredibleIllmo/...` addresses**, never `../../colorlyb-api/...`. A path out of the repo works on one laptop and is broken on GitHub. Links inside this repo stay relative.
 - **Not sure?** Ask which repo you would open to change the thing the doc describes.
 
 `npm run docs:check` fails on a broken relative link and on a relative link that leaves the repo. CI and the pre-commit hook run it.
@@ -35,4 +35,4 @@ A document lives in the repo of the code it describes.
 | [seo-metadata-strategy.md](seo-metadata-strategy.md) | SEO and metadata |
 | [realtime-signalr.md](realtime-signalr.md) | SignalR for real-time updates (the recommendation is not to use it in the MVP) |
 | [unit-testing-strategy.md](unit-testing-strategy.md) | Vitest and Testing Library |
-| [e2e-testing.md](e2e-testing.md) | Where the Playwright browser tests live (the colorly-e2e repo) and what this app provides for them |
+| [e2e-testing.md](e2e-testing.md) | Where the Playwright browser tests live (the colorlyb-e2e repo) and what this app provides for them |

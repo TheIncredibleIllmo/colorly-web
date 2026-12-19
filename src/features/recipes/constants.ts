@@ -1,4 +1,4 @@
-// Recipe limits. They mirror the API's validator (colorly-api: RecipeFields.cs); the API has the last word.
+// Recipe limits. They mirror the API's validator (colorlyb-api: RecipeFields.cs); the API has the last word.
 
 export const MAX_RECIPE_INGREDIENTS = 20;
 export const MAX_RECIPE_NAME_LENGTH = 128;

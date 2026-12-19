@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = await getTranslations({ locale, namespace: 'seo' });
 
   return {
-    title: t('home.title'),             // e.g. "Colorly — find paint equivalents across brands"
+    title: t('home.title'),             // e.g. "Colorlyb — find paint equivalents across brands"
     description: t('home.description'),
     openGraph: {
       title: t('home.title'),
@@ -36,7 +36,7 @@ Applies to the public routes only: home/paint browse and `match`. Titles and des
 
 ### 2. Open Graph image — one static image
 
-A single static `/public/og-default.png` (the app's own branding/logo) is what a link to Colorly shows when pasted into a chat app or social post. There is no per-page dynamic image: the only shareable pages are the catalog and the match page, which a static brand image represents well.
+A single static `/public/og-default.png` (the app's own branding/logo) is what a link to Colorlyb shows when pasted into a chat app or social post. There is no per-page dynamic image: the only shareable pages are the catalog and the match page, which a static brand image represents well.
 
 ### 3. Sitemap and robots
 

@@ -1,16 +1,16 @@
-# colorly-web
+# colorlyb-web
 
-Colorly web app. Design docs for the web app are in [docs/](docs/README.md); the API, database and infrastructure docs are in the [colorly-api docs](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/README.md).
+Colorlyb web app. Design docs for the web app are in [docs/](docs/README.md); the API, database and infrastructure docs are in the [colorlyb-api docs](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/README.md).
 
 Baseline: Next.js 16 / React 19.2 / TypeScript strict, Node 24. The `.claude/rules/` files hold the idiom detail; read `AGENTS.md` (Next.js 16 differs from older versions).
 
-**Current state:** Explore is built (brands, a brand's categories, the filtered paint list with "load more", the paint detail with its bottles and similar paints in other brands), in English and Spanish, with the light and dark themes. Also built: sign-in (`next-auth`), the favorite and Existences toggles, Favorites and Existences (with the pot count), Match (Measure color on a phone, Scan pot, a hand-off on a desktop) and Recipes (list, detail, create and edit with React Hook Form + Zod, delete, convert to another brand) and Playwright tests (in the colorly-e2e repo). Admin (Paints with their bottles and barcodes, Users, Brands, Import and the search index) is built too. Account (photo, language, erase the account) is built too; the "Manage account" link to Entra shows when `NEXT_PUBLIC_ENTRA_PROFILE_URL` is set. The first-visit onboarding tour is built (device-scoped, replayable from the account menu), so everything in the MVP spec is built. The Admin lists show retired brands and earlier imports, and the language chosen is saved to the account and applied when signing in on another device.
+**Current state:** Explore is built (brands, a brand's categories, the filtered paint list with "load more", the paint detail with its bottles and similar paints in other brands), in English and Spanish, with the light and dark themes. Also built: sign-in (`next-auth`), the favorite and Existences toggles, Favorites and Existences (with the pot count), Match (Measure color on a phone, Scan pot, a hand-off on a desktop) and Recipes (list, detail, create and edit with React Hook Form + Zod, delete, convert to another brand) and Playwright tests (in the colorlyb-e2e repo). Admin (Paints with their bottles and barcodes, Users, Brands, Import and the search index) is built too. Account (photo, language, erase the account) is built too; the "Manage account" link to Entra shows when `NEXT_PUBLIC_ENTRA_PROFILE_URL` is set. The first-visit onboarding tour is built (device-scoped, replayable from the account menu), so everything in the MVP spec is built. The Admin lists show retired brands and earlier imports, and the language chosen is saved to the account and applied when signing in on another device.
 
 ## Commands
 
 ```bash
 npm install
-npm run dev            # http://localhost:3000; needs the API (the AppHost in ../colorly-api) at NEXT_PUBLIC_API_URL
+npm run dev            # http://localhost:3000; needs the API (the AppHost in ../colorlyb-api) at NEXT_PUBLIC_API_URL
 npm run lint
 npm run typecheck      # next typegen + tsc
 npm test               # Vitest
@@ -26,16 +26,16 @@ npm run api:types      # regenerate src/lib/api-types.ts from the running API's 
 | Layout | `app/` is routing only; logic in `src/features/<domain>/`; co-located tests | `folder-structure.md` |
 | UI | shadcn/ui on Base UI, Tailwind CSS v4, Lucide icons, Geist; light/dark via the `.dark` class | `ui-styling-strategy.md` |
 | State | TanStack Query (over Axios) for server state, Zustand for client state | `state-management-strategy.md` |
-| API types | Generated from the API's OpenAPI document with `openapi-typescript` | [API repo: openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/api/openapi-tooling.md) |
+| API types | Generated from the API's OpenAPI document with `openapi-typescript` | [API repo: openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/api/openapi-tooling.md) |
 | Forms and validation | React Hook Form + Zod; types inferred from schemas | `forms-strategy.md`, `validation-strategy.md` |
 | Languages | `en` and `es` with `next-intl`, URL-prefixed; add every key to both | `i18n/localization-strategy.md` |
-| Tests | Vitest and Testing Library; browser tests in the [colorly-e2e](https://github.com/TheIncredibleIllmo/colorly-e2e) repo | `unit-testing-strategy.md` |
-| CI/CD | Azure Pipelines (`azure-pipelines/ci.yml`) | [API repo: ci-cd-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/devops/ci-cd-strategy.md) |
+| Tests | Vitest and Testing Library; browser tests in the [colorlyb-e2e](https://github.com/TheIncredibleIllmo/colorlyb-e2e) repo | `unit-testing-strategy.md` |
+| CI/CD | Azure Pipelines (`azure-pipelines/ci.yml`) | [API repo: ci-cd-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/devops/ci-cd-strategy.md) |
 
 ## Rules
 
-- Prefix names with `colorly-`.
-- Docs live with the code they describe: web app docs in `docs/` here, API, database, infrastructure and product-wide docs in `colorly-api/docs`. Link to the other repo by its full GitHub address, never a `../` path. `npm run docs:check` checks it (CI and the pre-commit hook run it); see [docs/README.md](docs/README.md#where-docs-live).
+- Prefix names with `colorlyb-`.
+- Docs live with the code they describe: web app docs in `docs/` here, API, database, infrastructure and product-wide docs in `colorlyb-api/docs`. Link to the other repo by its full GitHub address, never a `../` path. `npm run docs:check` checks it (CI and the pre-commit hook run it); see [docs/README.md](docs/README.md#where-docs-live).
 - Work on a feature branch and open a pull request. Never commit or push to `main`.
 - No magic numbers or strings: name them in `src/config/constants.ts`, `src/config/routes.ts` or the feature's `constants.ts`.
 - No `any`. Put `"use client"` only where state, effects or browser APIs are needed.

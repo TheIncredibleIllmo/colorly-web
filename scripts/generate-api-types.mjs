@@ -1,4 +1,4 @@
-// Regenerates src/lib/api-types.ts from the API's OpenAPI document (docs/api/openapi-tooling.md in colorly-api).
+// Regenerates src/lib/api-types.ts from the API's OpenAPI document (docs/api/openapi-tooling.md in colorlyb-api).
 // The API serves it in Development: start the AppHost, then `npm run api:types`.
 // Another source: `npm run api:types -- <url or file>`, or OPENAPI_URL.
 import { execFileSync } from 'node:child_process';

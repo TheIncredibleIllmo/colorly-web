@@ -10,8 +10,8 @@ Both remaining uses are "a job running somewhere else finished or made progress;
 
 | Feature | Event | Sent to | Why real-time (vs. polling) |
 |---|---|---|---|
-| Recipe-to-brand conversion completion, when it's processed async via the Service Bus queue (behind the `RecipeConversion.AsyncViaQueue` flag, see [../architecture/messaging.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/messaging.md)) | `RecipeConversionCompleted` | The user who requested it (`user-{oid}` group) | Avoids the frontend polling `GET /api/v1/recipes/{id}/convert` while a queued job runs |
-| Catalog bulk-import progress (Admin only, see [../workflows/database-seeding.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/database-seeding.md)) | `CatalogImportBatchProcessed` | Admins watching the import (`admin-import` group) | A live progress bar instead of a spinner with no feedback |
+| Recipe-to-brand conversion completion, when it's processed async via the Service Bus queue (behind the `RecipeConversion.AsyncViaQueue` flag, see [../architecture/messaging.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/messaging.md)) | `RecipeConversionCompleted` | The user who requested it (`user-{oid}` group) | Avoids the frontend polling `GET /api/v1/recipes/{id}/convert` while a queued job runs |
+| Catalog bulk-import progress (Admin only, see [../workflows/database-seeding.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/workflows/database-seeding.md)) | `CatalogImportBatchProcessed` | Admins watching the import (`admin-import` group) | A live progress bar instead of a spinner with no feedback |
 
 Plain WebSockets would mean hand-rolling connection management, reconnection/backoff and message framing that SignalR already solves, and **Azure SignalR Service** means the API and Functions don't hold persistent connections themselves (App Service and Consumption-plan Functions aren't built for that). Both senders push through the service SDK.
 
@@ -75,7 +75,7 @@ export const jobsHub = new signalR.HubConnectionBuilder()
   .build();
 ```
 
-The hub URL is the **API's** origin (`NEXT_PUBLIC_API_URL`), not a relative path: the web app and the API are different hosts (`www.<domain>` and `api.<domain>`, see [../devops/hosting-and-domain.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/devops/hosting-and-domain.md)), and a relative `/hubs/jobs` would hit the web app.
+The hub URL is the **API's** origin (`NEXT_PUBLIC_API_URL`), not a relative path: the web app and the API are different hosts (`www.<domain>` and `api.<domain>`, see [../devops/hosting-and-domain.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/devops/hosting-and-domain.md)), and a relative `/hubs/jobs` would hit the web app.
 
 ```typescript
 // features/recipes/hooks/useConversionListener.ts — mounted once in the authenticated layout
@@ -98,7 +98,7 @@ Because the dev instance is shared by every developer and the deployed dev API, 
 var signalR = builder.Services.AddSignalR();
 if (!string.IsNullOrWhiteSpace(builder.Configuration["Azure:SignalR:ConnectionString"]))
     signalR.AddAzureSignalR(o =>
-    o.ApplicationName = $"colorly-{Environment.UserName}"); // local only; the deployed dev API uses a fixed name (verify the option's behavior in the spike)
+    o.ApplicationName = $"colorlyb-{Environment.UserName}"); // local only; the deployed dev API uses a fixed name (verify the option's behavior in the spike)
 ```
 
 Automated tests do not connect to Azure SignalR; they use the in-process hub test server.

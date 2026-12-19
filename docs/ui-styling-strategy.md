@@ -24,7 +24,7 @@ Staying would have forced a rewrite later, when the app is much bigger. Only Exp
 
 **Chakra UI v3** was the other option. It was rejected because it generates styles in the browser (Emotion): with Next 16 Cache Components it needs a style registry and, at the time, a `--webpack` workaround instead of Turbopack.
 
-**The cost we accepted:** shadcn/ui has no ready-made data grid or file upload. The Admin tables are assembled from `Table` and TanStack Table (next to the TanStack Query we already use). The CSV and logo uploads are a styled `<input type="file">` plus `Progress`. Everything else in Colorly (phone-first lists, tiles, dialogs, the camera) is what shadcn covers well.
+**The cost we accepted:** shadcn/ui has no ready-made data grid or file upload. The Admin tables are assembled from `Table` and TanStack Table (next to the TanStack Query we already use). The CSV and logo uploads are a styled `<input type="file">` plus `Progress`. Everything else in Colorlyb (phone-first lists, tiles, dialogs, the camera) is what shadcn covers well.
 
 ## Components used, by screen
 
@@ -38,7 +38,7 @@ Staying would have forced a rewrite later, when the app is much bigger. Only Exp
 | Modal (paint detail, brand and paint forms, manual entry) | `Dialog` |
 | Phone filters, side panel | `Sheet` |
 | Avatar menu | `DropdownMenu` + `Avatar` |
-| Status chips (finish, Discontinued, Suspended, import results) | `Badge`, with Colorly's `info`, `success` and `warning` variants next to `destructive` and `outline` |
+| Status chips (finish, Discontinued, Suspended, import results) | `Badge`, with Colorlyb's `info`, `success` and `warning` variants next to `destructive` and `outline` |
 | Admin tabs | `Tabs` |
 | Inline notices (load error, "nothing yet") | `Alert` |
 | Loading placeholders | `Skeleton` |
@@ -55,7 +55,7 @@ Add a component when a screen first needs it (`npx shadcn@latest add sheet`), no
 
 ## Where components live
 
-- **`src/components/ui/`**: the generated shadcn components. They are ours, and we change them when Colorly needs something different (the badge's status variants are the first change). Re-running `add` with `--overwrite` would discard those changes, so check the diff before you do.
+- **`src/components/ui/`**: the generated shadcn components. They are ours, and we change them when Colorlyb needs something different (the badge's status variants are the first change). Re-running `add` with `--overwrite` would discard those changes, so check the diff before you do.
 - **`src/components/`**: the app-wide compositions: `app-header.tsx`, `theme-toggle.tsx`, `locale-switcher.tsx`, `providers.tsx`, and later `avatar-menu.tsx` and the `Toaster` mount.
 - **`src/features/{domain}/components/`**: everything specific to one product domain (`PaintRow`, `BrandTile`, `CameraCapture`). Nothing moves to `components/` just because it looks reusable today.
 
@@ -82,16 +82,16 @@ The `shadcn` package is a dev dependency: `globals.css` imports its `shadcn/tail
 
 ## Agent tooling: the shadcn MCP server and skill
 
-Both are official and live in `colorly-web` (set up 2026-12-18):
+Both are official and live in `colorlyb-web` (set up 2026-12-18):
 
-- **MCP server** (`.mcp.json`, written by `npx shadcn@latest mcp init --client claude`): runs `npx shadcn@4.24.1 mcp`, pinned to the version in `devDependencies` (bump both together, after checking the new version's npm provenance), whose tools list, search and view registry items, fetch examples, give the `add` command, and return an audit checklist. Claude Code asks to approve the project server on its next start in `colorly-web`.
+- **MCP server** (`.mcp.json`, written by `npx shadcn@latest mcp init --client claude`): runs `npx shadcn@4.24.1 mcp`, pinned to the version in `devDependencies` (bump both together, after checking the new version's npm provenance), whose tools list, search and view registry items, fetch examples, give the `add` command, and return an audit checklist. Claude Code asks to approve the project server on its next start in `colorlyb-web`.
 - **Skill** (`.claude/skills/shadcn`, from `npx skills add shadcn/ui`, pinned to a `shadcn-ui/ui` commit in `skills-lock.json`): teaches the agent the CLI, the Base UI vs Radix differences, forms, styling and theming rules. On load it runs `npx shadcn@latest info --json`, and that is the only command it is allowed. The skills.sh audit flags it (an automated "gptMalware" alert and a medium Snyk rating); a read of the files found one script that only reads local files and no network or secret access. Verified on 2026-12-18: the files are identical to `shadcn-ui/ui` at the pinned commit (the head of `main`, signed). Re-check after `npx skills update`, and run the `skills` CLI with `DO_NOT_TRACK=1`: it otherwise reports installs (the skill names and source repo) to skills.sh.
 
 shadcn/ui has **no official Figma kit** (its Figma page lists community kits), so the Figma file is restyled by hand to the same tokens, not built from a shadcn library.
 
 ## Theme: the design tokens
 
-The colors live in two places that must stay the same: the **Design Tokens** variables in the Figma file (Light and Dark modes) and the CSS variables in `colorly-web/src/app/globals.css`. The direction is clean and minimal: neutral surfaces, one indigo accent, and color reserved for paints and status.
+The colors live in two places that must stay the same: the **Design Tokens** variables in the Figma file (Light and Dark modes) and the CSS variables in `colorlyb-web/src/app/globals.css`. The direction is clean and minimal: neutral surfaces, one indigo accent, and color reserved for paints and status.
 
 | Token | Light | Dark | Used for |
 |---|---|---|---|
@@ -120,7 +120,7 @@ An explicit, user-facing requirement: the app ships a visible Light/Dark toggle.
 - **The toggle** (`components/theme-toggle.tsx`) flips the class and saves the choice. It reads the current mode with `useSyncExternalStore` over a `MutationObserver` on the class, so it never sets state in an effect. It sits in the header next to the locale switcher.
 - **No `next-themes`:** the script and the toggle are about 20 lines, and they keep the default (light) and the storage key under our control.
 
-**Persistence: client-side only, not synced to the `Users` profile.** The choice is stored in `localStorage` (`colorly-theme`). This is the same device-scoped pattern as the tour-completion flag in [onboarding-strategy.md](onboarding-strategy.md), for the same reason: it is a low-stakes display preference, not worth a `Users.PreferredTheme` column and a sync call. `PreferredLocale` is different and *is* synced (see [schema.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/database/schema.md)), because the locale changes what a shared recipe link shows to other people. Revisit only if users actually complain that the toggle doesn't follow them to a new device.
+**Persistence: client-side only, not synced to the `Users` profile.** The choice is stored in `localStorage` (`colorlyb-theme`). This is the same device-scoped pattern as the tour-completion flag in [onboarding-strategy.md](onboarding-strategy.md), for the same reason: it is a low-stakes display preference, not worth a `Users.PreferredTheme` column and a sync call. `PreferredLocale` is different and *is* synced (see [schema.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/database/schema.md)), because the locale changes what a shared recipe link shows to other people. Revisit only if users actually complain that the toggle doesn't follow them to a new device.
 
 ## Figma
 

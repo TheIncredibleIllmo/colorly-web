@@ -1,6 +1,6 @@
-// Checks the Markdown links in this repository (a Node twin of colorly-api/scripts/check-docs.py).
+// Checks the Markdown links in this repository (a Node twin of colorlyb-api/scripts/check-docs.py).
 //   1. A relative link must point at a file or folder that exists.
-//   2. A relative link must stay inside this repository. A document in colorly-api is linked with its full
+//   2. A relative link must stay inside this repository. A document in colorlyb-api is linked with its full
 //      https://github.com/... address: a path out of the repo works on one machine and breaks on GitHub.
 // Run: npm run docs:check   (exit code 1 when something is wrong)
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

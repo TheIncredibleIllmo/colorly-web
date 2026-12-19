@@ -19,7 +19,7 @@ New doc, not in the original MVP doc. Adds a guided product tour shown the first
 
 The design below is the original plan.
 
-Wraps the authenticated app shell, not the whole app — the tour points at Recipes, Existences and Favorites, which need a signed-in user, and [authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/auth/authentication-strategy.md) already distinguishes public vs. authenticated routes:
+Wraps the authenticated app shell, not the whole app — the tour points at Recipes, Existences and Favorites, which need a signed-in user, and [authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/auth/authentication-strategy.md) already distinguishes public vs. authenticated routes:
 
 ```typescript
 // app/[locale]/(authenticated)/layout.tsx
@@ -70,12 +70,12 @@ export const useOnboardingStore = create<OnboardingState>()(
       markCompleted: () => set({ hasCompletedTour: true }),
       reset: () => set({ hasCompletedTour: false }),
     }),
-    { name: 'colorly:onboarding' },
+    { name: 'colorlyb:onboarding' },
   ),
 );
 ```
 
-This is a deliberate scope call, not an oversight: a backend-persisted flag (a `Users.HasCompletedOnboarding` column, a small boolean on the `Users` table in [schema.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/database/schema.md)) would sync "seen the tour" across devices, at the cost of a schema change, a new endpoint, and a network round-trip before the app can even decide whether to show the tour on first paint. For an onboarding tour specifically — low stakes, not account-critical data — that cost isn't justified for MVP. Revisit only if user feedback shows the device-scoped behavior (tour reappears on a new device/browser) is actually a real complaint, not a hypothetical one.
+This is a deliberate scope call, not an oversight: a backend-persisted flag (a `Users.HasCompletedOnboarding` column, a small boolean on the `Users` table in [schema.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/database/schema.md)) would sync "seen the tour" across devices, at the cost of a schema change, a new endpoint, and a network round-trip before the app can even decide whether to show the tour on first paint. For an onboarding tour specifically — low stakes, not account-critical data — that cost isn't justified for MVP. Revisit only if user feedback shows the device-scoped behavior (tour reappears on a new device/browser) is actually a real complaint, not a hypothetical one.
 
 ## Replay option
 
@@ -178,7 +178,7 @@ export const mainTourSteps: Tour[] = [
 
 ## Testing
 
-A P2 Playwright scenario (tour visibility isn't core-journey-critical the way camera match or recipe creation is): first authenticated visit shows the tour, clicking "Skip" persists across a reload, and the replay menu item reopens it regardless of prior state. Added to the scope table in [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/testing/testing-strategy.md).
+A P2 Playwright scenario (tour visibility isn't core-journey-critical the way camera match or recipe creation is): first authenticated visit shows the tour, clicking "Skip" persists across a reload, and the replay menu item reopens it regardless of prior state. Added to the scope table in [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/testing/testing-strategy.md).
 
 ## Package versions
 

@@ -1,6 +1,6 @@
 # Feature Flag Consumption (Frontend)
 
-[feature-flags.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/feature-flags.md) covers the backend decision (Azure App Configuration, the evaluated-flags endpoint, naming convention, lifecycle discipline) and originally sketched a frontend approach too. This doc replaces that sketch with a full decision record, now that frontend concerns each get their own file (see [nextjs-framework.md](nextjs-framework.md) onward) — and corrects one thing the sketch got wrong against this project's own later rules.
+[feature-flags.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/feature-flags.md) covers the backend decision (Azure App Configuration, the evaluated-flags endpoint, naming convention, lifecycle discipline) and originally sketched a frontend approach too. This doc replaces that sketch with a full decision record, now that frontend concerns each get their own file (see [nextjs-framework.md](nextjs-framework.md) onward) — and corrects one thing the sketch got wrong against this project's own later rules.
 
 ## Decision: TanStack Query owns flags, not Zustand
 
@@ -8,7 +8,7 @@ The original sketch fetched flags server-side and hydrated them into "a small Zu
 
 ## Typed flag names, not strings
 
-`FeatureFlagsDto` in [api-contract.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/api/api-contract.md) enumerates the current flags as named properties (not a generic `Record<string, boolean>`) specifically so `openapi-typescript` (see [openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/api/openapi-tooling.md)) generates a real union type from it:
+`FeatureFlagsDto` in [api-contract.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/api/api-contract.md) enumerates the current flags as named properties (not a generic `Record<string, boolean>`) specifically so `openapi-typescript` (see [openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/api/openapi-tooling.md)) generates a real union type from it:
 
 ```typescript
 // lib/api-types.ts (generated)
@@ -16,7 +16,7 @@ export type FeatureFlagsDto = components['schemas']['FeatureFlagsDto'];
 export type FeatureFlagName = keyof FeatureFlagsDto; // 'RecipeConversion.Enabled' | 'RecipeConversion.AsyncViaQueue' | 'Search.NewMatchAlgorithm'
 ```
 
-A typo'd flag name (`"RecipeConversion.Enable"`, missing the `d`) is a compile error, not a silently-always-false flag at runtime — worth the small discipline of keeping the OpenAPI schema in sync with the backend's `flagNames` array (see [feature-flags.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/feature-flags.md)'s own lifecycle-discipline section, same "add deliberately, remove deliberately" rule extends to the schema entry).
+A typo'd flag name (`"RecipeConversion.Enable"`, missing the `d`) is a compile error, not a silently-always-false flag at runtime — worth the small discipline of keeping the OpenAPI schema in sync with the backend's `flagNames` array (see [feature-flags.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/feature-flags.md)'s own lifecycle-discipline section, same "add deliberately, remove deliberately" rule extends to the schema entry).
 
 ## The query hook
 
@@ -43,7 +43,7 @@ export function useFeatureFlag(name: FeatureFlagName): boolean {
 }
 ```
 
-No auth token required for this endpoint (see [api-contract.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/api/api-contract.md) — no `security` block, unlike the admin endpoints), so `useFeatureFlags()` works identically for anonymous visitors on public routes and authenticated ones.
+No auth token required for this endpoint (see [api-contract.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/api/api-contract.md) — no `security` block, unlike the admin endpoints), so `useFeatureFlags()` works identically for anonymous visitors on public routes and authenticated ones.
 
 ## Server-side prefetch (no client-side waterfall)
 
@@ -109,7 +109,7 @@ If `/api/feature-flags` fails or hasn't resolved yet, `useFeatureFlag()` returns
 
 ## Local development
 
-No separate mocking needed for local dev — the same `/api/feature-flags` endpoint runs against the local API, which reads flags from the `FeatureManagement` section of its `appsettings.json` (no Azure App Configuration access from a laptop, see [feature-flags.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/feature-flags.md#local-development)), so `useFeatureFlags()` behaves identically whether running locally or in a deployed environment.
+No separate mocking needed for local dev — the same `/api/feature-flags` endpoint runs against the local API, which reads flags from the `FeatureManagement` section of its `appsettings.json` (no Azure App Configuration access from a laptop, see [feature-flags.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/feature-flags.md#local-development)), so `useFeatureFlags()` behaves identically whether running locally or in a deployed environment.
 
 ## Testing
 
@@ -120,7 +120,7 @@ Unit tests (Vitest + MSW, per [unit-testing-strategy.md](unit-testing-strategy.m
 http.get('*/api/feature-flags', () => HttpResponse.json({ 'RecipeConversion.Enabled': true }));
 ```
 
-No dedicated Playwright scenario — flag-gated features are tested through their own journeys (e.g. the recipe-conversion scenario in [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/testing/testing-strategy.md) implicitly exercises `RecipeConversion.Enabled` being on in the test environment), not as a separate "flags work" test.
+No dedicated Playwright scenario — flag-gated features are tested through their own journeys (e.g. the recipe-conversion scenario in [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/testing/testing-strategy.md) implicitly exercises `RecipeConversion.Enabled` being on in the test environment), not as a separate "flags work" test.
 
 ## Where this lives
 

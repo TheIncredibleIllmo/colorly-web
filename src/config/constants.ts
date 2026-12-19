@@ -4,12 +4,12 @@
 export const API_BASE_PATH = '/api/v1';
 export const API_TIMEOUT_MS = 15_000;
 
-/** The 60 s max-age the API sends on catalog reads, see docs/architecture/caching-strategy.md in colorly-api. */
+/** The 60 s max-age the API sends on catalog reads, see docs/architecture/caching-strategy.md in colorlyb-api. */
 export const CATALOG_STALE_TIME_MS = 60_000;
 export const QUERY_RETRIES = 2;
 
 /** Where the chosen theme is kept on this device. */
-export const THEME_STORAGE_KEY = 'colorly-theme';
+export const THEME_STORAGE_KEY = 'colorlyb-theme';
 
 /** A sign-in lasts a week from the moment the person entered their password; after that they sign in again. */
 export const SESSION_MAX_MS = 7 * 24 * 60 * 60 * 1000;
@@ -27,7 +27,7 @@ export const API_USER_SCOPE = 'access_as_user';
 export const ADMIN_PAGE_SIZE = 25;
 /** How often a running catalog import is asked for its progress. */
 export const IMPORT_POLL_MS = 3000;
-/** The roles the Admin can give (colorly-api: UserDtos). */
+/** The roles the Admin can give (colorlyb-api: UserDtos). */
 export const USER_ROLES = ['Painter', 'Admin'] as const;
 export const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp';
 export const CATALOG_ACCEPT = '.csv,text/csv';

@@ -1,6 +1,6 @@
-# PR validation for colorly-web: lint, type check, unit tests and a production build.
+# PR validation for colorlyb-web: lint, type check, unit tests and a production build.
 # No secrets, service connections or deployment steps belong in this file: it runs code from pull requests.
-# Registered in Azure DevOps as colorly-web-ci, separate from colorly-api-ci. Triggers only on pull requests into main.
+# Registered in Azure DevOps as colorlyb-web-ci, separate from colorlyb-api-ci. Triggers only on pull requests into main.
 trigger: none # pushes to main are for the CD pipeline
 
 pr:

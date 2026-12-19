@@ -17,7 +17,7 @@ const badgeVariants = cva(
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        // Colorly: status badges (a paint's finish, Discontinued, an import's result), tinted like destructive.
+        // Colorlyb: status badges (a paint's finish, Discontinued, an import's result), tinted like destructive.
         info: "bg-info/10 text-info dark:bg-info/20",
         success: "bg-success/10 text-success dark:bg-success/20",
         warning: "bg-warning/10 text-warning dark:bg-warning/20",

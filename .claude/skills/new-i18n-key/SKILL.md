@@ -1,6 +1,6 @@
 ---
 name: new-i18n-key
-description: Add or rename a translated text in colorly-web, in both messages/en.json and messages/es.json. Use whenever a component needs new text.
+description: Add or rename a translated text in colorlyb-web, in both messages/en.json and messages/es.json. Use whenever a component needs new text.
 ---
 
 # New translation key

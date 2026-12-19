@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Colorly",
+    "appName": "Colorlyb",
     "loading": "Cargando…",
     "loadError": "No se pudo cargar. Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",

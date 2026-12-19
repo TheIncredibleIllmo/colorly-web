@@ -27,7 +27,7 @@ URL-prefixed locales: `/en/...` (default) and `/es/...`, e.g. `/es/recipes/42`. 
 
 ## Backend locale propagation
 
-The frontend sends the active locale as an `Accept-Language` header (or a lightweight `X-Locale` header, simpler to parse than full `Accept-Language` weighting) on every API call. A small ASP.NET Core middleware reads it and sets `CultureInfo.CurrentUICulture` for the request, so `IStringLocalizer` resolves the right resource file for validation/error messages coming out of the FluentValidation validators the endpoints run (see [../architecture/backend-architecture.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/backend-architecture.md)) without every handler needing to know about locale explicitly.
+The frontend sends the active locale as an `Accept-Language` header (or a lightweight `X-Locale` header, simpler to parse than full `Accept-Language` weighting) on every API call. A small ASP.NET Core middleware reads it and sets `CultureInfo.CurrentUICulture` for the request, so `IStringLocalizer` resolves the right resource file for validation/error messages coming out of the FluentValidation validators the endpoints run (see [../architecture/backend-architecture.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/backend-architecture.md)) without every handler needing to know about locale explicitly.
 
 ## Translation file layout
 
@@ -58,7 +58,7 @@ backend/
 
 ## What does NOT get localized as-is — and the one design change this forced
 
-`sp_FindEquivalentPaints` (see [../database/schema.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/database/schema.md)) currently returns a hardcoded English `MatchQuality` string directly from SQL:
+`sp_FindEquivalentPaints` (see [../database/schema.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/database/schema.md)) currently returns a hardcoded English `MatchQuality` string directly from SQL:
 
 ```sql
 CASE
@@ -74,9 +74,9 @@ That has to change — baking display text into a stored procedure makes it unlo
 { "matchQuality": { "Imperceptible": "Imperceptible", "ExcellentMatch": "Excelente coincidencia" } }
 ```
 
-This is a one-line change to the existing repeatable migration (`R__sp_FindEquivalentPaints.sql`, see [../database/migration-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/database/migration-strategy.md)) — drop the `CASE` branch's string literals in favor of the enum key, which the DTO (`PaintMatchDto.MatchQuality`) already typed as an enum in the original API contract, so no API contract change is needed, only the SQL stops pretending the enum is display text.
+This is a one-line change to the existing repeatable migration (`R__sp_FindEquivalentPaints.sql`, see [../database/migration-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/database/migration-strategy.md)) — drop the `CASE` branch's string literals in favor of the enum key, which the DTO (`PaintMatchDto.MatchQuality`) already typed as an enum in the original API contract, so no API contract change is needed, only the SQL stops pretending the enum is display text.
 
-**"Existences" is a product name chosen for the paint-stock section** (Spanish UI: "Existencias"); its route stays `/existences` in both languages, like every other route. See [existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/existences.md).
+**"Existences" is a product name chosen for the paint-stock section** (Spanish UI: "Existencias"); its route stays `/existences` in both languages, like every other route. See [existences.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/existences.md).
 
 ## What genuinely never gets translated
 
@@ -84,11 +84,11 @@ User-generated content — recipe names and descriptions — is never machine-tr
 
 ## Schema change
 
-`Users` gets one new column, `PreferredLocale NVARCHAR(5) NOT NULL DEFAULT 'en'` (stores `en`/`es`, extensible to full BCP-47 tags like `es-MX` later if regional variants are ever needed) — see the updated DDL in [../database/schema.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/database/schema.md).
+`Users` gets one new column, `PreferredLocale NVARCHAR(5) NOT NULL DEFAULT 'en'` (stores `en`/`es`, extensible to full BCP-47 tags like `es-MX` later if regional variants are ever needed) — see the updated DDL in [../database/schema.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/database/schema.md).
 
 ## Testing
 
-Add a P1 Playwright scenario: switch language via the UI locale switcher, reload, verify a known string (e.g. the "Search Paints" heading) renders in Spanish, and verify the URL updates to the `/es/` prefix. See [../testing/testing-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/testing/testing-strategy.md).
+Add a P1 Playwright scenario: switch language via the UI locale switcher, reload, verify a known string (e.g. the "Search Paints" heading) renders in Spanish, and verify the URL updates to the `/es/` prefix. See [../testing/testing-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/testing/testing-strategy.md).
 
 ## What's out of scope for this first pass
 

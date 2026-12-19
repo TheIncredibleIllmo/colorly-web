@@ -1,6 +1,6 @@
 # Validation: Zod
 
-New doc — the original MVP doc didn't specify a frontend validation library, only that the backend validates. Adds Zod for client-side schema validation, and clarifies its relationship to the backend's [FluentValidation](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/backend-architecture.md#pipeline-validation-retries-and-tracing-the-one-cross-cutting-layer).
+New doc — the original MVP doc didn't specify a frontend validation library, only that the backend validates. Adds Zod for client-side schema validation, and clarifies its relationship to the backend's [FluentValidation](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/backend-architecture.md#pipeline-validation-retries-and-tracing-the-one-cross-cutting-layer).
 
 ## Decision: Zod
 
@@ -9,11 +9,11 @@ Zod owns schema definition and validation rules — what's valid. It's paired wi
 ## Where it's used
 
 1. **Form validation** — every form that mutates data (create/edit recipe, admin create/edit paint) gets a Zod schema, validated client-side before the request ever leaves the browser.
-2. **API response validation — optional, not mandatory for MVP.** [openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/api/openapi-tooling.md) already generates compile-time TypeScript types from the backend's OpenAPI spec via `openapi-typescript`. Zod parsing the actual response body adds *runtime* protection against a contract drift (backend changed a field, frontend types are stale) that compile-time types alone can't catch — genuinely useful, but treated as a nice-to-have to add incrementally on the highest-risk endpoints (payment-adjacent or data-loss-risk ones — none of which exist in this app's MVP scope), not a blanket requirement on every `useQuery` call given the timeline.
+2. **API response validation — optional, not mandatory for MVP.** [openapi-tooling.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/api/openapi-tooling.md) already generates compile-time TypeScript types from the backend's OpenAPI spec via `openapi-typescript`. Zod parsing the actual response body adds *runtime* protection against a contract drift (backend changed a field, frontend types are stale) that compile-time types alone can't catch — genuinely useful, but treated as a nice-to-have to add incrementally on the highest-risk endpoints (payment-adjacent or data-loss-risk ones — none of which exist in this app's MVP scope), not a blanket requirement on every `useQuery` call given the timeline.
 
 ## Client-side and backend validation are expected to duplicate rules — that's not a mistake
 
-`CreateRecipeValidator` (FluentValidation, see [backend-architecture.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/backend-architecture.md#example-a-complete-slice--featuresrecipescreaterecipecs)) and the Zod schema below both encode "ingredient ratios must sum to 1.0." This is intentional, standard defense-in-depth, not redundant work to eliminate:
+`CreateRecipeValidator` (FluentValidation, see [backend-architecture.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/backend-architecture.md#example-a-complete-slice--featuresrecipescreaterecipecs)) and the Zod schema below both encode "ingredient ratios must sum to 1.0." This is intentional, standard defense-in-depth, not redundant work to eliminate:
 
 - **Zod, client-side**: instant feedback with no round-trip, better UX.
 - **FluentValidation, server-side**: the actual security/correctness boundary — the client can be bypassed entirely (direct API call, modified request), so the server never trusts client-side validation alone.
@@ -64,7 +64,7 @@ export const avatarUploadSchema = z.object({
 });
 ```
 
-Same "duplicate rules on both sides" reasoning as everywhere else in this doc: file size and declared MIME type are both readable client-side before the upload even starts, so this schema gives instant feedback — but per [user-avatar-storage.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/user-avatar-storage.md#validation-limits--chosen-deliberately-not-defaults), the backend is the real boundary here, since a client-supplied `file.type` is exactly as spoofable as any other client metadata; the backend re-validates by sniffing actual file content, not by trusting this check. The 200×200 minimum-dimension rule isn't practical to duplicate here without reading the image into a canvas first (an optional nice-to-have, not required) — the backend's rejection message covers it either way.
+Same "duplicate rules on both sides" reasoning as everywhere else in this doc: file size and declared MIME type are both readable client-side before the upload even starts, so this schema gives instant feedback — but per [user-avatar-storage.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/user-avatar-storage.md#validation-limits--chosen-deliberately-not-defaults), the backend is the real boundary here, since a client-supplied `file.type` is exactly as spoofable as any other client metadata; the backend re-validates by sniffing actual file content, not by trusting this check. The 200×200 minimum-dimension rule isn't practical to duplicate here without reading the image into a canvas first (an optional nice-to-have, not required) — the backend's rejection message covers it either way.
 
 ## Example: manual paint entry (Existences)
 
@@ -78,7 +78,7 @@ export const manualCodeSchema = z.object({
 });
 ```
 
-The server normalizes the code (case, spaces, dots and dashes ignored), so the client doesn't try to. A typed barcode is validated on the server too (check digit), since that's where normalization lives — see [existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/architecture/existences.md).
+The server normalizes the code (case, spaces, dots and dashes ignored), so the client doesn't try to. A typed barcode is validated on the server too (check digit), since that's where normalization lives — see [existences.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/architecture/existences.md).
 
 ## Package versions
 

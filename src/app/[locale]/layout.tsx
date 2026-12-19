@@ -12,7 +12,7 @@ import { routing } from '@/i18n/routing';
 import '../globals.css';
 
 export const metadata: Metadata = {
-  title: 'Colorly',
+  title: 'Colorlyb',
   description: 'Find, match and mix miniature paints across brands.',
 };
 

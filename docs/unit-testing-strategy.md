@@ -1,6 +1,6 @@
 # Frontend Unit Testing: Vitest
 
-Deepens the frontend half of [testing/testing-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/testing/testing-strategy.md)'s test pyramid, which already establishes Vitest + React Testing Library as the component-test layer and shows one example (`PaintSwatch.test.tsx`). This doc covers everything that lives *below* that in a way the shared pyramid doc doesn't have room for: config, what a unit test covers vs. what stays a Playwright E2E, and examples for the parts of the stack that doc doesn't touch — Zustand stores, Zod schemas, TanStack Query hooks.
+Deepens the frontend half of [testing/testing-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/testing/testing-strategy.md)'s test pyramid, which already establishes Vitest + React Testing Library as the component-test layer and shows one example (`PaintSwatch.test.tsx`). This doc covers everything that lives *below* that in a way the shared pyramid doc doesn't have room for: config, what a unit test covers vs. what stays a Playwright E2E, and examples for the parts of the stack that doc doesn't touch — Zustand stores, Zod schemas, TanStack Query hooks.
 
 ## Why Vitest specifically
 
@@ -62,7 +62,7 @@ afterAll(() => server.close());
 | Component | Vitest + React Testing Library | One component, rendered in isolation, network mocked via MSW |
 | Hook | Vitest + `renderHook` | One TanStack Query hook or Zustand store, in isolation |
 | Schema | Vitest | One Zod schema's accept/reject behavior |
-| Full journey | **Playwright** (see [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/testing/testing-strategy.md)) | Real browser, multiple components, real navigation — camera color-match end to end, create-and-edit a recipe |
+| Full journey | **Playwright** (see [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/testing/testing-strategy.md)) | Real browser, multiple components, real navigation — camera color-match end to end, create-and-edit a recipe |
 
 The line: if a test needs more than one page or a real backend response to mean anything, it's a Playwright scenario, not a Vitest one. Reaching for Playwright to test what a Vitest component test could cover just makes the suite slower without adding confidence.
 
@@ -121,7 +121,7 @@ afterEach(() => useCameraMatchStore.getState().reset()); // stores are module-le
 
 ## Testing a Zod schema
 
-Mirrors the same edge cases the backend's `CreateRecipeValidatorTests` covers (see [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/testing/testing-strategy.md#architectural-tests-netarchtest)) — intentional symmetry, since [validation-strategy.md](validation-strategy.md) established that the same rules genuinely exist on both sides:
+Mirrors the same edge cases the backend's `CreateRecipeValidatorTests` covers (see [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/testing/testing-strategy.md#architectural-tests-netarchtest)) — intentional symmetry, since [validation-strategy.md](validation-strategy.md) established that the same rules genuinely exist on both sides:
 
 ```typescript
 // features/recipes/schemas/createRecipeSchema.test.ts
@@ -139,4 +139,4 @@ test('rejects ratios that do not sum to 1.0', () => {
 
 ## Coverage & CI
 
-No new pipeline stage — `npm run test` already runs in the `colorly-web-ci` pull-request pipeline (the required check on every PR; see the PR-validation section of [ci-cd-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/devops/ci-cd-strategy.md)) and again in `colorly-web-cd` before any deploy, separate from the api repo's own pipelines now that the two are split. Coverage threshold enforcement (`vitest --coverage`) is left unset for MVP rather than gating on an arbitrary percentage — revisit once there's a real baseline to hold steady, not before.
+No new pipeline stage — `npm run test` already runs in the `colorlyb-web-ci` pull-request pipeline (the required check on every PR; see the PR-validation section of [ci-cd-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/devops/ci-cd-strategy.md)) and again in `colorlyb-web-cd` before any deploy, separate from the api repo's own pipelines now that the two are split. Coverage threshold enforcement (`vitest --coverage`) is left unset for MVP rather than gating on an arbitrary percentage — revisit once there's a real baseline to hold steady, not before.

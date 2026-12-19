@@ -17,7 +17,7 @@ Industry practice through 2026 still pairs TanStack Query with Zustand specifica
 |---|---|---|
 | Anything that came from the API and can go stale | **TanStack Query** | Paint search results, recipe detail, color-match results, favorite paints |
 | Anything that's purely local UI, never persisted server-side | **Zustand** | Camera-match capture step (idle/capturing/reviewing), which locale switcher is open, an unsaved recipe form |
-| Auth session | **next-auth**, not duplicated into Zustand | See [../auth/authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/auth/authentication-strategy.md) — reading `useSession()` directly avoids a second source of truth for who's logged in |
+| Auth session | **next-auth**, not duplicated into Zustand | See [../auth/authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/auth/authentication-strategy.md) — reading `useSession()` directly avoids a second source of truth for who's logged in |
 
 A rule of thumb rather than a hard line: if a `GET` request would need to happen to reconstruct the value, it's TanStack Query's job; if it only ever lived in the browser, it's Zustand's.
 
@@ -41,7 +41,7 @@ apiClient.interceptors.request.use(async (config) => {
 });
 ```
 
-**A response interceptor lives on this same client** — a 401 (expired/invalid token, distinct from a 403 domain-authorization failure, see [authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/auth/authentication-strategy.md#401-vs-403--two-different-failures-and-only-one-of-them-means-refresh-and-retry)) triggers a silent refresh-and-retry-once before falling through to `MutationCache.onError`'s normal toast handling — see [token-refresh-strategy.md](token-refresh-strategy.md) for the full interceptor and why the retry is capped at one attempt.
+**A response interceptor lives on this same client** — a 401 (expired/invalid token, distinct from a 403 domain-authorization failure, see [authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorlyb-api/blob/main/docs/auth/authentication-strategy.md#401-vs-403--two-different-failures-and-only-one-of-them-means-refresh-and-retry)) triggers a silent refresh-and-retry-once before falling through to `MutationCache.onError`'s normal toast handling — see [token-refresh-strategy.md](token-refresh-strategy.md) for the full interceptor and why the retry is capped at one attempt.
 
 ## TanStack Query setup
 
