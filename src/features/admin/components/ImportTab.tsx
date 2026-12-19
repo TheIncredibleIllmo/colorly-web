@@ -1,7 +1,7 @@
 'use client';
 
 import { LoaderCircleIcon, UploadIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { toast } from 'sonner';
 import {
@@ -12,16 +12,17 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CATALOG_ACCEPT } from '@/config/constants';
-import { importIsRunning, useCancelImport, useCatalogImport, useImportList, useReindex, useStartImport } from '../api/useAdmin';
-import { importBadge, importPercent } from '../lib/importProgress';
+import { useCancelImport, useCatalogImport, useImportList, useReindex, useStartImport } from '../api/useAdmin';
+import { importBadge, importPercent, importShowsProgress, importUndoAction } from '../lib/importProgress';
 
 function ImportCard({ id }: { id: number }) {
   const t = useTranslations('admin.import');
+  const format = useFormatter();
   const query = useCatalogImport(id);
   const cancel = useCancelImport(id);
   const data = query.data;
   if (!data) return <div className="rounded-lg border p-3 text-sm text-muted-foreground">{t('loading')}</div>;
-  const running = importIsRunning(data.status);
+  const action = importUndoAction(data.status);
 
   return (
     <article className="flex flex-col gap-2 rounded-lg border p-3" data-testid="import-card">
@@ -29,22 +30,27 @@ function ImportCard({ id }: { id: number }) {
         <span className="min-w-0 truncate font-medium">{data.fileName}</span>
         <Badge variant={importBadge(data.status)} data-testid="import-status">{t(`statuses.${data.status}` as 'statuses.Completed')}</Badge>
       </div>
-      {running && <Progress value={importPercent(data.totalRows, data.succeeded, data.failed)} />}
+      <p className="text-xs text-muted-foreground" data-testid="import-uploaded">
+        {data.uploadedByEmail
+          ? t('uploadedBy', { date: format.dateTime(new Date(data.createdAt), { dateStyle: 'medium', timeStyle: 'short' }), email: data.uploadedByEmail })
+          : t('uploadedAt', { date: format.dateTime(new Date(data.createdAt), { dateStyle: 'medium', timeStyle: 'short' }) })}
+      </p>
+      {importShowsProgress(data.status) && <Progress value={importPercent(data.totalRows, data.succeeded, data.failed)} />}
       <p className="text-sm text-muted-foreground" data-testid="import-totals">
         {t('rows', { done: data.succeeded + data.failed, total: data.totalRows })} · {t('succeeded', { count: data.succeeded })} · {t('failed', { count: data.failed })}
         {data.status === 'Cancelled' && ` · ${t('cancelledRows', { count: data.cancelledRows })}`}
       </p>
-      {(data.status === 'Processing' || data.status === 'Completed') && (
+      {action && (
         <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="outline" size="sm" className="self-start" data-testid="cancel-import" />}>{t('cancel')}</AlertDialogTrigger>
+          <AlertDialogTrigger render={<Button variant="outline" size="sm" className="self-start" data-testid="cancel-import" />}>{t(`${action}.button`)}</AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{t('cancelTitle')}</AlertDialogTitle>
-              <AlertDialogDescription>{t('cancelBody')}</AlertDialogDescription>
+              <AlertDialogTitle>{t(`${action}.title`)}</AlertDialogTitle>
+              <AlertDialogDescription>{t(`${action}.body`)}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{t('keep')}</AlertDialogCancel>
-              <Button variant="destructive" onClick={() => cancel.mutate(undefined, { onError: () => toast.error(t('cancelError')) })} data-testid="confirm-cancel-import">{t('cancel')}</Button>
+              <Button variant="destructive" onClick={() => cancel.mutate(undefined, { onError: () => toast.error(t('cancelError')) })} data-testid="confirm-cancel-import">{t(`${action}.button`)}</Button>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -74,7 +80,7 @@ export function ImportTab() {
   const t = useTranslations('admin.import');
   const input = useRef<HTMLInputElement>(null);
   const imports = useImportList();
-  const ids = (imports.data ?? []).map((item) => item.id);
+  const ids = (imports.data?.pages ?? []).flatMap((page) => page.items).map((item) => item.id);
   const start = useStartImport();
   const reindex = useReindex();
 
@@ -98,6 +104,12 @@ export function ImportTab() {
       </div>
 
       {ids.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="no-imports">{imports.isPending ? t('loading') : t('none')}</p> : ids.map((id) => <ImportCard key={id} id={id} />)}
+      {imports.hasNextPage && (
+        <Button variant="outline" className="self-center" disabled={imports.isFetchingNextPage} onClick={() => imports.fetchNextPage()} data-testid="older-imports">
+          {imports.isFetchingNextPage && <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />}
+          {t('older')}
+        </Button>
+      )}
 
       <div className="flex items-center gap-3">
         <Button
