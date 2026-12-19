@@ -7,12 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
+import { handOffUrl } from '../lib/handOffUrl';
 
-/** Desktop: no capture UI. The QR code opens this same screen, in this language, on the person's phone. */
+/** Desktop: no capture UI. The QR code opens this same screen, in this language, on the person's phone (see handOffUrl for the address). */
 export function HandOffCard() {
   const t = useTranslations('match');
   const locale = useLocale();
-  const url = `${window.location.origin}/${locale}${ROUTES.match}`;
+  const url = handOffUrl({ origin: window.location.origin, appUrl: process.env.NEXT_PUBLIC_APP_URL, locale, route: ROUTES.match });
   return (
     <Card className="mx-auto mt-8 w-full max-w-md" data-testid="match-handoff">
       <CardContent className="flex flex-col items-center gap-4 text-center">
