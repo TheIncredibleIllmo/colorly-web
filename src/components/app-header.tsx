@@ -21,14 +21,14 @@ export function AppHeader() {
   const isAdmin = useSession().data?.isAdmin === true;
   const onAdmin = pathname === ROUTES.admin || pathname.startsWith(`${ROUTES.admin}/`);
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/95 px-4 py-2 backdrop-blur">
+    <header className="sticky top-0 z-10 flex items-center gap-2 border-b bg-background/95 px-4 py-2 backdrop-blur">
       <Link href={ROUTES.explore} className="font-heading text-lg font-semibold">
         {t('common.appName')}
       </Link>
       {onLogin ? (
         <div className="flex-1" />
       ) : (
-        <nav aria-label={t('nav.mainNav')} className="hidden flex-1 gap-4 text-sm md:flex">
+        <nav aria-label={t('nav.mainNav')} className="ml-4 hidden flex-1 gap-4 text-sm md:flex">
           {NAV_ITEMS.map(({ href, labelKey, icon: Icon, testId }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -58,6 +58,8 @@ export function AppHeader() {
           )}
         </nav>
       )}
+      {/* ml-auto: the tabs are hidden on a phone, so this group keeps itself at the right edge, the name at the left. */}
+      <div className="ml-auto flex items-center gap-2 md:gap-4">
       {isAdmin && !onLogin && (
         // On a phone the bottom bar keeps its five tabs, so an Admin gets a shield in the header instead.
         <Button variant="ghost" size="icon" className="md:hidden" nativeButton={false} render={<Link href={ROUTES.admin} />} aria-label={t('nav.admin')} data-testid="header-admin">
@@ -69,6 +71,7 @@ export function AppHeader() {
         <LocaleSwitcher />
       </Suspense>
       <AccountMenu />
+      </div>
     </header>
   );
 }

@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { LOGO_ACCEPT } from '@/config/constants';
 import { LoadError } from '@/features/paints/components/LoadError';
+import { mediaUrl } from '@/lib/media-url';
 import { type AdminBrand, useAdminBrands, useSaveBrand } from '../api/useAdmin';
 
 type Editing = { id?: number; name: string; slug: string; isActive: boolean } | null;
@@ -111,7 +112,7 @@ export function BrandsTab() {
               <TableCell>
                 {brand.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- a small logo from the API's storage
-                  <img src={brand.logoUrl} alt="" className="size-8 rounded object-contain" />
+                  <img src={mediaUrl(brand.logoUrl)} alt="" className="size-8 rounded object-contain" />
                 ) : '—'}
               </TableCell>
               <TableCell className="font-medium">{brand.name}</TableCell>

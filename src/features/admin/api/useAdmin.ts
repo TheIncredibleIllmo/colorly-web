@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useEffect, useRef } from 'react';
 import { ADMIN_PAGE_SIZE, IMPORT_LIST_PAGE_SIZE, IMPORT_POLL_MS } from '@/config/constants';
 import { apiClient, type Schemas } from '@/lib/api-client';
+import { prepareLogo } from '@/lib/prepare-image';
 
 export type AdminUser = Schemas['UserDto'];
 export type AdminBrand = Schemas['BrandAdminDto'];
@@ -59,7 +60,7 @@ export function useSaveBrand(id?: number) {
         : (await apiClient.put<AdminBrand>(`/admin/brands/${id}`, { ...body, isActive })).data;
       if (logo) {
         const form = new FormData();
-        form.append('file', logo);
+        form.append('file', await prepareLogo(logo).catch(() => logo)); // a picture the browser cannot redraw goes as it is; the API answers
         await apiClient.put(`/admin/brands/${brand.id}/logo`, form);
       }
       return brand;
