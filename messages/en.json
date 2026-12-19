@@ -25,6 +25,8 @@
   "explore": {
     "title": "Explore",
     "browseAll": "Browse all paints",
+    "searchBrands": "Search brands",
+    "noBrands": "No brand matches that name.",
     "paintCount": "{count, plural, =0 {No paints} one {# paint} other {# paints}}",
     "categoryCount": "{count, plural, =0 {No categories} one {# category} other {# categories}}",
     "searchCategories": "Search categories…",
