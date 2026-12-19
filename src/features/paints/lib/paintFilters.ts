@@ -6,7 +6,10 @@ import { MAX_CATEGORY_LENGTH, MAX_SEARCH_LENGTH, PAGE_SIZE } from '../constants'
 export const COLOR_FAMILIES = [
   'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Pink', 'Brown', 'White', 'Grey', 'Black',
 ] as const;
-export type ColorFamily = (typeof COLOR_FAMILIES)[number];
+/** The chip for paints that have no color (a clear, metal or auxiliary product): the API's `colorFamily=None`. */
+export const NO_COLOR = 'None';
+export const COLOR_FILTERS = [...COLOR_FAMILIES, NO_COLOR] as const;
+export type ColorFamily = (typeof COLOR_FILTERS)[number];
 
 export const SORTS = ['default', 'name', 'color'] as const;
 export type Sort = (typeof SORTS)[number];
@@ -38,7 +41,7 @@ function text(value: string | null, max = MAX_SEARCH_LENGTH): string | undefined
 
 /** Reads the filters from a URL query; anything unknown or invalid is dropped, so a hand-edited URL never errors. */
 export function parseFilters(params: URLSearchParams): PaintFilters {
-  const colorFamily = COLOR_FAMILIES.find((family) => family.toLowerCase() === params.get('colorFamily')?.toLowerCase());
+  const colorFamily = COLOR_FILTERS.find((family) => family.toLowerCase() === params.get('colorFamily')?.toLowerCase());
   const sort = SORTS.find((value) => value === params.get('sort')) ?? 'default';
   const discontinued = params.get('discontinued');
   return {

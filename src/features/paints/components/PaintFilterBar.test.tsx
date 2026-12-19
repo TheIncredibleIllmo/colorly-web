@@ -26,6 +26,14 @@ describe('PaintFilterBar', () => {
     expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, colorFamily: undefined });
   });
 
+  it('has a chip for paints with no color', async () => {
+    const onChange = vi.fn();
+    renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={onChange} showBrand={false} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'No color' }));
+    expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, colorFamily: 'None' });
+  });
+
   it('changes availability, and pressing the chosen one keeps it', async () => {
     const onChange = vi.fn();
     renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={onChange} showBrand={false} />);
