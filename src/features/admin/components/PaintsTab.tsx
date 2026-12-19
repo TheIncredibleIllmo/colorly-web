@@ -6,8 +6,12 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -19,7 +23,7 @@ import { MAX_SEARCH_LENGTH, SEARCH_DELAY_MS } from '@/features/paints/constants'
 import { useDebouncedValue } from '@/features/paints/hooks/useDebouncedValue';
 import { NO_FILTERS } from '@/features/paints/lib/paintFilters';
 import type { PaintListItem } from '@/features/paints/types';
-import { useAdminBrands, useSavePaint } from '../api/useAdmin';
+import { useAdminBrands, useDeletePaints, useSavePaint } from '../api/useAdmin';
 import { MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, toPaintRequest } from '../lib/paintSchema';
 
 const EMPTY: PaintForm = { brandId: 0, name: '', nameEs: '', hexCode: '', brandCode: '', category: '', finish: '', isDiscontinued: false, packages: [] };
@@ -144,7 +148,7 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
   );
 }
 
-/** Paints: search the catalog, add a paint, edit one or mark it discontinued (never deleted). */
+/** Paints: search the catalog, add a paint, edit one, mark it discontinued, or delete one or several (a soft delete). */
 export function PaintsTab() {
   const t = useTranslations('admin.paints');
   const format = useFormatter();
@@ -154,6 +158,29 @@ export function PaintsTab() {
   const paints = useSearchPaints({ ...NO_FILTERS, q, sort: q ? 'default' : 'newest' });
   const [dialog, setDialog] = useState<{ paint: PaintListItem | null } | null>(null);
   const items = paints.data?.pages.flatMap((page) => page.items) ?? [];
+  const remove = useDeletePaints();
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [deleting, setDeleting] = useState<number[] | null>(null);
+  // Only the paints on screen count: one that a new search hid is no longer selected.
+  const chosen = items.filter((paint) => selected.has(paint.id)).map((paint) => paint.id);
+  const toggle = (id: number, on: boolean) => setSelected((current) => {
+    const next = new Set(current);
+    if (on) next.add(id); else next.delete(id);
+    return next;
+  });
+
+  const confirmDelete = () => {
+    const ids = deleting ?? [];
+    setDeleting(null);
+    remove.mutate(ids, {
+      onSuccess: ({ deleted, notDeleted }) => {
+        setSelected(new Set());
+        if (notDeleted.length === 0) toast.success(t('deleted', { count: deleted.length }));
+        else toast.success(t('deletedSome', { deleted: deleted.length, missing: notDeleted.length }));
+      },
+      onError: () => toast.error(t('deleteError')),
+    });
+  };
 
   return (
     <div className="flex flex-col gap-3" data-testid="paints-tab">
@@ -165,15 +192,33 @@ export function PaintsTab() {
         </Button>
       </div>
       {paints.isError && <LoadError onRetry={() => paints.refetch()} />}
+      {chosen.length > 0 && (
+        <Button variant="destructive" className="self-start" disabled={remove.isPending} onClick={() => setDeleting(chosen)} data-testid="delete-selected">
+          <Trash2Icon data-icon="inline-start" />
+          {t('deleteSelected', { count: chosen.length })}
+        </Button>
+      )}
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-8">
+              <Checkbox
+                aria-label={t('selectAll')}
+                checked={items.length > 0 && chosen.length === items.length}
+                indeterminate={chosen.length > 0 && chosen.length < items.length}
+                onCheckedChange={(on) => setSelected(on ? new Set(items.map((paint) => paint.id)) : new Set())}
+                data-testid="select-all-paints"
+              />
+            </TableHead>
             <TableHead>{t('brand')}</TableHead><TableHead>{t('name')}</TableHead><TableHead>{t('hex')}</TableHead><TableHead>{t('uploaded')}</TableHead><TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.map((paint) => (
             <TableRow key={paint.id} data-testid="admin-paint-row">
+              <TableCell>
+                <Checkbox aria-label={t('selectPaint', { name: paint.name })} checked={selected.has(paint.id)} onCheckedChange={(on) => toggle(paint.id, on)} data-testid="select-paint" />
+              </TableCell>
               <TableCell>{paint.brand}</TableCell>
               <TableCell>
                 <span className="font-medium">{paint.name}</span>
@@ -187,6 +232,9 @@ export function PaintsTab() {
                 <Button size="icon-sm" variant="ghost" aria-label={t('editPaint', { name: paint.name })} onClick={() => setDialog({ paint })} data-testid="edit-paint">
                   <PencilIcon aria-hidden />
                 </Button>
+                <Button size="icon-sm" variant="ghost" aria-label={t('deletePaint', { name: paint.name })} onClick={() => setDeleting([paint.id])} data-testid="delete-paint">
+                  <Trash2Icon aria-hidden />
+                </Button>
               </TableCell>
             </TableRow>
           ))}
@@ -196,6 +244,18 @@ export function PaintsTab() {
         <Button className="self-center" variant="outline" disabled={paints.isFetchingNextPage} onClick={() => paints.fetchNextPage()}>{t('loadMore')}</Button>
       )}
       {dialog && <PaintDialog key={dialog.paint?.id ?? 'new'} paint={dialog.paint} onClose={() => setDialog(null)} />}
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteTitle', { count: deleting?.length ?? 0 })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('deleteBody', { count: deleting?.length ?? 0 })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('keep')}</AlertDialogCancel>
+            <Button variant="destructive" onClick={confirmDelete} data-testid="confirm-delete-paints">{t('deleteConfirm')}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

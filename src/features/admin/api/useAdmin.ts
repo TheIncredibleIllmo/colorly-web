@@ -127,6 +127,27 @@ export function useReindex() {
   });
 }
 
+export type PaintsDeleted = { deleted: number[]; notDeleted: number[] };
+
+/**
+ * Soft-deletes paints: DELETE /admin/paints/{id} for one, POST /admin/paints/delete for several. The paint lists follow.
+ * A single paint that is already gone (404) counts as not deleted, like the bulk answer says.
+ */
+export function useDeletePaints() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]): Promise<PaintsDeleted> => {
+      if (ids.length === 1) {
+        const [id] = ids;
+        const response = await apiClient.delete(`/admin/paints/${id}`, { validateStatus: (status) => status === 204 || status === 404 });
+        return response.status === 204 ? { deleted: [id], notDeleted: [] } : { deleted: [], notDeleted: [id] };
+      }
+      return (await apiClient.post<PaintsDeleted>('/admin/paints/delete', { ids })).data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['paints'] }),
+  });
+}
+
 /** POST /paints, or PUT /paints/{id} when an id is given. The paint lists follow. */
 export function useSavePaint(id?: number) {
   const queryClient = useQueryClient();
