@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { ListFilterIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
@@ -11,12 +12,16 @@ import { useExploreBrands } from '../api/useExploreBrands';
 import { BRAND_GRID_SKELETON_TILES } from '../constants';
 import { BrandTile } from './BrandTile';
 import { LoadError } from './LoadError';
+import { SearchField } from './SearchField';
 
-/** Explore level 1: a way into every paint (the list has the search and the filters), then a tile per brand. */
+/** Explore level 1: a search over the brands, a way into every paint, then a tile per brand. */
 export function BrandsView() {
   const t = useTranslations('explore');
   const queryClient = useQueryClient();
   const brands = useExploreBrands();
+  const [search, setSearch] = useState('');
+  const term = search.trim().toLowerCase();
+  const shown = brands.data?.filter((brand) => brand.name.toLowerCase().includes(term));
 
   return (
     <section className="flex flex-col gap-4">
@@ -26,15 +31,18 @@ export function BrandsView() {
         {t('browseAll')}
       </Link>
 
+      <SearchField type="search" placeholder={t('searchBrands')} maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} />
+
       {brands.isError && <LoadError onRetry={() => brands.refetch()} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {brands.isPending
           ? Array.from({ length: BRAND_GRID_SKELETON_TILES }, (_, index) => <Skeleton key={index} className="h-32 rounded-xl" />)
-          : brands.data?.map((brand) => (
+          : shown?.map((brand) => (
               // The next level is fetched as soon as the visitor points at a tile.
               <BrandTile key={brand.id} brand={brand} onIntent={() => queryClient.prefetchQuery(exploreBrandOptions(brand.id))} />
             ))}
       </div>
+      {shown?.length === 0 && <p className="text-sm text-muted-foreground" data-testid="no-brands">{t('noBrands')}</p>}
     </section>
   );
 }

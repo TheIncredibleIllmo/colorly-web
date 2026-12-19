@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import en from '../../../../messages/en.json';
 import { BrandsView } from './BrandsView';
@@ -20,11 +21,21 @@ const view = () => render(
 );
 
 describe('BrandsView', () => {
-  it('has no search bar: the paint list has the search among its filters', () => {
+  it('searches the brands by name', async () => {
     view();
 
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search brands' }), 'zzz');
+
+    expect(screen.queryByRole('link', { name: /Vallejo/ })).not.toBeInTheDocument();
+    expect(screen.getByTestId('no-brands')).toBeInTheDocument();
+  });
+
+  it('keeps the brand that matches the typed name', async () => {
+    view();
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search brands' }), 'valle');
+
+    expect(screen.getByRole('link', { name: /Vallejo/ })).toBeInTheDocument();
   });
 
   it('opens the list of every paint from a link', () => {
