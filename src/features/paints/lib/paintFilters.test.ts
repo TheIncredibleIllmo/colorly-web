@@ -24,6 +24,11 @@ describe('parseFilters', () => {
     (query) => expect(parse(query).brandId).toBeUndefined(),
   );
 
+  it('never reads the newest sort from the URL (only the Admin Paints tab asks for it)', () => {
+    expect(parse('sort=newest').sort).toBe('default');
+    expect(toApiParams({ ...NO_FILTERS, sort: 'newest' }, 0)).toMatchObject({ sort: 'newest' });
+  });
+
   it('drops an unknown color family or sort', () => {
     const filters = parse('colorFamily=Teal&sort=price');
     expect(filters.colorFamily).toBeUndefined();
