@@ -46,4 +46,53 @@ describe('PaintsTab', () => {
       expect(last.params).not.toHaveProperty('sort');
     });
   });
+
+  describe('deleting', () => {
+    it('deletes one paint after the Admin confirms', async () => {
+      renderTab([paint({}), paint({ id: 2, name: 'Other Blue' })]);
+      const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({ status: 204 });
+      await screen.findByText('Dark Prussian Blue');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Dark Prussian Blue' }));
+      expect(del).not.toHaveBeenCalled();
+      await userEvent.click(await screen.findByTestId('confirm-delete-paints'));
+
+      await waitFor(() => expect(del).toHaveBeenCalledWith('/admin/paints/1', expect.anything()));
+    });
+
+    it('keeps the paint when the Admin backs out', async () => {
+      renderTab([paint({})]);
+      const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({ status: 204 });
+      await screen.findByText('Dark Prussian Blue');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Dark Prussian Blue' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Keep' }));
+
+      expect(del).not.toHaveBeenCalled();
+    });
+
+    it('deletes the selected paints in one request, and says how many', async () => {
+      renderTab([paint({}), paint({ id: 2, name: 'Other Blue' }), paint({ id: 3, name: 'Third Blue' })]);
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { deleted: [1, 2], notDeleted: [] } });
+      await screen.findByText('Dark Prussian Blue');
+
+      const [first, second] = screen.getAllByTestId('select-paint');
+      await userEvent.click(first);
+      await userEvent.click(second);
+      await userEvent.click(screen.getByRole('button', { name: 'Delete selected (2)' }));
+      await userEvent.click(await screen.findByTestId('confirm-delete-paints'));
+
+      await waitFor(() => expect(post).toHaveBeenCalledWith('/admin/paints/delete', { ids: [1, 2] }));
+      await waitFor(() => expect(screen.queryByTestId('delete-selected')).not.toBeInTheDocument());
+    });
+
+    it('selects every paint on screen from the header box', async () => {
+      renderTab([paint({}), paint({ id: 2, name: 'Other Blue' })]);
+      await screen.findByText('Dark Prussian Blue');
+
+      await userEvent.click(screen.getByTestId('select-all-paints'));
+
+      expect(screen.getByRole('button', { name: 'Delete selected (2)' })).toBeInTheDocument();
+    });
+  });
 });
