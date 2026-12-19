@@ -249,6 +249,7 @@
       "slug": "Slug",
       "slugHint": "En blanco: se crea del nombre",
       "logo": "Logo",
+      "chooseLogo": "Elegir logo",
       "logoHint": "PNG, JPEG o WebP, hasta 1 MB.",
       "actions": "Acciones",
       "cancel": "Cancelar",
