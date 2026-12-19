@@ -6,12 +6,20 @@ export type AdminUser = Schemas['UserDto'];
 export type AdminBrand = Schemas['BrandAdminDto'];
 export type CatalogImport = Schemas['CatalogImportDto'];
 
-/** GET /admin/users: a page of people, filtered by a name or email. */
+export type AdminUsersPage = { items: AdminUser[]; hasMore: boolean };
+
+/** One person more than a page, to learn whether a next page exists: the page itself, and whether more follow it. */
+export function toUsersPage(fetched: AdminUser[]): AdminUsersPage {
+  return { items: fetched.slice(0, ADMIN_PAGE_SIZE), hasMore: fetched.length > ADMIN_PAGE_SIZE };
+}
+
+/** GET /admin/users: a page of people, filtered by a name or email. Asks for one extra to know if there is a next page. */
 export function useAdminUsers(q: string, page: number) {
   return useQuery({
     queryKey: ['admin', 'users', q, page] as const,
     queryFn: async ({ signal }) =>
-      (await apiClient.get<AdminUser[]>('/admin/users', { params: { q: q || undefined, skip: page * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE }, signal })).data,
+      (await apiClient.get<AdminUser[]>('/admin/users', { params: { q: q || undefined, skip: page * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE + 1 }, signal })).data,
+    select: toUsersPage,
     placeholderData: keepPreviousData,
   });
 }

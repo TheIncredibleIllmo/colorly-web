@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api-client';
 import { renderWithIntl } from '@/test/render';
+import { ADMIN_PAGE_SIZE } from '@/config/constants';
 import { UsersTab } from './UsersTab';
 
 vi.mock('next-auth/react', () => ({ getSession: vi.fn() }));
@@ -39,5 +40,25 @@ describe('UsersTab', () => {
   it('says so when nobody matches', async () => {
     renderTab([]);
     expect(await screen.findByTestId('users-empty')).toBeInTheDocument();
+  });
+
+  it('asks for one person more than a page, to know whether another page follows', async () => {
+    renderTab([user({})]);
+    await screen.findByText('ana');
+    expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith('/admin/users', expect.objectContaining({ params: expect.objectContaining({ skip: 0, take: ADMIN_PAGE_SIZE + 1 }) }));
+  });
+
+  it('turns Next off on a page that is exactly full when nobody follows it', async () => {
+    renderTab(Array.from({ length: ADMIN_PAGE_SIZE }, (_, index) => user({ id: `u${index}`, username: `person${index}` })));
+    await screen.findByText('person0');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('turns Next on, and shows only a page, when someone follows', async () => {
+    renderTab(Array.from({ length: ADMIN_PAGE_SIZE + 1 }, (_, index) => user({ id: `u${index}`, username: `person${index}` })));
+    await screen.findByText('person0');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(screen.queryByText(`person${ADMIN_PAGE_SIZE}`)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('user-status')).toHaveLength(ADMIN_PAGE_SIZE);
   });
 });
