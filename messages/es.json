@@ -27,6 +27,8 @@
     "searchAll": "Buscar en todas las pinturas",
     "paintCount": "{count, plural, =0 {Sin pinturas} one {# pintura} other {# pinturas}}",
     "categoryCount": "{count, plural, =0 {Sin categorías} one {# categoría} other {# categorías}}",
+    "searchCategories": "Buscar categorías…",
+    "noCategoryMatches": "Ninguna categoría coincide con tu búsqueda.",
     "allBrandPaints": "Todas las pinturas de {brand}",
     "nothingYet": "Aún no hay nada",
     "brandNotFound": "Esta marca no existe.",

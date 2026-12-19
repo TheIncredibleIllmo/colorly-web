@@ -7,6 +7,9 @@ export const MAX_CATEGORY_LENGTH = 200;
 
 export const PAGE_SIZE = 20; // the API keeps only pages of this size in its server cache
 
+/** A brand with at least this many categories gets a box to search them (fewer fit on the screen at once). */
+export const CATEGORY_SEARCH_MIN = 8;
+
 /** Skeleton placeholders shown while a list loads. */
 export const PAINT_LIST_SKELETON_ROWS = 6;
 export const BRAND_GRID_SKELETON_TILES = 4;
