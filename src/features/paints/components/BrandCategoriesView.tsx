@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
+import { useState } from 'react';
 import { ArrowLeftIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,8 +10,11 @@ import { brandPaintsRoute, ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
+import { CATEGORY_SEARCH_MIN, MAX_SEARCH_LENGTH } from '../constants';
+import { filterCategories } from '../lib/categoryFilter';
 import { CategoryTile } from './CategoryTile';
 import { LoadError } from './LoadError';
+import { SearchField } from './SearchField';
 
 /** Explore level 2: "All {brand} paints", then a tile per category. The URL has the slug; the API wants the id. */
 export function BrandCategoriesView() {
@@ -19,6 +23,7 @@ export function BrandCategoriesView() {
   const brands = useExploreBrands();
   const brandId = brands.data?.find((brand) => brand.slug === brandSlug)?.id;
   const page = useExploreBrand(brandId);
+  const [search, setSearch] = useState('');
 
   const back = (
     <Link href={ROUTES.explore} className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
@@ -50,6 +55,7 @@ export function BrandCategoriesView() {
     );
 
   const { brand, categories } = page.data;
+  const shown = filterCategories(categories, search);
   return (
     <section className="flex flex-col gap-4">
       {back}
@@ -65,22 +71,28 @@ export function BrandCategoriesView() {
           <AlertTitle>{t('nothingYet')}</AlertTitle>
         </Alert>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <CategoryTile
-            title={t('allBrandPaints', { brand: brand.name })}
-            count={String(brand.paintCount)}
-            href={brandPaintsRoute(brand.id)}
-          />
-          {categories.map((category) => (
+        <>
+          {categories.length >= CATEGORY_SEARCH_MIN && (
+            <SearchField type="search" placeholder={t('searchCategories')} maxLength={MAX_SEARCH_LENGTH} value={search} onChange={(event) => setSearch(event.target.value)} data-testid="category-search" />
+          )}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <CategoryTile
-              key={category.name}
-              title={category.name}
-              count={String(category.paintCount)}
-              colors={category.sampleHexCodes}
-              href={brandPaintsRoute(brand.id, category.name)}
+              title={t('allBrandPaints', { brand: brand.name })}
+              count={String(brand.paintCount)}
+              href={brandPaintsRoute(brand.id)}
             />
-          ))}
-        </div>
+            {shown.map((category) => (
+              <CategoryTile
+                key={category.name}
+                title={category.name}
+                count={String(category.paintCount)}
+                colors={category.sampleHexCodes}
+                href={brandPaintsRoute(brand.id, category.name)}
+              />
+            ))}
+          </div>
+          {shown.length === 0 && <p className="text-center text-sm text-muted-foreground" data-testid="no-categories-match">{t('noCategoryMatches')}</p>}
+        </>
       )}
     </section>
   );
