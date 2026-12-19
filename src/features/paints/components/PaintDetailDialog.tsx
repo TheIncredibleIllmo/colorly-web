@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QuantityStepper } from '@/features/inventory/components/QuantityStepper';
 import { usePaintDetail } from '../api/usePaintDetail';
 import { paintName, paintSubtitle } from '../lib/display';
 import { LoadError } from './LoadError';
@@ -11,9 +12,13 @@ import { Swatch } from './Swatch';
 
 const POOR_MATCH = 'PoorMatch';
 
-/** A paint's detail: its color, its bottles and the closest paints in other brands. Opened from a row. */
-export function PaintDetailDialog({ paintId, onClose }: { paintId?: number; onClose: () => void }) {
+/**
+ * A paint's detail: its color, its bottles and the closest paints in other brands. Opened from a row. `pots` is how many
+ * pots of it you own, given only for a paint in your Existences: the dialog is where the count is edited.
+ */
+export function PaintDetailDialog({ paintId, onClose, pots }: { paintId?: number; onClose: () => void; pots?: number }) {
   const t = useTranslations('paints');
+  const te = useTranslations('existences');
   const locale = useLocale();
   const detail = usePaintDetail(paintId);
   const paint = detail.data;
@@ -44,6 +49,13 @@ export function PaintDetailDialog({ paintId, onClose }: { paintId?: number; onCl
                 </span>
               </div>
             </div>
+
+            {pots !== undefined && (
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-heading font-medium">{te('potsYouOwn')}</h3>
+                <QuantityStepper paintId={paint.id} name={paintName(paint, locale)} quantity={pots} />
+              </div>
+            )}
 
             {(paint.packages?.length ?? 0) > 0 && (
               <div>

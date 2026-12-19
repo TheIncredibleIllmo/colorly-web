@@ -1,18 +1,16 @@
 'use client';
 
 import { FunnelXIcon, LoaderCircleIcon } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { QuantityStepper } from '@/features/inventory/components/QuantityStepper';
 import { useRouter } from '@/i18n/navigation';
 import { ROUTES } from '@/config/routes';
 import { type CollectionKind, usePaintCollection } from '../api/usePaintCollection';
 import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS, SEARCH_DELAY_MS } from '../constants';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { paintName } from '../lib/display';
 import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
 import { LoadError } from './LoadError';
 import { PaintDetailDialog } from './PaintDetailDialog';
@@ -30,7 +28,7 @@ const ROUTE: Record<CollectionKind, string> = { favorites: ROUTES.favorites, exi
 export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
   const t = useTranslations(kind);
   const tp = useTranslations('paints');
-  const locale = useLocale();
+  const te = useTranslations('existences');
   const router = useRouter();
   const searchParams = useSearchParams();
   const filters = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
@@ -95,7 +93,9 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
               actions={
                 <>
                   {kind === 'existences' && paint.quantity !== undefined && (
-                    <QuantityStepper paintId={paint.id} name={paintName(paint, locale)} quantity={paint.quantity} />
+                    <span className="px-1 text-sm text-muted-foreground tabular-nums" data-testid="pot-count">
+                      {te('quantity', { count: paint.quantity })}
+                    </span>
                   )}
                   <PaintToggles paintId={paint.id} isFavorite={paint.isFavorite} inExistences={paint.inExistences} />
                 </>
@@ -112,7 +112,11 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
         </Button>
       )}
 
-      <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} />
+      <PaintDetailDialog
+        paintId={openPaintId}
+        onClose={() => setOpenPaintId(undefined)}
+        pots={kind === 'existences' ? items.find((paint) => paint.id === openPaintId)?.quantity : undefined}
+      />
     </section>
   );
 }
