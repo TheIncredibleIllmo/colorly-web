@@ -1,15 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api-client';
 import { LOCALE_APPLIED_KEY } from '../constants';
 import { ApplySavedLocale } from './ApplySavedLocale';
 
 const replace = vi.fn();
+const originalLocation = window.location;
 let status = 'authenticated';
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status }) }));
 vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
-vi.mock('@/i18n/navigation', () => ({ usePathname: () => '/explore', useRouter: () => ({ replace }) }));
+vi.mock('@/i18n/navigation', () => ({ usePathname: () => '/explore', getPathname: ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}` }));
 
 const renderIt = () => render(<QueryClientProvider client={new QueryClient()}><ApplySavedLocale /></QueryClientProvider>);
 
@@ -17,14 +18,19 @@ describe('ApplySavedLocale', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     replace.mockClear();
+    vi.stubGlobal('location', { ...originalLocation, search: '?brandId=1', replace });
     sessionStorage.clear();
     status = 'authenticated';
   });
 
-  it('switches to the saved language once after signing in', async () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('switches to the saved language once after signing in, with a page load that keeps the filters', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { preferredLocale: 'es' } });
     renderIt();
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/explore', { locale: 'es' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/es/explore?brandId=1'));
     expect(sessionStorage.getItem(LOCALE_APPLIED_KEY)).toBe('1');
   });
 
