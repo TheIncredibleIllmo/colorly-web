@@ -1,12 +1,12 @@
 'use client';
 
-import { LoaderCircleIcon, UploadIcon } from 'lucide-react';
+import { LoaderCircleIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useRef } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { FilePicker } from '@/components/file-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -78,29 +78,22 @@ function ImportCard({ id }: { id: number }) {
 /** Import: upload a catalog CSV, follow its progress, cancel it; rebuild the search index. */
 export function ImportTab() {
   const t = useTranslations('admin.import');
-  const input = useRef<HTMLInputElement>(null);
   const imports = useImportList();
   const ids = (imports.data?.pages ?? []).flatMap((page) => page.items).map((item) => item.id);
   const start = useStartImport();
   const reindex = useReindex();
 
-  const upload = (file: File | undefined) => {
-    if (!file) return;
+  const upload = (file: File) => {
     start.mutate(file, {
       onError: () => toast.error(t('uploadError')),
     });
-    if (input.current) input.current.value = '';
   };
 
   return (
     <div className="flex flex-col gap-4" data-testid="import-tab">
       <div className="flex flex-col gap-2 rounded-lg border p-3">
         <p className="text-sm text-muted-foreground">{t('hint')}</p>
-        <input ref={input} type="file" accept={CATALOG_ACCEPT} className="hidden" onChange={(event) => upload(event.target.files?.[0])} data-testid="import-file" />
-        <Button className="self-start" disabled={start.isPending} onClick={() => input.current?.click()} data-testid="choose-csv">
-          {start.isPending ? <LoaderCircleIcon data-icon="inline-start" className="animate-spin" /> : <UploadIcon data-icon="inline-start" />}
-          {t('choose')}
-        </Button>
+        <FilePicker label={t('choose')} accept={CATALOG_ACCEPT} onFile={upload} pending={start.isPending} className="self-start" inputTestId="import-file" buttonTestId="choose-csv" />
       </div>
 
       {ids.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="no-imports">{imports.isPending ? t('loading') : t('none')}</p> : ids.map((id) => <ImportCard key={id} id={id} />)}
