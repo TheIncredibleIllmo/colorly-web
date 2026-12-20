@@ -1,0 +1,94 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '@/lib/api-client';
+import { renderWithIntl } from '@/test/render';
+import { ScanPot } from './ScanPot';
+
+vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated' }), getSession: vi.fn() }));
+vi.mock('@/features/camera-match/hooks/useCamera', () => ({ useCamera: () => ({ videoRef: { current: null }, status: 'ready', retry: vi.fn() }) }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+
+const scanned = (over: object) => ({
+  id: 7, brandId: 1, brand: 'Vallejo', name: 'Retarder Medium', brandCode: '70.597', hexCode: null, isInInventory: false, quantity: 0, ...over,
+});
+
+function renderScan(result: object) {
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+    if (url === '/paints/lookup') return { data: [result] };
+    if (url === '/explore/brands') return { data: [{ id: 1, name: 'Vallejo' }] };
+    return { data: { topEquivalencies: [] } };
+  });
+  const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ status: 204 });
+  renderWithIntl(<QueryClientProvider client={new QueryClient()}><ScanPot /></QueryClientProvider>);
+  return put;
+}
+
+const find = async (code = '8429551705974') => {
+  await userEvent.type(screen.getByTestId('code-input'), code);
+  await userEvent.click(screen.getByTestId('code-submit'));
+  await screen.findByTestId('scan-result');
+};
+
+describe('ScanPot: a paint already in Existences', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('offers no "add another" for a paint the person does not own', async () => {
+    renderScan(scanned({}));
+    await find();
+
+    expect(screen.queryByTestId('add-another')).not.toBeInTheDocument();
+  });
+
+  it('adds one more pot only after the person confirms', async () => {
+    const put = renderScan(scanned({ isInInventory: true, quantity: 2 }));
+    await find();
+    expect(screen.getByTestId('owned-count')).toHaveTextContent('2 pots');
+
+    await userEvent.click(screen.getByTestId('add-another'));
+    expect(put).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByTestId('confirm-add-another'));
+
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/users/me/inventory/7', null, { params: { quantity: 3 } }));
+    expect(await screen.findByText('You have 3 pots')).toBeInTheDocument();
+  });
+
+  it('keeps the count when the person cancels', async () => {
+    const put = renderScan(scanned({ isInInventory: true, quantity: 1 }));
+    await find();
+
+    await userEvent.click(screen.getByTestId('add-another'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(put).not.toHaveBeenCalled();
+    expect(screen.getByTestId('owned-count')).toHaveTextContent('1 pot');
+  });
+});
+
+describe('ScanPot: reading the code from the camera', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('opens the camera inside the page, not the phone\'s camera app, and closes it again', async () => {
+    renderScan(scanned({}));
+
+    await userEvent.click(screen.getByTestId('read-code'));
+    expect(await screen.findByTestId('label-camera')).toBeInTheDocument();
+    expect(document.querySelector('input[capture]')).toBeNull();
+
+    await userEvent.click(screen.getByTestId('close-label-camera'));
+    expect(screen.queryByTestId('label-camera')).not.toBeInTheDocument();
+  });
+
+  it('sends a chosen photo to be read and shows the paints found', async () => {
+    renderScan(scanned({}));
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { recognizedText: ['70.597'], candidates: [scanned({})] } });
+
+    await userEvent.click(screen.getByTestId('read-code'));
+    await userEvent.upload(await screen.findByTestId('photo-input'), new File(['x'], 'label.jpg', { type: 'image/jpeg' }));
+
+    expect(await screen.findByTestId('scan-result')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/paints/identify', expect.any(FormData));
+    expect(screen.queryByTestId('label-camera')).not.toBeInTheDocument();
+  });
+});

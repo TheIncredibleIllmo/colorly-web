@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api-client';
 import { renderWithIntl } from '@/test/render';
@@ -43,5 +44,32 @@ describe('RecipesView', () => {
     const warnings = await screen.findAllByTestId('recipe-missing');
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toHaveTextContent('2 ingredients removed: their paints were deleted');
+  });
+
+  it('deletes a recipe from its card only after the owner confirms', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { total: 1, items: [{ id: 7, name: 'Flesh', swatches: ['#FF0000'], ingredientCount: 2, missingIngredients: 0, createdAt: hourAgo, updatedAt: null }] },
+    });
+    const remove = vi.spyOn(apiClient, 'delete').mockResolvedValue({ data: null });
+    renderWithIntl(<QueryClientProvider client={new QueryClient()}><RecipesView /></QueryClientProvider>);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete “Flesh”' }));
+    expect(remove).not.toHaveBeenCalled(); // asked first
+    await userEvent.click(await screen.findByTestId('confirm-delete-card'));
+
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('/recipes/7'));
+  });
+
+  it('keeps the recipe when the owner cancels', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { total: 1, items: [{ id: 7, name: 'Flesh', swatches: [], ingredientCount: 1, missingIngredients: 0, createdAt: hourAgo, updatedAt: null }] },
+    });
+    const remove = vi.spyOn(apiClient, 'delete').mockResolvedValue({ data: null });
+    renderWithIntl(<QueryClientProvider client={new QueryClient()}><RecipesView /></QueryClientProvider>);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete “Flesh”' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(remove).not.toHaveBeenCalled();
   });
 });

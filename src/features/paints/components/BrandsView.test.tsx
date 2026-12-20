@@ -30,6 +30,14 @@ describe('BrandsView', () => {
     expect(screen.getByTestId('no-brands')).toBeInTheDocument();
   });
 
+  it('finds a brand even with a typo', async () => {
+    view();
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search brands' }), 'vlalejo');
+
+    expect(screen.getByRole('link', { name: /Vallejo/ })).toBeInTheDocument();
+  });
+
   it('keeps the brand that matches the typed name', async () => {
     view();
 

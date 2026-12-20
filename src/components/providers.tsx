@@ -18,7 +18,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <ApplySavedLocale />
         </Suspense>
         <OnboardingProvider>{children}</OnboardingProvider>
-        <Toaster position="bottom-center" />
+        <Toaster position="bottom-center" richColors />
       </QueryClientProvider>
     </SessionProvider>
   );

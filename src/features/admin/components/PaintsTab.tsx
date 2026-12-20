@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LoaderCircleIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, LoaderCircleIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -21,7 +21,7 @@ import { LoadError } from '@/features/paints/components/LoadError';
 import { Swatch } from '@/features/paints/components/Swatch';
 import { MAX_SEARCH_LENGTH, SEARCH_DELAY_MS } from '@/features/paints/constants';
 import { useDebouncedValue } from '@/features/paints/hooks/useDebouncedValue';
-import { NO_FILTERS } from '@/features/paints/lib/paintFilters';
+import { type AdminSort, NO_FILTERS, type Sort } from '@/features/paints/lib/paintFilters';
 import type { PaintListItem } from '@/features/paints/types';
 import { useAdminBrands, useDeletePaints, useSavePaint } from '../api/useAdmin';
 import { MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, toPaintRequest } from '../lib/paintSchema';
@@ -148,6 +148,23 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
   );
 }
 
+type Column = 'brand' | 'name' | 'code' | 'barcode' | 'color' | 'uploaded';
+/** The API order each column asks for; `uploaded` is `newest` (latest first), the others run A to Z or light to dark first. */
+const COLUMN_SORT: Record<Column, Sort | AdminSort> = { brand: 'brand', name: 'name', code: 'code', barcode: 'barcode', color: 'color', uploaded: 'newest' };
+
+/** A column title that sorts the table when pressed; pressing it again turns the order round. */
+function SortableHead({ column, label, active, reversed, onSort }: { column: Column; label: string; active: boolean; reversed: boolean; onSort: (column: Column) => void }) {
+  const Icon = !active ? ArrowUpDownIcon : reversed ? ArrowDownIcon : ArrowUpIcon;
+  return (
+    <TableHead aria-sort={active ? (reversed ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" className="inline-flex items-center gap-1 rounded-sm font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => onSort(column)} data-testid={`sort-${column}`}>
+        {label}
+        <Icon className={`size-3.5 ${active ? '' : 'text-muted-foreground'}`} aria-hidden />
+      </button>
+    </TableHead>
+  );
+}
+
 /** Paints: search the catalog, add a paint, edit one, mark it discontinued, or delete one or several (a soft delete). */
 export function PaintsTab() {
   const t = useTranslations('admin.paints');
@@ -155,7 +172,11 @@ export function PaintsTab() {
   const [text, setText] = useState('');
   const q = useDebouncedValue(text.trim() || undefined, SEARCH_DELAY_MS);
   // The newest paints first, so what an import or an edit just added is on top; a search keeps its best match first.
-  const paints = useSearchPaints({ ...NO_FILTERS, q, sort: q ? 'default' : 'newest' });
+  // A pressed column title takes over: its order, turned round when pressed again.
+  const [order, setOrder] = useState<{ column: Column; reversed: boolean } | null>(null);
+  const shown: { column: Column | null; reversed: boolean } = order ?? { column: q ? null : 'uploaded', reversed: false };
+  const sortBy = (column: Column) => setOrder({ column, reversed: shown.column === column && !shown.reversed });
+  const paints = useSearchPaints({ ...NO_FILTERS, q, sort: shown.column ? COLUMN_SORT[shown.column] : 'default', reverse: shown.reversed });
   const [dialog, setDialog] = useState<{ paint: PaintListItem | null } | null>(null);
   const items = paints.data?.pages.flatMap((page) => page.items) ?? [];
   const remove = useDeletePaints();
@@ -185,7 +206,7 @@ export function PaintsTab() {
   return (
     <div className="flex flex-col gap-3" data-testid="paints-tab">
       <div className="flex gap-2">
-        <Input type="search" aria-label={t('search')} placeholder={t('search')} maxLength={MAX_SEARCH_LENGTH} value={text} onChange={(event) => setText(event.target.value)} data-testid="paints-search" />
+        <Input type="search" aria-label={t('search')} placeholder={t('search')} maxLength={MAX_SEARCH_LENGTH} value={text} onChange={(event) => setText(event.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" data-testid="paints-search" />
         <Button onClick={() => setDialog({ paint: null })} data-testid="add-paint">
           <PlusIcon data-icon="inline-start" />
           {t('add')}
@@ -210,7 +231,10 @@ export function PaintsTab() {
                 data-testid="select-all-paints"
               />
             </TableHead>
-            <TableHead>{t('brand')}</TableHead><TableHead>{t('name')}</TableHead><TableHead>{t('hex')}</TableHead><TableHead>{t('uploaded')}</TableHead><TableHead className="text-right">{t('actions')}</TableHead>
+            {(['brand', 'name', 'code', 'barcode', 'color', 'uploaded'] as const).map((column) => (
+              <SortableHead key={column} column={column} label={t(column === 'color' ? 'hex' : column)} active={shown.column === column} reversed={shown.reversed} onSort={sortBy} />
+            ))}
+            <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -224,6 +248,8 @@ export function PaintsTab() {
                 <span className="font-medium">{paint.name}</span>
                 {paint.isDiscontinued && <Badge variant="secondary" className="ml-2">{t('discontinuedBadge')}</Badge>}
               </TableCell>
+              <TableCell className="whitespace-nowrap" data-testid="admin-paint-code">{paint.brandCode ?? '—'}</TableCell>
+              <TableCell className="whitespace-nowrap" data-testid="admin-paint-barcode">{paint.barcode ?? '—'}</TableCell>
               <TableCell><span className="inline-flex items-center gap-2"><Swatch hex={paint.hexCode} size="1rem" />{paint.hexCode ?? '—'}</span></TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground" data-testid="admin-paint-uploaded">
                 {paint.createdAt ? format.dateTime(new Date(paint.createdAt), { dateStyle: 'medium', timeStyle: 'short' }) : '—'}

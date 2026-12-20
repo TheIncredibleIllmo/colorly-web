@@ -3,15 +3,15 @@
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeftIcon, FunnelXIcon, LoaderCircleIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { useSearchPaints } from '../api/useSearchPaints';
-import { PAINT_LIST_SKELETON_ROWS, SEARCH_DELAY_MS } from '../constants';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { PAINT_LIST_SKELETON_ROWS } from '../constants';
+import { useSearchBox } from '../hooks/useSearchBox';
 import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
 import { LoadError } from './LoadError';
 import { marksOf, PaintDetailDialog } from './PaintDetailDialog';
@@ -35,19 +35,8 @@ export function PaintListView() {
     router.replace(query ? `${ROUTES.explorePaints}?${query}` : ROUTES.explorePaints, { scroll: false });
   };
 
-  // The search box answers at once; the list follows once typing pauses.
-  const [search, setSearch] = useState(filters.q ?? '');
-  // When the URL's search changes from elsewhere (Clear all, Back), the box follows it.
-  const [urlSearch, setUrlSearch] = useState(filters.q);
-  if (filters.q !== urlSearch) {
-    setUrlSearch(filters.q);
-    if ((search.trim() || undefined) !== filters.q) setSearch(filters.q ?? '');
-  }
-  const typed = useDebouncedValue(search.trim() || undefined, SEARCH_DELAY_MS);
-  useEffect(() => {
-    if (typed !== filters.q) apply({ ...filters, q: typed });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the typing pauses, not when the URL changes
-  }, [typed]);
+  // The search box answers at once; the list follows once typing pauses, and a late answer never rewrites the text.
+  const [search, setSearch] = useSearchBox(filters.q, (q) => apply({ ...filters, q }));
 
   const items = paints.data?.pages.flatMap((page) => page.items) ?? [];
   const total = paints.data?.pages[0]?.total;

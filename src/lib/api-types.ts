@@ -913,6 +913,8 @@ export interface components {
              * @description When the paint was added to the catalog (UTC). Only the catalog list (GET /paints) fills it; Favorites leaves it null.
              */
             createdAt?: null | string;
+            /** @description The barcode of the paint's first bottle. Only the catalog list (GET /paints) fills it; Favorites and Existences leave it null. */
+            barcode?: null | string;
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -981,6 +983,11 @@ export interface components {
         /** @description A paint found by the Existences scanner, with whether the caller already owns it. */
         PaintScanResultDto: {
             isInInventory: boolean;
+            /**
+             * Format: int32
+             * @description How many pots of it the caller owns; 0 when none (or when not signed in).
+             */
+            quantity?: number;
             /**
              * Format: double
              * @description The size of the bottle that was scanned or whose printed code matched; null when not known or when the paint itself matched.
