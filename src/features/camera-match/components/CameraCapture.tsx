@@ -5,12 +5,15 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Swatch } from '@/features/paints/components/Swatch';
 import { useMatchColor } from '../api/useMatchColor';
 import { CALIBRATION_TTL_MS, GUIDE_BOX_RATIO } from '../constants';
 import { CameraBlocked } from './CameraBlocked';
+import { CaptureButton } from './CaptureButton';
 import { useCamera } from '../hooks/useCamera';
 import { applyGains, calibrationHolds, type Gains, gainsFromReference, referenceColor, referenceProblem } from '../lib/calibration';
 import { captureColor, guideBoxFrames, HoldStillError, type Rgb } from '../lib/extractColor';
+import { hexOf } from '../lib/hexCode';
 import { MatchResults } from './MatchResults';
 
 type Step = 'idle' | 'capturing' | 'hold-still' | 'error';
@@ -21,7 +24,8 @@ type Calibration = { gains: Gains; madeAt: number };
 /** Measure color: the live rear camera with a guide box, a capture button, and the ranked matches below. */
 export function CameraCapture() {
   const t = useTranslations('match');
-  const { videoRef, status, retry } = useCamera();
+  // The camera opens on a tap, not on arrival: a refreshed page must not raise the permission prompt by itself.
+  const { videoRef, status, retry, start } = useCamera({ autoStart: false });
   const match = useMatchColor();
   const [step, setStep] = useState<Step>('idle');
   const [measured, setMeasured] = useState<Rgb>();
@@ -81,15 +85,23 @@ export function CameraCapture() {
   return (
     <div className="flex flex-col gap-4">
       <div className="relative overflow-hidden rounded-xl bg-black" data-testid="camera-view">
-        <video ref={videoRef} autoPlay playsInline muted className="aspect-[3/4] w-full object-cover" data-testid="camera-video" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-dashed border-white"
-          style={{ width: `${GUIDE_BOX_RATIO * 100 * 1.6}%`, aspectRatio: '1' }}
-        />
-        <p className="absolute inset-x-0 bottom-2 text-center text-sm text-white" role="status" data-testid="camera-hint">
-          {calibrating ? t('calibrateHint') : step === 'capturing' ? t('holdStill') : step === 'hold-still' ? t('holdStillRetry') : step === 'error' ? t('captureError') : t('alignHint')}
-        </p>
+        {status === 'idle' ? (
+          <div className="flex aspect-[3/4] w-full items-center justify-center">
+            <Button size="lg" className="h-14 px-8 text-base" onClick={start} data-testid="start-camera">{t('startCamera')}</Button>
+          </div>
+        ) : (
+          <>
+            <video ref={videoRef} autoPlay playsInline muted className="aspect-[3/4] w-full object-cover" data-testid="camera-video" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-dashed border-white"
+              style={{ width: `${GUIDE_BOX_RATIO * 100 * 1.6}%`, aspectRatio: '1' }}
+            />
+            <p className="absolute inset-x-0 bottom-2 text-center text-sm text-white" role="status" data-testid="camera-hint">
+              {calibrating ? t('calibrateHint') : step === 'capturing' ? t('holdStill') : step === 'hold-still' ? t('holdStillRetry') : step === 'error' ? t('captureError') : t('alignHint')}
+            </p>
+          </>
+        )}
       </div>
 
       {calibrating ? (
@@ -102,9 +114,14 @@ export function CameraCapture() {
         </div>
       ) : (
         <div className="flex flex-col items-center gap-2">
-          <Button size="lg" className="h-14 px-10 text-base" disabled={status !== 'ready' || step === 'capturing' || match.isPending} onClick={capture} data-testid="capture-button">
-            {t('capture')}
-          </Button>
+          <CaptureButton
+            label={t('capture')}
+            busyLabel={t('reading')}
+            busy={step === 'capturing' || match.isPending}
+            disabled={status !== 'ready'}
+            onClick={capture}
+            testId="capture-button"
+          />
           <div className="flex items-center gap-2 text-sm">
             {calibration && <Badge variant="secondary" data-testid="calibrated-tag">{t('calibrated')}</Badge>}
             <Button variant="outline" size="sm" disabled={status !== 'ready'} onClick={() => setCalibrating(true)} data-testid="calibrate-button">
@@ -116,9 +133,10 @@ export function CameraCapture() {
       )}
 
       {measured && (
-        <p className="text-center text-sm text-muted-foreground" data-testid="measured-color">
-          {t('measured', { r: measured.r, g: measured.g, b: measured.b })}
-        </p>
+        <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="measured-color">
+          <Swatch hex={hexOf(measured)} size="1.25rem" />
+          <span>{t('measured', { hex: hexOf(measured) })}</span>
+        </div>
       )}
       {match.isError && <p className="text-center text-sm text-destructive" role="alert">{t('matchError')}</p>}
       <div ref={resultsView} className="scroll-mt-4">

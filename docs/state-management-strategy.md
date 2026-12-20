@@ -53,7 +53,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60_000,        // matches the 60 s max-age the API sends on catalog reads — see ../architecture/caching-strategy.md
-      retry: 2,                  // client-side retry is a light complement to the backend's own Polly retries, not a duplicate of them — see ../architecture/resiliency.md
+      retry: 0,                  // src/config/constants.ts (QUERY_RETRIES): no retry, so a timeout (7 s, API_TIMEOUT_MS) shows the error at once; Retry asks again. The backend's own Polly retries are in ../architecture/resiliency.md
     },
   },
 });
