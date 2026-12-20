@@ -1,7 +1,10 @@
 'use client';
 
-import { LoaderCircleIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { LoaderCircleIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,7 +12,7 @@ import { ROUTES } from '@/config/routes';
 import { LoadError } from '@/features/paints/components/LoadError';
 import { Swatch } from '@/features/paints/components/Swatch';
 import { Link } from '@/i18n/navigation';
-import { useRecipes } from '../api/useRecipes';
+import { useDeleteRecipe, useRecipes } from '../api/useRecipes';
 import { CARD_SWATCH_COUNT } from '../constants';
 
 /** My Recipes: the signed-in person's own recipes, newest first. See docs/mvp-mockup-spec.md, screen 3. */
@@ -19,6 +22,14 @@ export function RecipesView() {
   const now = useNow();
   const recipes = useRecipes();
   const items = recipes.data?.pages.flatMap((page) => page.items) ?? [];
+  const remove = useDeleteRecipe();
+  const [deleting, setDeleting] = useState<{ id: number; name: string } | null>(null);
+
+  const confirmDelete = () => {
+    const target = deleting;
+    setDeleting(null);
+    if (target) remove.mutate(target.id, { onSuccess: () => toast.success(t('deleted')), onError: () => toast.error(t('deleteError')) });
+  };
 
   return (
     <section className="flex flex-col gap-4" data-testid="recipes-view">
@@ -41,8 +52,11 @@ export function RecipesView() {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((recipe) => (
-            <li key={recipe.id}>
-              <Link href={ROUTES.recipe(recipe.id)} data-testid="recipe-card" className="block">
+            <li key={recipe.id} className="flex items-stretch gap-2">
+              <Button variant="ghost" size="icon" className="h-auto shrink-0 self-stretch text-muted-foreground hover:text-destructive" aria-label={t('deleteRecipe', { name: recipe.name })} onClick={() => setDeleting({ id: recipe.id, name: recipe.name })} data-testid="delete-recipe-card">
+                <Trash2Icon aria-hidden />
+              </Button>
+              <Link href={ROUTES.recipe(recipe.id)} data-testid="recipe-card" className="block min-w-0 flex-1">
                 <Card className="transition-colors hover:bg-muted/50">
                   <CardContent className="flex flex-col gap-2">
                     <span className="font-medium">{recipe.name}</span>
@@ -66,6 +80,19 @@ export function RecipesView() {
           ))}
         </ul>
       )}
+
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteTitle', { name: deleting?.name ?? '' })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('deleteBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+            <Button variant="destructive" onClick={confirmDelete} data-testid="confirm-delete-card">{t('delete')}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {recipes.hasNextPage && (
         <Button className="self-center" variant="outline" size="lg" disabled={recipes.isFetchingNextPage} onClick={() => recipes.fetchNextPage()}>

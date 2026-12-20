@@ -6,10 +6,14 @@ import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useSetQuantity } from '@/features/inventory/api/useSetQuantity';
 import { MAX_CODE_LENGTH, SCAN_EQUIVALENT_COUNT } from '@/features/camera-match/constants';
 import { usePaintToggles } from '@/features/paints/api/usePaintToggles';
 import { PaintDetailDialog } from '@/features/paints/components/PaintDetailDialog';
@@ -19,6 +23,7 @@ import { useExploreBrands } from '@/features/paints/api/useExploreBrands';
 import { usePaintDetail } from '@/features/paints/api/usePaintDetail';
 import { useIdentifyPaint } from '../api/useIdentifyPaint';
 import { looksLikeBarcode, type ScanResult, useLookupPaint } from '../api/useLookupPaint';
+import { LabelCamera } from './LabelCamera';
 import { LiveBarcodeScanner } from './LiveBarcodeScanner';
 
 /** The identified paint, with its closest equivalents in other brands and, signed in, Add to Existences. */
@@ -28,8 +33,17 @@ function Identified({ paint }: { paint: ScanResult }) {
   const { status } = useSession();
   const { existence } = usePaintToggles();
   const detail = usePaintDetail(paint.id);
+  const setQuantity = useSetQuantity();
   const [added, setAdded] = useState(paint.isInInventory);
   const [open, setOpen] = useState(false);
+  // How many pots the person has; "add another" raises it by one after they confirm.
+  const [owned, setOwned] = useState(paint.isInInventory ? Math.max(paint.quantity ?? 1, 1) : 0);
+  const [confirming, setConfirming] = useState(false);
+  const addAnother = () => {
+    setOwned(owned + 1);
+    setConfirming(false);
+    setQuantity.mutate({ paintId: paint.id, quantity: owned + 1 }, { onError: () => setOwned(owned) });
+  };
 
   return (
     <li className="flex flex-col gap-3 rounded-lg border p-3" data-testid="scan-result">
@@ -47,6 +61,24 @@ function Identified({ paint }: { paint: ScanResult }) {
           {added ? t('inExistences') : t('addToExistences')}
         </Button>
       )}
+      {status === 'authenticated' && added && (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground" data-testid="owned-count">{t('potsOwned', { count: owned })}</span>
+          <Button variant="link" size="sm" onClick={() => setConfirming(true)} data-testid="add-another">{t('addAnother')}</Button>
+        </div>
+      )}
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('addAnotherTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('addAnotherBody', { name: paintName(paint, locale), count: owned + 1 })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('addAnotherCancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={addAnother} data-testid="confirm-add-another">{t('addAnotherConfirm')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {detail.data?.topEquivalencies && detail.data.topEquivalencies.length > 0 && (
         <div>
           <p className="mb-1 text-sm font-medium">{t('equivalents')}</p>
@@ -74,8 +106,8 @@ export function ScanPot() {
   const [code, setCode] = useState('');
   const [brandId, setBrandId] = useState<number | null>(null);
   const needsBrand = code.trim() !== '' && !looksLikeBarcode(code.trim());
-  const photoInput = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
+  const [reading, setReading] = useState(false);
 
   const scanned = (barcode: string) => {
     setScanning(false);
@@ -128,19 +160,19 @@ export function ScanPot() {
       {scanning ? (
         <LiveBarcodeScanner onCode={scanned} onClose={() => setScanning(false)} />
       ) : (
-        <Button variant="outline" className="self-start" onClick={() => setScanning(true)} data-testid="scan-barcode">
+        <Button variant="outline" className="self-start" onClick={() => { setReading(false); setScanning(true); }} data-testid="scan-barcode">
           <ScanBarcodeIcon data-icon="inline-start" />
           {t('scanBarcode')}
         </Button>
       )}
-      <div>
-        <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" data-testid="photo-input" aria-label={t('readCode')}
-          onChange={(event) => { const file = event.target.files?.[0]; if (file) identify.mutate(file); event.target.value = ''; }} />
-        <Button variant="outline" disabled={identify.isPending} onClick={() => photoInput.current?.click()}>
+      {reading ? (
+        <LabelCamera busy={identify.isPending} onPhoto={(photo) => identify.mutate(photo, { onSuccess: () => setReading(false) })} onClose={() => setReading(false)} />
+      ) : (
+        <Button variant="outline" className="self-start" disabled={identify.isPending} onClick={() => { setScanning(false); setReading(true); }} data-testid="read-code">
           <CameraIcon data-icon="inline-start" />
           {t('readCode')}
         </Button>
-      </div>
+      )}
       {(lookup.isError || identify.isError) && <p className="text-sm text-destructive" role="alert">{photoFailed ? t('photoError') : t('scanError')}</p>}
       <div ref={resultsView} className="scroll-mt-4 flex flex-col gap-3">
         {searched && results?.length === 0 && <p className="text-center text-muted-foreground" data-testid="scan-none">{t('scanNone')}</p>}

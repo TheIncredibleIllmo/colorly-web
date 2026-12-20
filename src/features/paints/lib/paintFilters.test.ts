@@ -84,5 +84,8 @@ describe('the newest sort', () => {
 
   it('is sent to the API when asked for', () => {
     expect(toApiParams({ ...NO_FILTERS, sort: 'newest' }, 0)).toMatchObject({ sort: 'newest' });
+    expect(toApiParams({ ...NO_FILTERS, sort: 'barcode', reverse: true }, 0)).toMatchObject({ sort: 'barcode', reverse: true });
+    expect(toApiParams({ ...NO_FILTERS, sort: 'name' }, 0)).not.toHaveProperty('reverse');
+    expect(toSearchParams({ ...NO_FILTERS, sort: 'name', reverse: true }).has('reverse')).toBe(false); // never in the page URL
   });
 });

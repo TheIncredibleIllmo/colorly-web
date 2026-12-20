@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
+import { filterByTypo } from '@/lib/fuzzy';
 import { exploreBrandOptions } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { BRAND_GRID_SKELETON_TILES } from '../constants';
@@ -20,8 +21,7 @@ export function BrandsView() {
   const queryClient = useQueryClient();
   const brands = useExploreBrands();
   const [search, setSearch] = useState('');
-  const term = search.trim().toLowerCase();
-  const shown = brands.data?.filter((brand) => brand.name.toLowerCase().includes(term));
+  const shown = brands.data && filterByTypo(brands.data, search, (brand) => brand.name); // typos allowed: "Mnument" finds Monument
 
   return (
     <section className="flex flex-col gap-4">

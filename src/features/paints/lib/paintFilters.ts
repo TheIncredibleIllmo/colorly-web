@@ -23,9 +23,14 @@ export interface PaintFilters {
   q?: string;
   colorFamily?: ColorFamily;
   availability: Availability;
-  /** `newest` (latest added first) is not in the menu: only the Admin Paints tab asks for it, and it is never read from the page URL. */
-  sort: Sort | 'newest';
+  /** `newest`, `barcode` and `brand` are not in the menu: only the Admin Paints tab asks for them (its sortable columns), and they are never read from the page URL. */
+  sort: Sort | AdminSort;
+  /** Turns `sort` round. Admin's column headers only; sent to the API, never put in the page URL. */
+  reverse?: boolean;
 }
+
+/** The orders only the Admin Paints tab uses. */
+export type AdminSort = 'newest' | 'barcode' | 'brand';
 
 export const NO_FILTERS: PaintFilters = { availability: 'any', sort: 'default' };
 
@@ -69,7 +74,7 @@ export function toSearchParams(filters: PaintFilters): URLSearchParams {
 
 /** The query parameters GET /paints takes for one page. */
 export function toApiParams(filters: PaintFilters, skip: number): Record<string, string | number | boolean> {
-  return { ...Object.fromEntries(toSearchParams(filters)), skip, take: PAGE_SIZE };
+  return { ...Object.fromEntries(toSearchParams(filters)), ...(filters.reverse ? { reverse: true } : {}), skip, take: PAGE_SIZE };
 }
 
 /** How many filters the user has set, for the "Filters (n)" button. Brand and category are navigation, not filters. */

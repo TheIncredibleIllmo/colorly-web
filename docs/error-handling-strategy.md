@@ -93,7 +93,7 @@ It is the `showInfoToast` already in `lib/toast.ts` above.
 
 ## Why one `Toaster`
 
-Mounting `<Toaster />` more than once would show every message more than once. One `Toaster` at the root and the three helpers in `lib/toast.ts` are the only way the app shows a toast (mutation errors, the conversion-ready notice, a future success confirmation).
+Mounting `<Toaster />` more than once would show every message more than once. The `Toaster` uses `richColors`, so a success toast is green and an error toast red. One `Toaster` at the root and the three helpers in `lib/toast.ts` are the only way the app shows a toast (mutation errors, the conversion-ready notice, a future success confirmation).
 
 ## Render-time errors: Next.js `error.tsx`
 

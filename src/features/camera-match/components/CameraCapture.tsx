@@ -1,14 +1,13 @@
 'use client';
 
-import { CameraOffIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMatchColor } from '../api/useMatchColor';
 import { CALIBRATION_TTL_MS, GUIDE_BOX_RATIO } from '../constants';
+import { CameraBlocked } from './CameraBlocked';
 import { useCamera } from '../hooks/useCamera';
 import { applyGains, calibrationHolds, type Gains, gainsFromReference, referenceColor, referenceProblem } from '../lib/calibration';
 import { captureColor, guideBoxFrames, HoldStillError, type Rgb } from '../lib/extractColor';
@@ -22,7 +21,7 @@ type Calibration = { gains: Gains; madeAt: number };
 /** Measure color: the live rear camera with a guide box, a capture button, and the ranked matches below. */
 export function CameraCapture() {
   const t = useTranslations('match');
-  const { videoRef, status } = useCamera();
+  const { videoRef, status, retry } = useCamera();
   const match = useMatchColor();
   const [step, setStep] = useState<Step>('idle');
   const [measured, setMeasured] = useState<Rgb>();
@@ -77,14 +76,7 @@ export function CameraCapture() {
     }
   };
 
-  if (status === 'denied' || status === 'unavailable')
-    return (
-      <Alert data-testid="camera-blocked">
-        <CameraOffIcon aria-hidden />
-        <AlertTitle>{status === 'denied' ? t('deniedTitle') : t('unavailableTitle')}</AlertTitle>
-        <AlertDescription>{status === 'denied' ? t('deniedHelp') : t('unavailableHelp')}</AlertDescription>
-      </Alert>
-    );
+  if (status === 'denied' || status === 'unavailable') return <CameraBlocked status={status} onRetry={retry} />;
 
   return (
     <div className="flex flex-col gap-4">

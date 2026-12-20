@@ -3,14 +3,14 @@
 import { FunnelXIcon, LoaderCircleIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from '@/i18n/navigation';
 import { ROUTES } from '@/config/routes';
 import { type CollectionKind, usePaintCollection } from '../api/usePaintCollection';
-import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS, SEARCH_DELAY_MS } from '../constants';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS } from '../constants';
+import { useSearchBox } from '../hooks/useSearchBox';
 import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
 import { LoadError } from './LoadError';
 import { marksOf, PaintDetailDialog } from './PaintDetailDialog';
@@ -40,17 +40,8 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
     router.replace(query ? `${ROUTE[kind]}?${query}` : ROUTE[kind], { scroll: false });
   };
 
-  const [search, setSearch] = useState(filters.q ?? '');
-  const [urlSearch, setUrlSearch] = useState(filters.q);
-  if (filters.q !== urlSearch) {
-    setUrlSearch(filters.q);
-    if ((search.trim() || undefined) !== filters.q) setSearch(filters.q ?? '');
-  }
-  const typed = useDebouncedValue(search.trim() || undefined, SEARCH_DELAY_MS);
-  useEffect(() => {
-    if (typed !== filters.q) apply({ ...filters, q: typed });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the typing pauses, not when the URL changes
-  }, [typed]);
+  // The search box answers at once; the list follows once typing pauses, and a late answer never rewrites the text.
+  const [search, setSearch] = useSearchBox(filters.q, (q) => apply({ ...filters, q }));
 
   const items = paints.data?.pages.flatMap((page) => page.items) ?? [];
   const total = paints.data?.pages[0]?.total;

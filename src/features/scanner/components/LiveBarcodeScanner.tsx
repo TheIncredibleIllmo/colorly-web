@@ -1,26 +1,19 @@
 'use client';
 
-import { CameraOffIcon, XIcon } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { CameraBlocked } from '@/features/camera-match/components/CameraBlocked';
 import { useCamera } from '@/features/camera-match/hooks/useCamera';
 import { useBarcodeScan } from '../hooks/useBarcodeScan';
 
 /** The rear camera with a bar across it: points at a pot's barcode and calls `onCode` with the digits it reads. */
 export function LiveBarcodeScanner({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
   const t = useTranslations('match');
-  const { videoRef, status } = useCamera();
+  const { videoRef, status, retry } = useCamera();
   const scan = useBarcodeScan(videoRef, status === 'ready', onCode);
 
-  if (status === 'denied' || status === 'unavailable')
-    return (
-      <Alert data-testid="camera-blocked">
-        <CameraOffIcon aria-hidden />
-        <AlertTitle>{status === 'denied' ? t('deniedTitle') : t('unavailableTitle')}</AlertTitle>
-        <AlertDescription>{status === 'denied' ? t('deniedHelp') : t('unavailableHelp')}</AlertDescription>
-      </Alert>
-    );
+  if (status === 'denied' || status === 'unavailable') return <CameraBlocked status={status} onRetry={retry} />;
 
   return (
     <div className="flex flex-col gap-2" data-testid="barcode-scanner">

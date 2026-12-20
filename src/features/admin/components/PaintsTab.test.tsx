@@ -34,6 +34,43 @@ describe('PaintsTab', () => {
     expect(second).toHaveTextContent('—');
   });
 
+  it('shows each paint\'s brand code and barcode', async () => {
+    renderTab([paint({ barcode: '8429551709514' }), paint({ id: 2, name: 'No Bottle', brandCode: null, barcode: null })]);
+
+    await screen.findByText('Dark Prussian Blue');
+
+    const [code, noCode] = screen.getAllByTestId('admin-paint-code');
+    const [barcode, noBarcode] = screen.getAllByTestId('admin-paint-barcode');
+    expect([code.textContent, barcode.textContent]).toEqual(['70.899', '8429551709514']);
+    expect([noCode.textContent, noBarcode.textContent]).toEqual(['—', '—']);
+  });
+
+  it('sorts by a column when its title is pressed and turns the order round when it is pressed again', async () => {
+    const get = renderTab([paint({})]);
+    await screen.findByText('Dark Prussian Blue');
+    const lastParams = () => (get.mock.calls.at(-1)?.[1] as { params: Record<string, unknown> }).params;
+
+    await userEvent.click(screen.getByTestId('sort-barcode'));
+    await waitFor(() => expect(lastParams()).toMatchObject({ sort: 'barcode' }));
+    expect(lastParams()).not.toHaveProperty('reverse');
+    expect(screen.getByRole('columnheader', { name: 'Barcode' })).toHaveAttribute('aria-sort', 'ascending');
+
+    await userEvent.click(screen.getByTestId('sort-barcode'));
+    await waitFor(() => expect(lastParams()).toMatchObject({ sort: 'barcode', reverse: true }));
+    expect(screen.getByRole('columnheader', { name: 'Barcode' })).toHaveAttribute('aria-sort', 'descending');
+
+    await userEvent.click(screen.getByTestId('sort-brand'));
+    await waitFor(() => expect(lastParams()).toMatchObject({ sort: 'brand' }));
+    expect(lastParams()).not.toHaveProperty('reverse'); // a new column starts in its own first order
+  });
+
+  it('marks Uploaded as the order the table starts in', async () => {
+    renderTab([paint({})]);
+    await screen.findByText('Dark Prussian Blue');
+
+    expect(screen.getByRole('columnheader', { name: 'Uploaded' })).toHaveAttribute('aria-sort', 'ascending');
+  });
+
   it('keeps the best match first while searching', async () => {
     const get = renderTab([paint({})]);
     await screen.findByText('Dark Prussian Blue');

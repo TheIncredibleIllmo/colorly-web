@@ -45,7 +45,7 @@ export function PaintPicker({ onPick }: { onPick: (paint: PaintRowData) => void 
           <ToggleGroupItem key={value} value={value} data-testid={`picker-scope-${value}`}>{t(`scope.${value}`)}</ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <Input type="search" aria-label={t('findPaint')} placeholder={t('findPaint')} maxLength={MAX_SEARCH_LENGTH} value={text} onChange={(event) => setText(event.target.value)} data-testid="picker-search" />
+      <Input type="search" aria-label={t('findPaint')} placeholder={t('findPaint')} maxLength={MAX_SEARCH_LENGTH} value={text} onChange={(event) => setText(event.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" data-testid="picker-search" />
       {wanted && source.isSuccess && paints.length === 0 && <p className="text-sm text-muted-foreground" data-testid="picker-empty">{scope === 'all' ? t('noPaints') : t(`noPaintsIn.${scope}`)}</p>}
       {paints.length > 0 && (
         <ul className="max-h-56 overflow-auto rounded-lg border">

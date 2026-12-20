@@ -1,14 +1,64 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type CameraStatus = 'pending' | 'ready' | 'denied' | 'unavailable';
 
+/** How long the camera stays open after the last screen using it goes away, so switching tabs does not ask again. */
+export const CAMERA_GRACE_MS = 8000;
+
+// One camera stream shared by the screens that use it (Measure, Scan barcode, Read code). A phone browser asks for
+// permission on every getUserMedia call, so closing and reopening the camera on a tab switch meant a new prompt each time.
+type Lease = { stream: Promise<MediaStream>; users: number; timer?: ReturnType<typeof setTimeout> };
+let shared: Lease | undefined;
+
+function stop(lease: Lease) {
+  if (shared === lease) shared = undefined;
+  lease.stream.then((stream) => stream.getTracks().forEach((track) => track.stop())).catch(() => undefined);
+}
+
+function acquire(): Promise<MediaStream> {
+  if (shared) {
+    clearTimeout(shared.timer);
+    shared.timer = undefined;
+    shared.users += 1;
+    return shared.stream;
+  }
+  const lease: Lease = {
+    stream: navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }),
+    users: 1,
+  };
+  shared = lease;
+  lease.stream.catch(() => { if (shared === lease) shared = undefined; }); // a refused camera is not kept, so Try again asks again
+  return lease.stream;
+}
+
+function release() {
+  const lease = shared;
+  if (!lease) return;
+  lease.users -= 1;
+  if (lease.users <= 0) lease.timer = setTimeout(() => stop(lease), CAMERA_GRACE_MS);
+}
+
+/** Closes the shared camera at once; used when the page is hidden, because the camera light must not stay on. */
+export function closeCameraNow() {
+  if (!shared) return;
+  clearTimeout(shared.timer);
+  stop(shared);
+}
+
 /**
- * Opens the rear camera while the component is on screen and closes it on the way out (the camera light must not stay
- * on). `pending` is the browser's permission prompt; `denied` has no in-app fix, so the screen points at browser settings.
+ * Opens the rear camera while the component is on screen and closes it shortly after it leaves (the camera light must not
+ * stay on). `pending` is the browser's permission prompt; `denied` can be asked again with `retry`, but only the browser's
+ * site settings can undo a "Don't allow" the browser remembers.
  */
 export function useCamera() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [status, setStatus] = useState<CameraStatus>('pending');
+  const [attempt, setAttempt] = useState(0);
+
+  const retry = useCallback(() => {
+    setStatus('pending');
+    setAttempt((count) => count + 1);
+  }, []);
 
   useEffect(() => {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -16,13 +66,10 @@ export function useCamera() {
       setStatus('unavailable');
       return;
     }
-    let stream: MediaStream | undefined;
     let cancelled = false;
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    acquire()
       .then((opened) => {
-        if (cancelled) return opened.getTracks().forEach((track) => track.stop());
-        stream = opened;
+        if (cancelled) return;
         if (videoRef.current) videoRef.current.srcObject = opened;
         setStatus('ready');
       })
@@ -31,9 +78,14 @@ export function useCamera() {
       });
     return () => {
       cancelled = true;
-      stream?.getTracks().forEach((track) => track.stop());
+      release();
     };
+  }, [attempt]);
+
+  useEffect(() => {
+    window.addEventListener('pagehide', closeCameraNow);
+    return () => window.removeEventListener('pagehide', closeCameraNow);
   }, []);
 
-  return { videoRef, status };
+  return { videoRef, status, retry };
 }
