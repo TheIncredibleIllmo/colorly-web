@@ -57,7 +57,7 @@ function Identified({ paint }: { paint: ScanResult }) {
       </button>
       <PaintDetailDialog paintId={open ? paint.id : undefined} onClose={() => setOpen(false)} />
       {status === 'authenticated' && (
-        <Button variant="outline" disabled={added} data-testid="add-to-existences" onClick={() => { setAdded(true); existence.mutate({ paintId: paint.id, value: true }); }}>
+        <Button variant="outline" disabled={added} data-testid="add-to-existences" onClick={() => { setAdded(true); setOwned((count) => Math.max(count, 1)); existence.mutate({ paintId: paint.id, value: true }); }}>
           {added ? t('inExistences') : t('addToExistences')}
         </Button>
       )}
@@ -168,16 +168,22 @@ export function ScanPot() {
       {reading ? (
         <LabelCamera busy={identify.isPending} onPhoto={(photo) => identify.mutate(photo, { onSuccess: () => setReading(false) })} onClose={() => setReading(false)} />
       ) : (
-        <Button variant="outline" className="self-start" disabled={identify.isPending} onClick={() => { setScanning(false); setReading(true); }} data-testid="read-code">
-          <CameraIcon data-icon="inline-start" />
-          {t('readCode')}
-        </Button>
+        <div className="flex flex-col items-start gap-1">
+          <Button variant="outline" disabled={identify.isPending} onClick={() => { setScanning(false); setReading(true); }} data-testid="read-code">
+            <CameraIcon data-icon="inline-start" />
+            {t('readCode')}
+          </Button>
+          <p className="text-xs text-muted-foreground" data-testid="read-code-hint">{t('readCodeHint')}</p>
+        </div>
       )}
       {(lookup.isError || identify.isError) && <p className="text-sm text-destructive" role="alert">{photoFailed ? t('photoError') : t('scanError')}</p>}
       <div ref={resultsView} className="scroll-mt-4 flex flex-col gap-3">
         {searched && results?.length === 0 && <p className="text-center text-muted-foreground" data-testid="scan-none">{t('scanNone')}</p>}
+        {/* Keyed by what the server said: a new scan of the same paint, after a pot was added, starts from the server's count. */}
         {results && results.length > 0 && (
-          <ul className="flex flex-col gap-3">{results.map((paint) => <Identified key={paint.id} paint={paint} />)}</ul>
+          <ul className="flex flex-col gap-3">
+            {results.map((paint) => <Identified key={`${paint.id}-${paint.isInInventory}-${paint.quantity}`} paint={paint} />)}
+          </ul>
         )}
       </div>
     </div>

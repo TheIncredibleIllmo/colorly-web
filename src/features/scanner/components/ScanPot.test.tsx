@@ -9,6 +9,10 @@ import { ScanPot } from './ScanPot';
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated' }), getSession: vi.fn() }));
 vi.mock('@/features/camera-match/hooks/useCamera', () => ({ useCamera: () => ({ videoRef: { current: null }, status: 'ready', retry: vi.fn() }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('../lib/photoCrop', async (original) => ({ ...(await original<typeof import('../lib/photoCrop')>()), cropPhoto: async () => new File(['c'], 'label.jpg', { type: 'image/jpeg' }) }));
+// jsdom has no object URLs; the crop view previews the chosen photo through one.
+Object.defineProperty(URL, 'createObjectURL', { value: vi.fn(() => 'blob:photo'), configurable: true });
+Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
 
 const scanned = (over: object) => ({
   id: 7, brandId: 1, brand: 'Vallejo', name: 'Retarder Medium', brandCode: '70.597', hexCode: null, isInInventory: false, quantity: 0, ...over,
@@ -86,9 +90,30 @@ describe('ScanPot: reading the code from the camera', () => {
 
     await userEvent.click(screen.getByTestId('read-code'));
     await userEvent.upload(await screen.findByTestId('photo-input'), new File(['x'], 'label.jpg', { type: 'image/jpeg' }));
+    await userEvent.click(await screen.findByTestId('crop-use')); // the person keeps the box's part of the photo
 
     expect(await screen.findByTestId('scan-result')).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/paints/identify', expect.any(FormData));
     expect(screen.queryByTestId('label-camera')).not.toBeInTheDocument();
+  });
+});
+
+describe('ScanPot: the pot count after adding a paint', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('says one pot the moment the paint is added, not zero', async () => {
+    renderScan(scanned({}));
+    await find();
+
+    await userEvent.click(screen.getByTestId('add-to-existences'));
+
+    expect(screen.getByTestId('owned-count')).toHaveTextContent('1 pot');
+  });
+
+  it('starts from the count the server gives for a paint already owned', async () => {
+    renderScan(scanned({ isInInventory: true, quantity: 1 }));
+    await find();
+
+    expect(screen.getByTestId('owned-count')).toHaveTextContent('1 pot');
   });
 });

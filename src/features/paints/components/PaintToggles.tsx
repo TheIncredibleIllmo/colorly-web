@@ -7,6 +7,10 @@ import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePaintToggles } from '../api/usePaintToggles';
 
+/** Each action has its own color on every list: the heart is pink, the box blue (the delete action is red). */
+const FAVORITE_ICON = 'text-pink-600 dark:text-pink-400';
+const EXISTENCE_ICON = 'text-blue-600 dark:text-blue-400';
+
 /** The heart and the box. Not shown to a visitor who is not signed in: nothing asks them to sign in until they open a personal screen. */
 export function PaintToggles({ paintId, isFavorite, inExistences, onToggled }: {
   paintId: number;
@@ -36,7 +40,7 @@ export function PaintToggles({ paintId, isFavorite, inExistences, onToggled }: {
             />
           }
         >
-          <HeartIcon className={isFavorite ? 'fill-current' : undefined} aria-hidden />
+          <HeartIcon className={`${FAVORITE_ICON} ${isFavorite ? 'fill-current' : ''}`} aria-hidden />
         </TooltipTrigger>
         <TooltipContent>{favoriteLabel}</TooltipContent>
       </Tooltip>
@@ -51,7 +55,7 @@ export function PaintToggles({ paintId, isFavorite, inExistences, onToggled }: {
             />
           }
         >
-          {inExistences ? <PackageCheckIcon aria-hidden /> : <PackageIcon aria-hidden />}
+          {inExistences ? <PackageCheckIcon className={EXISTENCE_ICON} aria-hidden /> : <PackageIcon className={EXISTENCE_ICON} aria-hidden />}
         </TooltipTrigger>
         <TooltipContent>{existenceLabel}</TooltipContent>
       </Tooltip>

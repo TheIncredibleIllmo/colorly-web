@@ -53,9 +53,6 @@ export function RecipesView() {
         <ul className="flex flex-col gap-3">
           {items.map((recipe) => (
             <li key={recipe.id} className="flex items-stretch gap-2">
-              <Button variant="ghost" size="icon" className="h-auto shrink-0 self-stretch text-muted-foreground hover:text-destructive" aria-label={t('deleteRecipe', { name: recipe.name })} onClick={() => setDeleting({ id: recipe.id, name: recipe.name })} data-testid="delete-recipe-card">
-                <Trash2Icon aria-hidden />
-              </Button>
               <Link href={ROUTES.recipe(recipe.id)} data-testid="recipe-card" className="block min-w-0 flex-1">
                 <Card className="transition-colors hover:bg-muted/50">
                   <CardContent className="flex flex-col gap-2">
@@ -76,6 +73,9 @@ export function RecipesView() {
                   </CardContent>
                 </Card>
               </Link>
+              <Button variant="ghost" size="icon" className="h-auto shrink-0 self-stretch text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={t('deleteRecipe', { name: recipe.name })} onClick={() => setDeleting({ id: recipe.id, name: recipe.name })} data-testid="delete-recipe-card">
+                <Trash2Icon aria-hidden />
+              </Button>
             </li>
           ))}
         </ul>

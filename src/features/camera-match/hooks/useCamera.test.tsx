@@ -22,6 +22,17 @@ afterEach(() => {
 });
 
 describe('useCamera', () => {
+  it('asks for the camera on a tap when it does not start by itself, so a refreshed page does not prompt', async () => {
+    const view = renderHook(() => useCamera({ autoStart: false }));
+    await act(async () => { await Promise.resolve(); });
+    expect(view.result.current.status).toBe('idle');
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    act(() => view.result.current.start());
+    await waitFor(() => expect(view.result.current.status).toBe('ready'));
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
   it('opens the camera once for screens that follow each other, and closes it after the grace period', async () => {
     const first = renderHook(() => useCamera());
     await waitFor(() => expect(first.result.current.status).toBe('ready'));

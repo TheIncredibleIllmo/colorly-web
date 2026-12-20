@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type CameraStatus = 'pending' | 'ready' | 'denied' | 'unavailable';
+/** `idle`: the camera has not been asked for yet (see `autoStart`). */
+export type CameraStatus = 'idle' | 'pending' | 'ready' | 'denied' | 'unavailable';
 
 /** How long the camera stays open after the last screen using it goes away, so switching tabs does not ask again. */
 export const CAMERA_GRACE_MS = 8000;
@@ -49,10 +50,14 @@ export function closeCameraNow() {
  * Opens the rear camera while the component is on screen and closes it shortly after it leaves (the camera light must not
  * stay on). `pending` is the browser's permission prompt; `denied` can be asked again with `retry`, but only the browser's
  * site settings can undo a "Don't allow" the browser remembers.
+ *
+ * With `autoStart: false` nothing is asked on mount: the camera opens when `start` is called, from a tap. A refreshed page
+ * then does not raise the permission prompt on its own.
  */
-export function useCamera() {
+export function useCamera({ autoStart = true }: { autoStart?: boolean } = {}) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [status, setStatus] = useState<CameraStatus>('pending');
+  const [started, setStarted] = useState(autoStart);
+  const [status, setStatus] = useState<CameraStatus>(autoStart ? 'pending' : 'idle');
   const [attempt, setAttempt] = useState(0);
 
   const retry = useCallback(() => {
@@ -60,7 +65,13 @@ export function useCamera() {
     setAttempt((count) => count + 1);
   }, []);
 
+  const start = useCallback(() => {
+    setStarted(true);
+    retry();
+  }, [retry]);
+
   useEffect(() => {
+    if (!started) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reporting the outcome of a browser API call
       setStatus('unavailable');
@@ -80,12 +91,12 @@ export function useCamera() {
       cancelled = true;
       release();
     };
-  }, [attempt]);
+  }, [started, attempt]);
 
   useEffect(() => {
     window.addEventListener('pagehide', closeCameraNow);
     return () => window.removeEventListener('pagehide', closeCameraNow);
   }, []);
 
-  return { videoRef, status, retry };
+  return { videoRef, status, retry, start };
 }
