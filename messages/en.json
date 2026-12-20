@@ -298,7 +298,7 @@
       "slugHint": "Blank: made from the name",
       "logo": "Logo",
       "chooseLogo": "Choose logo",
-      "logoHint": "PNG, JPEG or WebP, up to 1 MB.",
+      "logoHint": "PNG, JPEG or WebP. A big picture is made smaller for you.",
       "actions": "Actions",
       "cancel": "Cancel",
       "save": "Save",
@@ -405,7 +405,7 @@
     "changePhoto": "Change photo",
     "photoErrors": {
       "type": "Photo must be a JPEG, PNG or WebP image.",
-      "size": "Photo must be between 1 KB and 5 MB.",
+      "size": "The photo is too small or too big.",
       "tooMany": "Too many photo changes. Try again later.",
       "failed": "The photo could not be uploaded. It must be at least 200×200 pixels."
     },

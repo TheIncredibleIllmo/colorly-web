@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import { mediaUrl } from '@/lib/media-url';
 import type { ExploreBrand } from '../types';
 
 /** A brand on Explore: its name, its logo when it has one, and its counts. A brand with no paints yet is dimmed and goes nowhere. */
@@ -18,7 +19,7 @@ export function BrandTile({ brand, onIntent }: { brand: ExploreBrand; onIntent?:
           // The logo sits on white in a box of its own: most logos are made for a white page and vanish on a dark card.
           <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-white p-1.5" data-testid="brand-logo">
             {/* eslint-disable-next-line @next/next/no-img-element -- logos come from Blob Storage or a hosted address */}
-            <img src={brand.logoUrl} alt="" className="max-h-full max-w-full object-contain" />
+            <img src={mediaUrl(brand.logoUrl)} alt="" className="max-h-full max-w-full object-contain" />
           </span>
         )}
         {/* The name is always shown: the logo is a picture, and some say nothing. */}

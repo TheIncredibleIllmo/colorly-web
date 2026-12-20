@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { ExternalLinkIcon, LoaderCircleIcon, UserIcon } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
@@ -13,7 +14,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { ROUTES } from '@/config/routes';
 import { useDeleteAccount, useMe, useUploadAvatar } from '../api/useAccount';
-import { AVATAR_TYPES, DELETE_CONFIRMATION } from '../constants';
+import { mediaUrl } from '@/lib/media-url';
+import { prepareAvatar } from '@/lib/prepare-image';
+import { AVATAR_MIN_BYTES, AVATAR_TYPES, DELETE_CONFIRMATION } from '../constants';
 import { validateAvatar } from '../lib/validateAvatar';
 
 /** Where Entra External ID's own profile page is (email, name, password). Not set: the link is not shown. */
@@ -27,19 +30,32 @@ export function AccountView() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
+  const queryClient = useQueryClient();
   const me = useMe();
   const upload = useUploadAvatar();
   const erase = useDeleteAccount();
   const name = me.data?.username ?? session.data?.user?.name ?? '';
 
-  const choose = (file: File) => {
+  const choose = async (original: File) => {
+    // Only the type is checked here: a photo straight from a phone is several MB and is redrawn smaller first.
+    if (validateAvatar({ type: original.type, size: AVATAR_MIN_BYTES })) return setPhotoError(t('photoErrors.type'));
+    setPhotoError(null);
+    let file: File;
+    try {
+      file = await prepareAvatar(original);
+    } catch {
+      return setPhotoError(t('photoErrors.type'));
+    }
     const problem = validateAvatar(file);
     if (problem) return setPhotoError(t(`photoErrors.${problem}`));
-    setPhotoError(null);
     const preview = URL.createObjectURL(file);
     setPhoto(preview);
     upload.mutate(file, {
-      onSuccess: (urls) => { setPhoto(urls.avatarUrlMedium ?? preview); URL.revokeObjectURL(preview); },
+      onSuccess: (urls) => {
+        setPhoto(mediaUrl(urls.avatarUrlMedium) ?? preview);
+        URL.revokeObjectURL(preview);
+        queryClient.invalidateQueries({ queryKey: ['me'] });
+      },
       onError: (error) => {
         setPhoto(null);
         URL.revokeObjectURL(preview);
@@ -60,7 +76,7 @@ export function AccountView() {
 
       <div className="flex items-center gap-4">
         <Avatar className={`size-16 ${upload.isPending ? 'opacity-60' : ''}`}>
-          {(photo ?? me.data?.avatarUrlMedium) && <AvatarImage src={(photo ?? me.data?.avatarUrlMedium) as string} alt="" data-testid="avatar-image" />}
+          {(photo ?? mediaUrl(me.data?.avatarUrlMedium)) && <AvatarImage src={(photo ?? mediaUrl(me.data?.avatarUrlMedium)) as string} alt="" data-testid="avatar-image" />}
           <AvatarFallback>{name ? name.slice(0, 1).toUpperCase() : <UserIcon className="size-6" aria-hidden />}</AvatarFallback>
         </Avatar>
         <div className="flex flex-col gap-1">
