@@ -1,7 +1,7 @@
 'use client';
 
 import { isAxiosError } from 'axios';
-import { CameraIcon, ScanBarcodeIcon, SearchIcon } from 'lucide-react';
+import { ScanBarcodeIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
@@ -98,7 +98,7 @@ function Identified({ paint }: { paint: ScanResult }) {
 }
 
 /** Scan pot: find the exact paint from its code, typed or read from one photo of the label. See docs/camera-color-extraction.md, "Improvement 1". */
-export function ScanPot() {
+export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo'; onClose?: () => void }) {
   const t = useTranslations('match');
   const lookup = useLookupPaint();
   const identify = useIdentifyPaint();
@@ -107,7 +107,6 @@ export function ScanPot() {
   const [brandId, setBrandId] = useState<number | null>(null);
   const needsBrand = code.trim() !== '' && !looksLikeBarcode(code.trim());
   const [scanning, setScanning] = useState(false);
-  const [reading, setReading] = useState(false);
 
   const scanned = (barcode: string) => {
     setScanning(false);
@@ -120,6 +119,8 @@ export function ScanPot() {
     if (code.trim() && (!needsBrand || brandId !== null)) lookup.mutate({ text: code, brandId: brandId ?? undefined });
   };
   const results = identify.data?.candidates ?? lookup.data;
+  // A brand was chosen but the code belongs to another one (a barcode ignores the brand): say so instead of leaving it unclear.
+  const mismatch = source === 'code' && brandId !== null ? lookup.data?.find((paint) => paint.brandId !== brandId) : undefined;
   const searched = lookup.isSuccess || identify.isSuccess;
 
   // The answer can be below the screen on a phone: say it arrived and bring it into view.
@@ -133,49 +134,64 @@ export function ScanPot() {
 
   return (
     <div className="flex flex-col gap-4" data-testid="scan-pot">
-      <form className="flex flex-col gap-2" onSubmit={search}>
-        <Select
-          items={(brands.data ?? []).map((brand) => ({ value: brand.id, label: brand.name }))}
-          value={brandId}
-          onValueChange={(next) => setBrandId(next as number | null)}
-        >
-          <SelectTrigger aria-label={t('brandLabel')} data-testid="brand-select">
-            <SelectValue placeholder={t('brandPlaceholder')} />
-          </SelectTrigger>
-          <SelectContent>
-            {(brands.data ?? []).map((brand) => (
-              <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="flex gap-2">
-        <Input aria-label={t('codeLabel')} placeholder={t('codePlaceholder')} maxLength={MAX_CODE_LENGTH} value={code} onChange={(event) => setCode(event.target.value)} data-testid="code-input" />
-        <Button type="submit" disabled={!code.trim() || (needsBrand && brandId === null) || lookup.isPending} data-testid="code-submit">
-          <SearchIcon data-icon="inline-start" />
-          {t('find')}
-        </Button>
-        </div>
-        {needsBrand && brandId === null && <p className="text-xs text-muted-foreground">{t('brandNeeded')}</p>}
-      </form>
-      {scanning ? (
-        <LiveBarcodeScanner onCode={scanned} onClose={() => setScanning(false)} />
-      ) : (
-        <Button variant="outline" className="self-start" onClick={() => { setReading(false); setScanning(true); }} data-testid="scan-barcode">
-          <ScanBarcodeIcon data-icon="inline-start" />
-          {t('scanBarcode')}
-        </Button>
+      {source === 'code' && (
+        <>
+          <section className="flex flex-col gap-2" data-testid="scan-barcode-section">
+            <h2 className="text-sm font-medium">{t('scanBarcodeTitle')}</h2>
+            {scanning ? (
+              <LiveBarcodeScanner onCode={scanned} onClose={() => setScanning(false)} />
+            ) : (
+              <Button size="lg" variant="outline" className="h-14 w-full justify-center text-base" onClick={() => setScanning(true)} data-testid="scan-barcode">
+                <ScanBarcodeIcon data-icon="inline-start" />
+                {t('scanBarcode')}
+              </Button>
+            )}
+          </section>
+          <div role="separator" className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t('orDivider')}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <form className="flex flex-col gap-2" onSubmit={search}>
+            <h2 className="text-sm font-medium">{t('typeCodeTitle')}</h2>
+            <Select
+              items={(brands.data ?? []).map((brand) => ({ value: brand.id, label: brand.name }))}
+              value={brandId}
+              onValueChange={(next) => setBrandId(next as number | null)}
+            >
+              <SelectTrigger aria-label={t('brandLabel')} data-testid="brand-select">
+                <SelectValue placeholder={t('brandPlaceholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {(brands.data ?? []).map((brand) => (
+                  <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Input className="pr-9" aria-label={t('codeLabel')} placeholder={t('codePlaceholder')} maxLength={MAX_CODE_LENGTH} value={code} onChange={(event) => setCode(event.target.value)} data-testid="code-input" />
+                {code && (
+                  <button type="button" className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground" aria-label={t('clearCode')} onClick={() => setCode('')} data-testid="code-clear">
+                    <XIcon className="size-4" aria-hidden />
+                  </button>
+                )}
+              </div>
+              <Button type="submit" disabled={!code.trim() || (needsBrand && brandId === null) || lookup.isPending} data-testid="code-submit">
+                <SearchIcon data-icon="inline-start" />
+                {t('find')}
+              </Button>
+            </div>
+            {needsBrand && brandId === null && <p className="text-xs text-muted-foreground">{t('brandNeeded')}</p>}
+          </form>
+          {mismatch && (
+            <p className="text-sm text-amber-600 dark:text-amber-400" role="alert" data-testid="brand-mismatch">
+              {t('brandMismatch', { found: mismatch.brand, chosen: brands.data?.find((brand) => brand.id === brandId)?.name ?? '' })}
+            </p>
+          )}
+        </>
       )}
-      {reading ? (
-        <LabelCamera busy={identify.isPending} onPhoto={(photo) => identify.mutate(photo, { onSuccess: () => setReading(false) })} onClose={() => setReading(false)} />
-      ) : (
-        <div className="flex flex-col items-start gap-1">
-          <Button variant="outline" disabled={identify.isPending} onClick={() => { setScanning(false); setReading(true); }} data-testid="read-code">
-            <CameraIcon data-icon="inline-start" />
-            {t('readCode')}
-          </Button>
-          <p className="text-xs text-muted-foreground" data-testid="read-code-hint">{t('readCodeHint')}</p>
-        </div>
-      )}
+      {source === 'photo' && <LabelCamera busy={identify.isPending} onPhoto={(photo) => identify.mutate(photo)} onClose={onClose ?? (() => undefined)} />}
       {(lookup.isError || identify.isError) && <p className="text-sm text-destructive" role="alert">{photoFailed ? t('photoError') : t('scanError')}</p>}
       <div ref={resultsView} className="scroll-mt-4 flex flex-col gap-3">
         {searched && results?.length === 0 && <p className="text-center text-muted-foreground" data-testid="scan-none">{t('scanNone')}</p>}

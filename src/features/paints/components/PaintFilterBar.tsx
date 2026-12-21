@@ -132,7 +132,7 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
         <FilterSelect
           label={t('sort.label')}
           value={filters.sort}
-          items={SORTS.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value === 'default' ? defaultSort : value}`)}` }))}
+          items={SORTS.filter((value) => value !== 'category' || !filters.category).map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value === 'default' ? defaultSort : value}`)}` }))}
           onChange={(sort) => sort && onChange({ ...filters, sort: sort as Sort })}
         />
       </div>

@@ -53,7 +53,8 @@
       "defaultExistences": "Añadidas recientemente",
       "name": "Nombre",
       "code": "Código",
-      "color": "Color"
+      "color": "Color",
+      "category": "Categoría"
     },
     "availability": {
       "label": "Disponibilidad",
@@ -133,6 +134,15 @@
     "title": "Identificar",
     "mode": "Modo de identificación",
     "measureMode": "Medir color",
+    "readMode": "Leer código de marca",
+    "hintMeasure": "Apunta la cámara a una pintura o miniatura pintada y buscamos las pinturas más cercanas.",
+    "hintScan": "Busca una pintura por su código de barras o por un código que escribas. Elige la marca si escribes un código de marca.",
+    "hintRead": "Toma una foto del código impreso en un bote (como 70.597 en un Vallejo) y lo leemos por ti.",
+    "orDivider": "o",
+    "typeCodeTitle": "Escribir un código",
+    "scanBarcodeTitle": "Escanear el código de barras",
+    "brandMismatch": "Este código es de {found}, no de {chosen}. Mostramos la pintura encontrada.",
+    "clearCode": "Borrar",
     "scanMode": "Escanear bote",
     "capture": "Capturar",
     "alignHint": "Pon la pintura dentro del recuadro",
@@ -248,6 +258,7 @@
     "deleteTitle": "¿Eliminar «{name}»?",
     "deleteBody": "Esto no se puede deshacer.",
     "deleteError": "No se pudo eliminar la receta. Inténtalo de nuevo.",
+    "backToRecipes": "Volver a Recetas",
     "deleteRecipe": "Eliminar «{name}»",
     "deleted": "Receta eliminada.",
     "convertTitle": "Convertir a otra marca",

@@ -7,6 +7,7 @@ import { QueryErrorToast } from '@/components/query-error-toast';
 import { Toaster } from '@/components/ui/sonner';
 import { ApplySavedLocale } from '@/features/account/components/ApplySavedLocale';
 import { OnboardingProvider } from '@/features/onboarding/components/OnboardingProvider';
+import { TOAST_DURATION_MS } from '@/config/constants';
 import { getQueryClient } from '@/lib/query-client';
 
 /** App-wide client providers: the session, server state (TanStack Query) and toasts. The theme needs none: it is a class on <html>. */
@@ -20,7 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
         </Suspense>
         <QueryErrorToast />
         <OnboardingProvider>{children}</OnboardingProvider>
-        <Toaster position="bottom-center" richColors />
+        <Toaster position="bottom-center" richColors duration={TOAST_DURATION_MS} closeButton />
       </QueryClientProvider>
     </SessionProvider>
   );
