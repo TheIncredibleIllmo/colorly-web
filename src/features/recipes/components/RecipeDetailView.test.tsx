@@ -20,6 +20,16 @@ vi.mock('@/i18n/navigation', () => ({
 const ingredient = { paintId: 1, ratio: 0.5, order: 1, paint: { id: 1, name: 'Red', brand: 'Citadel', hexCode: '#FF0000' } };
 const base = { id: 7, name: 'Flesh', description: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: null };
 
+describe('RecipeDetailView navigation', () => {
+  it('has a back link to the recipe list at the top', () => {
+    recipe.data = { ...base, ingredients: [ingredient], missingIngredients: 0 };
+    renderWithIntl(<RecipeDetailView recipeId={7} />);
+
+    expect(screen.getByTestId('back-to-recipes')).toHaveAttribute('href', '/recipes');
+    expect(screen.getByTestId('back-to-recipes')).toHaveTextContent('Back to Recipes');
+  });
+});
+
 describe('RecipeDetailView and deleted paints', () => {
   it('says nothing when no ingredient was removed', () => {
     recipe.data = { ...base, ingredients: [ingredient], missingIngredients: 0 };
