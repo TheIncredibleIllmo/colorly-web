@@ -52,10 +52,11 @@ export function RecipesView() {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((recipe) => (
-            <li key={recipe.id} className="flex items-stretch gap-2">
-              <Link href={ROUTES.recipe(recipe.id)} data-testid="recipe-card" className="block min-w-0 flex-1">
-                <Card className="transition-colors hover:bg-muted/50">
-                  <CardContent className="flex flex-col gap-2">
+            <li key={recipe.id}>
+              {/* The delete button is part of the card: one box, the recipe on the left and its delete icon on the right. */}
+              <Card className="flex-row items-stretch gap-0 py-0 transition-colors hover:bg-muted/50">
+                <Link href={ROUTES.recipe(recipe.id)} data-testid="recipe-card" className="flex min-w-0 flex-1 flex-col">
+                  <CardContent className="flex flex-col gap-2 py-4">
                     <span className="font-medium">{recipe.name}</span>
                     <span className="flex items-center gap-1">
                       {recipe.swatches.slice(0, CARD_SWATCH_COUNT).map((hex, index) => <Swatch key={index} hex={hex} size="1rem" />)}
@@ -71,11 +72,11 @@ export function RecipesView() {
                       {t('edited', { when: format.relativeTime(new Date(recipe.updatedAt ?? recipe.createdAt), now) })}
                     </span>
                   </CardContent>
-                </Card>
-              </Link>
-              <Button variant="ghost" size="icon" className="h-auto shrink-0 self-stretch text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={t('deleteRecipe', { name: recipe.name })} onClick={() => setDeleting({ id: recipe.id, name: recipe.name })} data-testid="delete-recipe-card">
-                <Trash2Icon aria-hidden />
-              </Button>
+                </Link>
+                <Button variant="ghost" size="icon" className="h-auto shrink-0 self-stretch rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={t('deleteRecipe', { name: recipe.name })} onClick={() => setDeleting({ id: recipe.id, name: recipe.name })} data-testid="delete-recipe-card">
+                  <Trash2Icon aria-hidden />
+                </Button>
+              </Card>
             </li>
           ))}
         </ul>
