@@ -1,6 +1,6 @@
 'use client';
 
-import { LoaderCircleIcon, PencilIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
+import { ArrowLeftIcon, LoaderCircleIcon, PencilIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -53,6 +53,10 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-5" data-testid="recipe-detail">
+      <Link href={ROUTES.recipes} className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground" data-testid="back-to-recipes">
+        <ArrowLeftIcon className="size-4" aria-hidden />
+        {t('backToRecipes')}
+      </Link>
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-lg font-semibold" data-testid="recipe-title">{data.name}</h1>
         {data.description && <p className="text-sm text-muted-foreground">{data.description}</p>}

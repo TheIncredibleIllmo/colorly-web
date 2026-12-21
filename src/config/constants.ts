@@ -5,6 +5,9 @@ export const API_BASE_PATH = '/api/v1';
 /** Every call to the API gives up after this long; the screen then shows its error and a red toast. */
 export const API_TIMEOUT_MS = 7_000;
 
+/** Every toast goes away by itself after this long. */
+export const TOAST_DURATION_MS = 3_000;
+
 /** The 60 s max-age the API sends on catalog reads, see docs/architecture/caching-strategy.md in colorly-api. */
 export const CATALOG_STALE_TIME_MS = 60_000;
 /** A failed read is not retried: a retry would double the wait before the error shows. The screen's Retry button asks again. */

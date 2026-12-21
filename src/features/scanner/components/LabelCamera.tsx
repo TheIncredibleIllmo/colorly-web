@@ -47,7 +47,7 @@ export function LabelCamera({ busy, onPhoto, onClose }: { busy: boolean; onPhoto
   // A chosen photo is cropped first, so the reader gets the code and not the whole picture.
   const cropDialog = (
     <Dialog open={picked !== undefined} onOpenChange={(open) => { if (!open) setPicked(undefined); }}>
-      <DialogContent>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('cropTitle')}</DialogTitle>
           <DialogDescription>{t('cropHint')}</DialogDescription>

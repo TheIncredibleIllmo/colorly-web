@@ -18,14 +18,14 @@ const scanned = (over: object) => ({
   id: 7, brandId: 1, brand: 'Vallejo', name: 'Retarder Medium', brandCode: '70.597', hexCode: null, isInInventory: false, quantity: 0, ...over,
 });
 
-function renderScan(result: object) {
+function renderScan(result: object, source: 'code' | 'photo' = 'code', onClose = vi.fn()) {
   vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
     if (url === '/paints/lookup') return { data: [result] };
     if (url === '/explore/brands') return { data: [{ id: 1, name: 'Vallejo' }] };
     return { data: { topEquivalencies: [] } };
   });
   const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ status: 204 });
-  renderWithIntl(<QueryClientProvider client={new QueryClient()}><ScanPot /></QueryClientProvider>);
+  renderWithIntl(<QueryClientProvider client={new QueryClient()}><ScanPot source={source} onClose={onClose} /></QueryClientProvider>);
   return put;
 }
 
@@ -73,28 +73,26 @@ describe('ScanPot: a paint already in Existences', () => {
 describe('ScanPot: reading the code from the camera', () => {
   beforeEach(() => vi.restoreAllMocks());
 
-  it('opens the camera inside the page, not the phone\'s camera app, and closes it again', async () => {
-    renderScan(scanned({}));
+  it('opens the camera inside the page, not the phone\'s camera app, and asks to close when closed', async () => {
+    const onClose = vi.fn();
+    renderScan(scanned({}), 'photo', onClose);
 
-    await userEvent.click(screen.getByTestId('read-code'));
     expect(await screen.findByTestId('label-camera')).toBeInTheDocument();
     expect(document.querySelector('input[capture]')).toBeNull();
 
     await userEvent.click(screen.getByTestId('close-label-camera'));
-    expect(screen.queryByTestId('label-camera')).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('sends a chosen photo to be read and shows the paints found', async () => {
-    renderScan(scanned({}));
+    renderScan(scanned({}), 'photo');
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { recognizedText: ['70.597'], candidates: [scanned({})] } });
 
-    await userEvent.click(screen.getByTestId('read-code'));
     await userEvent.upload(await screen.findByTestId('photo-input'), new File(['x'], 'label.jpg', { type: 'image/jpeg' }));
     await userEvent.click(await screen.findByTestId('crop-use')); // the person keeps the box's part of the photo
 
     expect(await screen.findByTestId('scan-result')).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/paints/identify', expect.any(FormData));
-    expect(screen.queryByTestId('label-camera')).not.toBeInTheDocument();
   });
 });
 
@@ -115,5 +113,37 @@ describe('ScanPot: the pot count after adding a paint', () => {
     await find();
 
     expect(screen.getByTestId('owned-count')).toHaveTextContent('1 pot');
+  });
+});
+
+describe('ScanPot: typing a code', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('clears the code with the clear icon', async () => {
+    renderScan(scanned({}));
+    await userEvent.type(screen.getByTestId('code-input'), '70.597');
+
+    await userEvent.click(screen.getByTestId('code-clear'));
+
+    expect(screen.getByTestId('code-input')).toHaveValue('');
+    expect(screen.queryByTestId('code-clear')).not.toBeInTheDocument();
+  });
+});
+
+describe('ScanPot: a brand that is not the code\'s brand', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('says which brand the code belongs to when it is not the chosen one', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+      if (url === '/paints/lookup') return { data: [scanned({ brandId: 1, brand: 'Vallejo' })] };
+      if (url === '/explore/brands') return { data: [{ id: 1, name: 'Vallejo' }, { id: 2, name: 'AK' }] };
+      return { data: { topEquivalencies: [] } };
+    });
+    renderWithIntl(<QueryClientProvider client={new QueryClient()}><ScanPot /></QueryClientProvider>);
+    await userEvent.click(screen.getByTestId('brand-select'));
+    await userEvent.click(await screen.findByRole('option', { name: 'AK' }));
+    await find();
+
+    expect(screen.getByTestId('brand-mismatch')).toHaveTextContent('belongs to Vallejo, not AK');
   });
 });

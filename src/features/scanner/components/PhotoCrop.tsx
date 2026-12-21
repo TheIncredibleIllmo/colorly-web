@@ -61,9 +61,10 @@ export function PhotoCrop({ file, onUse, onCancel }: { file: File; onUse: (cropp
 
   return (
     <div className="flex flex-col gap-4">
-      <div ref={frame} className="relative touch-none overflow-hidden rounded-md bg-black select-none">
+      <div className="flex justify-center">
+      <div ref={frame} className="relative inline-block touch-none overflow-hidden rounded-md bg-black select-none">
         {/* eslint-disable-next-line @next/next/no-img-element -- a preview of a file the person chose on this device, not an asset to optimize */}
-        {url && <img src={url} alt="" draggable={false} className="block w-full" data-testid="crop-picture" />}
+        {url && <img src={url} alt="" draggable={false} className="block h-auto max-h-[55dvh] w-auto max-w-full" data-testid="crop-picture" />}
         <div
           className="absolute touch-none cursor-move border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
           style={{ left: `${box.left * 100}%`, top: `${box.top * 100}%`, width: `${box.width * 100}%`, height: `${box.height * 100}%` }}
@@ -79,6 +80,7 @@ export function PhotoCrop({ file, onUse, onCancel }: { file: File; onUse: (cropp
             data-testid="crop-corner"
           />
         </div>
+      </div>
       </div>
       {failed && <p className="text-sm text-destructive" role="alert" data-testid="crop-error">{t('cropError')}</p>}
       <div className="flex justify-end gap-2">

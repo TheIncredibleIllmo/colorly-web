@@ -56,9 +56,16 @@ describe('PaintFilterBar', () => {
     it('offers name, code and color next to the default order', async () => {
       await open(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} />);
 
-      for (const label of ['Sort: Catalog order', 'Sort: Name', 'Sort: Code', 'Sort: Color']) {
+      for (const label of ['Sort: Catalog order', 'Sort: Name', 'Sort: Code', 'Sort: Color', 'Sort: Category']) {
         expect(screen.getByRole('option', { name: label })).toBeInTheDocument();
       }
+    });
+
+    it('does not offer Category once a category is chosen', async () => {
+      await open(<PaintFilterBar filters={{ ...NO_FILTERS, category: 'Model Color' }} onChange={vi.fn()} showBrand={false} />);
+
+      expect(screen.getByRole('option', { name: 'Sort: Name' })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'Sort: Category' })).not.toBeInTheDocument();
     });
 
     it.each([

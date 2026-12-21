@@ -11,7 +11,7 @@ export const NO_COLOR = 'None';
 export const COLOR_FILTERS = [...COLOR_FAMILIES, NO_COLOR] as const;
 export type ColorFamily = (typeof COLOR_FILTERS)[number];
 
-export const SORTS = ['default', 'name', 'code', 'color'] as const;
+export const SORTS = ['default', 'name', 'code', 'color', 'category'] as const;
 export type Sort = (typeof SORTS)[number];
 
 export type Availability = 'any' | 'available' | 'discontinued';

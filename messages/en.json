@@ -53,7 +53,8 @@
       "defaultExistences": "Recently added",
       "name": "Name",
       "code": "Code",
-      "color": "Color"
+      "color": "Color",
+      "category": "Category"
     },
     "availability": {
       "label": "Availability",
@@ -133,6 +134,15 @@
     "title": "Match",
     "mode": "Match mode",
     "measureMode": "Measure color",
+    "readMode": "Read brand code",
+    "hintMeasure": "Point the camera at a paint or a painted miniature and we find the closest paints.",
+    "hintScan": "Find a paint from its barcode or from a code you type. Pick the brand when you type a brand code.",
+    "hintRead": "Take a photo of the code printed on a pot (like 70.597 on a Vallejo paint) and we read it for you.",
+    "orDivider": "or",
+    "typeCodeTitle": "Type a code",
+    "scanBarcodeTitle": "Scan the barcode",
+    "brandMismatch": "This code belongs to {found}, not {chosen}. Showing the paint found.",
+    "clearCode": "Clear",
     "scanMode": "Scan pot",
     "capture": "Capture",
     "alignHint": "Put the paint inside the box",
@@ -248,6 +258,7 @@
     "deleteTitle": "Delete “{name}”?",
     "deleteBody": "This cannot be undone.",
     "deleteError": "The recipe could not be deleted. Try again.",
+    "backToRecipes": "Back to Recipes",
     "deleteRecipe": "Delete “{name}”",
     "deleted": "Recipe deleted.",
     "convertTitle": "Convert to another brand",
