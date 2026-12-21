@@ -53,8 +53,7 @@
       "defaultExistences": "Añadidas recientemente",
       "name": "Nombre",
       "code": "Código",
-      "color": "Color",
-      "category": "Categoría"
+      "color": "Color"
     },
     "availability": {
       "label": "Disponibilidad",

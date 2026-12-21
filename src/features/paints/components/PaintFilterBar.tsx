@@ -56,7 +56,8 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
 }) {
   const t = useTranslations('paints');
   const brands = useExploreBrands();
-  const brandPage = useExploreBrand(showBrand ? filters.brandId : undefined);
+  // A brand's categories are a filter on its own list too, so the brand's page is read whenever a brand is chosen.
+  const brandPage = useExploreBrand(filters.brandId);
   const categories = brandPage.data?.categories ?? [];
   // What the default order is called depends on where you are: the best match of a search, when you saved it, or the catalog's own order.
   const defaultSort = filters.q ? 'defaultSearch' : collection === 'favorites' ? 'defaultFavorites' : collection === 'existences' ? 'defaultExistences' : 'default';
@@ -100,18 +101,18 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
               ]}
               onChange={(brandId) => onChange({ ...filters, brandId: brandId ?? undefined, category: undefined })}
             />
-            {filters.brandId !== undefined && categories.length > 0 && (
-              <FilterSelect
-                label={t('allCategories')}
-                value={filters.category ?? null}
-                items={[
-                  { value: null, label: t('allCategories') },
-                  ...categories.map((category) => ({ value: category.name, label: category.name })),
-                ]}
-                onChange={(category) => onChange({ ...filters, category: category ?? undefined })}
-              />
-            )}
           </>
+        )}
+        {filters.brandId !== undefined && categories.length > 0 && (
+          <FilterSelect
+            label={t('allCategories')}
+            value={filters.category ?? null}
+            items={[
+              { value: null, label: t('allCategories') },
+              ...categories.map((category) => ({ value: category.name, label: category.name })),
+            ]}
+            onChange={(category) => onChange({ ...filters, category: category ?? undefined })}
+          />
         )}
         <ToggleGroup
           aria-label={t('availability.label')}
@@ -132,7 +133,7 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
         <FilterSelect
           label={t('sort.label')}
           value={filters.sort}
-          items={SORTS.filter((value) => value !== 'category' || !filters.category).map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value === 'default' ? defaultSort : value}`)}` }))}
+          items={SORTS.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value === 'default' ? defaultSort : value}`)}` }))}
           onChange={(sort) => sort && onChange({ ...filters, sort: sort as Sort })}
         />
       </div>

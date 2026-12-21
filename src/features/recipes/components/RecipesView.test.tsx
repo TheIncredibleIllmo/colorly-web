@@ -72,4 +72,18 @@ describe('RecipesView', () => {
 
     expect(remove).not.toHaveBeenCalled();
   });
+
+  it('puts the delete button inside the recipe card, on its right', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { total: 1, items: [{ id: 1, name: 'Flesh', swatches: ['#FF0000'], ingredientCount: 2, missingIngredients: 0, createdAt: hourAgo, updatedAt: null }] },
+    });
+    renderWithIntl(<QueryClientProvider client={new QueryClient()}><RecipesView /></QueryClientProvider>);
+
+    const remove = await screen.findByTestId('delete-recipe-card');
+    const card = remove.closest('[data-slot="card"]');
+    const link = card?.querySelector('a');
+    if (!link) throw new Error('the card has no link');
+    expect(link).toHaveAttribute('href', '/recipes/1');
+    expect(link?.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // delete comes after the recipe, on the right
+  });
 });

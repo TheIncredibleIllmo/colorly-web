@@ -6,7 +6,8 @@ import { NO_FILTERS } from '../lib/paintFilters';
 import { PaintFilterBar } from './PaintFilterBar';
 
 vi.mock('../api/useExploreBrands', () => ({ useExploreBrands: () => ({ data: [] }) }));
-vi.mock('../api/useExploreBrand', () => ({ useExploreBrand: () => ({ data: undefined }) }));
+const brandPage = vi.hoisted(() => ({ data: undefined as unknown }));
+vi.mock('../api/useExploreBrand', () => ({ useExploreBrand: () => ({ data: brandPage.data }) }));
 
 describe('PaintFilterBar', () => {
   it('picks a color family', async () => {
@@ -56,15 +57,14 @@ describe('PaintFilterBar', () => {
     it('offers name, code and color next to the default order', async () => {
       await open(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} />);
 
-      for (const label of ['Sort: Catalog order', 'Sort: Name', 'Sort: Code', 'Sort: Color', 'Sort: Category']) {
+      for (const label of ['Sort: Catalog order', 'Sort: Name', 'Sort: Code', 'Sort: Color']) {
         expect(screen.getByRole('option', { name: label })).toBeInTheDocument();
       }
     });
 
-    it('does not offer Category once a category is chosen', async () => {
-      await open(<PaintFilterBar filters={{ ...NO_FILTERS, category: 'Model Color' }} onChange={vi.fn()} showBrand={false} />);
+    it('does not offer Category as a sort: a category is a filter', async () => {
+      await open(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} />);
 
-      expect(screen.getByRole('option', { name: 'Sort: Name' })).toBeInTheDocument();
       expect(screen.queryByRole('option', { name: 'Sort: Category' })).not.toBeInTheDocument();
     });
 
@@ -106,5 +106,27 @@ describe('PaintFilterBar', () => {
     await userEvent.type(screen.getByTestId('paint-search-filter'), 'g');
 
     expect(onChange).toHaveBeenCalledWith('g');
+  });
+
+  describe('the category filter of a brand', () => {
+    it('is offered on a brand list that does not show the brand picker, and picks a category', async () => {
+      brandPage.data = { categories: [{ name: 'Model Color', paintCount: 3 }, { name: 'Air', paintCount: 2 }] };
+      const onChange = vi.fn();
+      renderWithIntl(<PaintFilterBar filters={{ ...NO_FILTERS, brandId: 2 }} onChange={onChange} showBrand={false} />);
+
+      await userEvent.click(screen.getByRole('combobox', { name: 'All categories' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Air' }));
+
+      expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, brandId: 2, category: 'Air' });
+      brandPage.data = undefined;
+    });
+
+    it('is not offered until a brand is chosen', () => {
+      brandPage.data = { categories: [{ name: 'Air', paintCount: 2 }] };
+      renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} />);
+
+      expect(screen.queryByRole('combobox', { name: 'All categories' })).not.toBeInTheDocument();
+      brandPage.data = undefined;
+    });
   });
 });

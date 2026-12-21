@@ -4,7 +4,7 @@ import { isAxiosError } from 'axios';
 import { ScanBarcodeIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -111,25 +111,26 @@ export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo
   const scanned = (barcode: string) => {
     setScanning(false);
     setCode(barcode);
-    lookup.mutate({ text: barcode });
+    lookup.mutate({ text: barcode }, { onSuccess: (found) => announce(found.length) });
   };
 
   const search = (event: FormEvent) => {
     event.preventDefault();
-    if (code.trim() && (!needsBrand || brandId !== null)) lookup.mutate({ text: code, brandId: brandId ?? undefined });
+    if (code.trim() && (!needsBrand || brandId !== null))
+      lookup.mutate({ text: code, brandId: brandId ?? undefined }, { onSuccess: (found) => announce(found.length) });
   };
   const results = identify.data?.candidates ?? lookup.data;
   // A brand was chosen but the code belongs to another one (a barcode ignores the brand): say so instead of leaving it unclear.
   const mismatch = source === 'code' && brandId !== null ? lookup.data?.find((paint) => paint.brandId !== brandId) : undefined;
   const searched = lookup.isSuccess || identify.isSuccess;
 
-  // The answer can be below the screen on a phone: say it arrived and bring it into view.
+  // The answer can be below the screen on a phone: say it arrived and bring it into view. It runs when an answer arrives, not
+  // from an effect: a screen the router keeps alive runs its effects again when you return, and would say it all over again.
   const resultsView = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!results) return;
-    if (results.length > 0) toast.success(t('scanFound', { count: results.length }));
+  const announce = (count: number) => {
+    if (count > 0) toast.success(t('scanFound', { count }));
     resultsView.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  }, [results, t]);
+  };
   const photoFailed = identify.isError && !isAxiosError(identify.error); // the photo could not be prepared, not the API's answer
 
   return (
@@ -191,7 +192,7 @@ export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo
           )}
         </>
       )}
-      {source === 'photo' && <LabelCamera busy={identify.isPending} onPhoto={(photo) => identify.mutate(photo)} onClose={onClose ?? (() => undefined)} />}
+      {source === 'photo' && <LabelCamera busy={identify.isPending} onPhoto={(photo) => identify.mutate(photo, { onSuccess: (found) => announce(found.candidates.length) })} onClose={onClose ?? (() => undefined)} />}
       {(lookup.isError || identify.isError) && <p className="text-sm text-destructive" role="alert">{photoFailed ? t('photoError') : t('scanError')}</p>}
       <div ref={resultsView} className="scroll-mt-4 flex flex-col gap-3">
         {searched && results?.length === 0 && <p className="text-center text-muted-foreground" data-testid="scan-none">{t('scanNone')}</p>}

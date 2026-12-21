@@ -53,8 +53,7 @@
       "defaultExistences": "Recently added",
       "name": "Name",
       "code": "Code",
-      "color": "Color",
-      "category": "Category"
+      "color": "Color"
     },
     "availability": {
       "label": "Availability",

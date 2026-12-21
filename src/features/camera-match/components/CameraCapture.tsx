@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Swatch } from '@/features/paints/components/Swatch';
+import type { PaintMatch } from '@/features/paints/types';
 import { useMatchColor } from '../api/useMatchColor';
 import { CALIBRATION_TTL_MS, GUIDE_BOX_RATIO } from '../constants';
 import { CameraBlocked } from './CameraBlocked';
@@ -33,13 +34,13 @@ export function CameraCapture() {
   const [calibrating, setCalibrating] = useState(false);
   const [referenceError, setReferenceError] = useState<ReferenceProblem | 'read' | null>(null);
 
-  // On a phone the matches are below the camera, out of sight: say they arrived and bring them into view.
+  // On a phone the matches are below the camera, out of sight: say they arrived and bring them into view. It runs when a
+  // capture's answer arrives, not from an effect: a screen the router keeps alive runs its effects again when you return.
   const resultsView = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!match.data) return;
-    if (match.data.length > 0) toast.success(t('matchesReady', { count: match.data.length }));
+  const announce = (matches: PaintMatch[]) => {
+    if (matches.length > 0) toast.success(t('matchesReady', { count: matches.length }));
     resultsView.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  }, [match.data, t]);
+  };
 
   // The light changes: the calibration lapses by itself, and the tag with it.
   useEffect(() => {
@@ -74,7 +75,7 @@ export function CameraCapture() {
       const color = calibration && calibrationHolds(calibration.madeAt, Date.now()) ? applyGains(read, calibration.gains) : read;
       setMeasured(color);
       setStep('idle');
-      match.mutate(color);
+      match.mutate(color, { onSuccess: announce });
     } catch (error) {
       setStep(error instanceof HoldStillError ? 'hold-still' : 'error');
     }
