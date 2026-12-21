@@ -20,6 +20,9 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // The dev tools badge sits over the header's right end and takes the clicks meant for Sign in and the account menu. The browser
+  // tests (colorly-e2e sets E2E_SIGNING_KEY) turn it off; a person's dev server keeps it.
+  devIndicators: process.env.E2E_SIGNING_KEY ? false : { position: 'bottom-left' },
   output: 'standalone', // Azure App Service, see docs/devops/hosting-and-domain.md
   async headers() {
     if (process.env.NODE_ENV !== 'production') return [];
