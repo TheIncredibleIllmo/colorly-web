@@ -20,6 +20,7 @@ pool:
 variables:
   npm_config_cache: $(Pipeline.Workspace)/.npm
   azureServiceConnectionDev: 'colorly-dev-azure'
+  resourceGroupDev: 'colorly-dev'
   webAppNameDev: 'app-colorly-web-dev-mxc-001'
   e2eWebAppNameDev: 'app-colorly-e2e-dev-mxc-001'
   keyVaultNameDev: 'kv-colorly-dev-mxc-001'
@@ -96,6 +97,24 @@ stages:
                     appName: $(e2eWebAppNameDev)
                     package: '$(Pipeline.Workspace)/web-dev/colorly-web-$(Build.BuildId).zip'
 
+                - task: AzureCLI@2
+                  displayName: Clear Next.js route-cache and restart web and E2E apps
+                  inputs:
+                    azureSubscription: $(azureServiceConnectionDev)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      token=$(az account get-access-token --resource https://management.azure.com --query accessToken -o tsv)
+                      for app in "$(webAppNameDev)" "$(e2eWebAppNameDev)"; do
+                        # Next.js 16 cacheComponents writes runtime route-cache under .next/server/route-cache;
+                        # AzureWebApp@1 overlays files without deleting it, which otherwise serves stale chunk hashes.
+                        curl -sS -o /dev/null -w "Clear route-cache on ${app}: HTTP %{http_code}\n" \
+                          -X DELETE -H "Authorization: Bearer ${token}" -H "If-Match: *" \
+                          "https://${app}.scm.azurewebsites.net/api/vfs/site/wwwroot/.next/server/route-cache/?recursive=true" || true
+                        az webapp restart -g "$(resourceGroupDev)" -n "${app}"
+                      done
+
                 - script: |
                     set -euo pipefail
                     for url in \
@@ -121,7 +140,18 @@ stages:
                         exit 1
                       fi
                     done
-                  displayName: Smoke check API, web, and E2E apps (dev)
+                    for host in "$(webUrlDev)" "$(e2eWebUrlDev)"; do
+                      chunks=$(curl -sS "$host/en/explore" | grep -oE '/_next/static/chunks/[^"\\]+\.js' | sort -u)
+                      for chunk in $chunks; do
+                        code=$(curl -sS -o /dev/null -w "%{http_code}" "$host$chunk" || echo "000")
+                        if [ "$code" != "200" ]; then
+                          echo "Chunk smoke check failed: $host$chunk -> HTTP $code" >&2
+                          exit 1
+                        fi
+                      done
+                      echo "All Next.js static chunks verified 200 on $host"
+                    done
+                  displayName: Smoke check API, web, E2E apps, and static chunks (dev)
 
   - stage: E2E
     displayName: Playwright E2E (dev)
