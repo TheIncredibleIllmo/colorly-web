@@ -174,7 +174,7 @@ export const mainTourSteps: Tour[] = [
 
 ## Styling
 
-`TourCard` is a custom component (PrimeReact `Card`/`Button`, per [ui-styling-strategy.md](ui-styling-strategy.md)) passed via `cardComponent` — NextStep renders whatever component you give it instead of a default tooltip, so tour cards use the same design system as the rest of the app rather than NextStep's own default styling.
+`TourCard` is a custom component (shadcn/ui `Card`/`Button`, per [ui-styling-strategy.md](ui-styling-strategy.md)) passed via `cardComponent` — NextStep renders whatever component you give it instead of a default tooltip, so tour cards use the same design system as the rest of the app rather than NextStep's own default styling.
 
 **Narrow screens.** NextStep centers the card on the tab it points at, so on a phone the first and last tabs push it past the screen edge (found on an iPhone, 2026-12-19). `TourCard` measures itself after the library places it and slides the library's holder back inside the screen, 8 px from each edge (`shiftToFit`, CSS `translate`, so the `transform` the library animates is untouched), and slides the arrow the other way so it still points at the tab. The card is also at most `100vw - 2rem` wide.
 

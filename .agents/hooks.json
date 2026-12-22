@@ -1,0 +1,30 @@
+{
+  "protect-main": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-tool-adapter.sh ../.claude/hooks/protect-main.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "pre-commit-checks": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/pre-tool-adapter.sh ../.claude/hooks/pre-commit-checks.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

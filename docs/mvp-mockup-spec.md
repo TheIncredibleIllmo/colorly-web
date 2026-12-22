@@ -528,7 +528,7 @@ Mobile (< 640px)
 
 ### 12. Scanner — the **Scan pot** mode of Match, not a separate route
 
-**Built as**: the *Scan pot* mode of `/[locale]/match` (screen 2): a brand `Select` and a code `Input` ("Find"), "Read code from photo", the result with "Exact — identified from the pot", the closest paints in other brands and **Add to Existences** / "In your Existences". Live barcode scanning with the camera is not built yet. The text below is the original design, kept as the target for that step; there is no `/existences/scan` route. **Purpose**: identify a paint pot with the camera and add it. Full flow: [scan-to-existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/scan-to-existences.md). Like Match (screen 2), it drops the app shell for a full-bleed camera and only renders on phone-class devices.
+**Built as**: the *Scan pot* mode of `/[locale]/match` (screen 2): live camera barcode scanning (`LiveBarcodeScanner`, `barcode-detector` WASM ponyfill), a brand `Select` and a code `Input` ("Find"), "Read code from photo", the result with "Exact — identified from the pot", the closest paints in other brands and **Add to Existences** / "In your Existences". The text below is the original design, kept as the target for that step; there is no `/existences/scan` route. **Purpose**: identify a paint pot with the camera and add it. Full flow: [scan-to-existences.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/scan-to-existences.md). Like Match (screen 2), it drops the app shell for a full-bleed camera and only renders on phone-class devices.
 
 ```
 ┌──────────────────────────────┐

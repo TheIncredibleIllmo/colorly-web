@@ -29,12 +29,13 @@ export const showInfoToast = (title: string) => toast.info(title, { duration: 50
 ```typescript
 // lib/query-client.ts
 import { QueryClient, MutationCache } from '@tanstack/react-query';
+import { QUERY_RETRIES, CATALOG_STALE_TIME_MS } from '@/config/constants';
 import { showErrorToast } from './toast';
 import { parseApiError } from './parseApiError';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 60_000, retry: 2 },
+    queries: { staleTime: CATALOG_STALE_TIME_MS, retry: QUERY_RETRIES, refetchOnWindowFocus: false },
   },
   mutationCache: new MutationCache({
     onError: (error) => {
