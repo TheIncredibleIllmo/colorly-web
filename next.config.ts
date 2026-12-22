@@ -14,6 +14,7 @@ const contentSecurityPolicy = [
   `img-src 'self' data: blob: ${apiUrl} https:`,
   "font-src 'self' data:",
   "media-src 'self' blob:",
+  "worker-src 'self'",
   "frame-ancestors 'none'",
 ].join('; ');
 
@@ -25,8 +26,15 @@ const nextConfig: NextConfig = {
   devIndicators: process.env.E2E_SIGNING_KEY ? false : { position: 'bottom-left' },
   output: 'standalone', // Azure App Service, see docs/devops/hosting-and-domain.md
   async headers() {
-    if (process.env.NODE_ENV !== 'production') return [];
-    return [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }] }];
+    const swHeaders = {
+      source: '/sw.js',
+      headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+    };
+    if (process.env.NODE_ENV !== 'production') return [swHeaders];
+    return [
+      { source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }] },
+      swHeaders,
+    ];
   },
 };
 

@@ -98,16 +98,22 @@ stages:
 
                 - script: |
                     set -euo pipefail
-                    for url in "$(webUrlDev)/en" "$(e2eWebUrlDev)/en"; do
+                    for url in \
+                      "$(apiUrlDev)/health/ready" \
+                      "$(webUrlDev)/en" \
+                      "$(webUrlDev)/manifest.webmanifest" \
+                      "$(e2eWebUrlDev)/en" \
+                      "$(e2eWebUrlDev)/en/login" \
+                      "$(e2eWebUrlDev)/en/explore"; do
                       ok=0
-                      for i in $(seq 1 24); do
+                      for i in $(seq 1 30); do
                         code=$(curl -sS -L -o /dev/null -w "%{http_code}" "$url" || echo "000")
                         if [ "$code" = "200" ]; then
                           echo "Smoke check passed ($url -> 200)"
                           ok=1
                           break
                         fi
-                        echo "Attempt $i/24: $url -> HTTP $code (retrying in 5s)"
+                        echo "Attempt $i/30: $url -> HTTP $code (retrying in 5s)"
                         sleep 5
                       done
                       if [ "$ok" != "1" ]; then
@@ -115,7 +121,7 @@ stages:
                         exit 1
                       fi
                     done
-                  displayName: Smoke check web and E2E apps (dev)
+                  displayName: Smoke check API, web, and E2E apps (dev)
 
   - stage: E2E
     displayName: Playwright E2E (dev)
