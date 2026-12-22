@@ -12,9 +12,9 @@ pool:
 variables:
   npm_config_cache: $(Pipeline.Workspace)/.npm
   azureServiceConnectionDev: 'colorly-dev-azure'
-  webAppNameDev: 'colorly-web-dev-e435'
-  apiUrlDev: 'https://colorly-api-dev-e435.azurewebsites.net'
-  webUrlDev: 'https://colorly-web-dev-e435.azurewebsites.net'
+  webAppNameDev: 'app-colorly-web-dev-mxc-001'
+  apiUrlDev: 'https://app-colorly-api-dev-mxc-001.azurewebsites.net'
+  webUrlDev: 'https://app-colorly-web-dev-mxc-001.azurewebsites.net'
 
 stages:
   - stage: BuildDev
