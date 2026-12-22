@@ -1,0 +1,93 @@
+# Continuous deployment for colorly-web (merge to main -> dev).
+# Registered in Azure DevOps as colorly-web-cd. Uses the colorly-dev-azure Workload Identity Federation connection.
+trigger:
+  branches:
+    include:
+      - main
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  npm_config_cache: $(Pipeline.Workspace)/.npm
+  azureServiceConnectionDev: 'colorly-dev-azure'
+  webAppNameDev: 'colorly-web-dev-e435'
+  apiUrlDev: 'https://colorly-api-dev-e435.azurewebsites.net'
+  webUrlDev: 'https://colorly-web-dev-e435.azurewebsites.net'
+
+stages:
+  - stage: BuildDev
+    displayName: Build standalone bundle (dev)
+    jobs:
+      - job: Build
+        steps:
+          - task: UseNode@1
+            displayName: Install Node.js
+            inputs:
+              version: 24.x
+
+          - task: Cache@2
+            displayName: Cache npm downloads
+            inputs:
+              key: 'npm | "$(Agent.OS)" | package-lock.json'
+              path: $(npm_config_cache)
+
+          - script: npm ci
+            displayName: Install packages
+
+          - script: npm run build
+            displayName: Build Next.js standalone (dev)
+            env:
+              NEXT_PUBLIC_API_URL: $(apiUrlDev)
+              NEXT_PUBLIC_APP_URL: $(webUrlDev)
+
+          - script: |
+              set -euo pipefail
+              mkdir -p .next/standalone/.next
+              cp -R .next/static .next/standalone/.next/static
+              if [ -d public ]; then cp -R public .next/standalone/public; fi
+            displayName: Assemble standalone bundle
+
+          - task: ArchiveFiles@2
+            displayName: Zip standalone bundle
+            inputs:
+              rootFolderOrFile: '.next/standalone'
+              includeRootFolder: false
+              archiveFile: '$(Build.ArtifactStagingDirectory)/colorly-web-$(Build.BuildId).zip'
+
+          - publish: '$(Build.ArtifactStagingDirectory)/colorly-web-$(Build.BuildId).zip'
+            artifact: web-dev
+
+  - stage: DeployDev
+    displayName: Deploy to dev
+    dependsOn: BuildDev
+    jobs:
+      - deployment: DeployDev
+        environment: dev
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureWebApp@1
+                  displayName: Deploy web app to App Service (dev)
+                  inputs:
+                    azureSubscription: $(azureServiceConnectionDev)
+                    appType: webAppLinux
+                    appName: $(webAppNameDev)
+                    package: '$(Pipeline.Workspace)/web-dev/colorly-web-$(Build.BuildId).zip'
+
+                - script: |
+                    set -euo pipefail
+                    for i in $(seq 1 24); do
+                      code=$(curl -sS -L -o /dev/null -w "%{http_code}" "$(webUrlDev)/en" || echo "000")
+                      if [ "$code" = "200" ]; then
+                        echo "Smoke check passed ($(webUrlDev)/en -> 200)"
+                        exit 0
+                      fi
+                      echo "Attempt $i/24: HTTP $code (retrying in 5s)"
+                      sleep 5
+                    done
+                    echo "Smoke check failed for $(webUrlDev)/en" >&2
+                    exit 1
+                  displayName: Smoke check (dev)
