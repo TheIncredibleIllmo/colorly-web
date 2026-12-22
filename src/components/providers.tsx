@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from 'next-auth/react';
 import { type ReactNode, Suspense } from 'react';
 import { QueryErrorToast } from '@/components/query-error-toast';
+import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { Toaster } from '@/components/ui/sonner';
 import { ApplySavedLocale } from '@/features/account/components/ApplySavedLocale';
 import { OnboardingProvider } from '@/features/onboarding/components/OnboardingProvider';
@@ -20,6 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <ApplySavedLocale />
         </Suspense>
         <QueryErrorToast />
+        <ServiceWorkerRegistrar />
         <OnboardingProvider>{children}</OnboardingProvider>
         <Toaster position="bottom-center" richColors duration={TOAST_DURATION_MS} closeButton />
       </QueryClientProvider>

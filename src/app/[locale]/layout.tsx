@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
@@ -11,9 +11,34 @@ import { themeBootScript } from '@/components/theme';
 import { routing } from '@/i18n/routing';
 import '../globals.css';
 
+export const viewport: Viewport = {
+  themeColor: '#0A0A0A',
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://dev.colorly.dev'),
   title: 'Colorly',
   description: 'Find, match and mix miniature paints across brands.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon-180.png', sizes: '180x180', type: 'image/png' }],
+    other: [{ rel: 'mask-icon', url: '/icons/safari-pinned-tab.svg', color: '#0A0A0A' }],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Colorly',
+    startupImage: ['/icons/splash-1170x2532.png'],
+  },
+  openGraph: {
+    title: 'Colorly',
+    description: 'Find, match and mix miniature paints across brands.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Colorly' }],
+  },
   // iOS Safari turns digit runs (a code like 70.951, "728 paints") into phone links before React hydrates, which is a hydration mismatch.
   formatDetection: { telephone: false, email: false, address: false },
 };
