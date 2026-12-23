@@ -31,6 +31,9 @@ export const metadata: Metadata = {
     apple: [{ url: '/icons/apple-touch-icon-180.png', sizes: '180x180', type: 'image/png' }],
     other: [{ rel: 'mask-icon', url: '/icons/safari-pinned-tab.svg', color: '#0A0A0A' }],
   },
+  // Next renders `capable` below as the newer `mobile-web-app-capable` only, and iOS shows a launch screen
+  // (apple-touch-startup-image) only when the Apple-prefixed tag is there.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
