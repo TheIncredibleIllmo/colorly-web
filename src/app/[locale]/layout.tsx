@@ -13,6 +13,8 @@ import '../globals.css';
 
 export const viewport: Viewport = {
   themeColor: '#0A0A0A',
+  // Lets iOS Safari and the standalone PWA populate env(safe-area-inset-*) so the bottom tab bar and header clear system chrome.
+  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
@@ -68,7 +70,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             <Suspense>
               <AppHeader />
             </Suspense>
-            <main className="mx-auto w-full max-w-5xl p-4 pb-20 md:pb-4">{children}</main>
+            <main className="mx-auto w-full max-w-5xl p-4 pb-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+1.5rem)] md:pb-4">{children}</main>
             <Suspense>
               <BottomNav />
             </Suspense>

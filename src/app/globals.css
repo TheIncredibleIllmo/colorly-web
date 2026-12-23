@@ -43,6 +43,9 @@
 /* Neutral surfaces, one indigo accent. Status colors are the 700 shades in light mode so small badge text passes AA. */
 :root {
   --radius: 0.625rem;
+  /* Height of the phone bottom tab bar's interactive row (excluding the safe-area inset below it).
+     Shared by BottomNav and <main>'s bottom padding so the last item is never hidden behind the bar. */
+  --bottom-nav-height: 3.5rem;
   --background: oklch(1 0 0); /* #ffffff */
   --foreground: oklch(0.145 0 0); /* #0a0a0a */
   --card: oklch(1 0 0);
@@ -103,7 +106,7 @@
     @apply font-sans;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply min-h-dvh bg-background text-foreground;
   }
   /* Tailwind resets buttons to the arrow; anything that can be pressed shows the hand (a disabled one does not). */
   button:not(:disabled),
