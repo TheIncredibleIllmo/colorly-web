@@ -19,6 +19,8 @@ const SCREENS: { size: string; width: number; height: number; ratio: 2 | 3 }[] =
   { size: '1242x2688', width: 414, height: 896, ratio: 3 }, // iPhone XS Max, 11 Pro Max
   { size: '1284x2778', width: 428, height: 926, ratio: 3 }, // iPhone 12 Pro Max, 13 Pro Max, 14 Plus
   { size: '1290x2796', width: 430, height: 932, ratio: 3 }, // iPhone 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus
+  { size: '1260x2736', width: 420, height: 912, ratio: 3 }, // iPhone Air
+  { size: '1320x2868', width: 440, height: 956, ratio: 3 }, // iPhone 16 Pro Max, 17 Pro Max
   { size: '1536x2048', width: 768, height: 1024, ratio: 2 }, // iPad (portrait)
 ];
 
