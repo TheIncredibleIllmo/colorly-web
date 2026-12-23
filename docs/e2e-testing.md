@@ -2,7 +2,11 @@
 
 The browser tests live in their own repo, [colorly-e2e](https://github.com/TheIncredibleIllmo/colorly-e2e), with their own pipeline (`colorly-e2e-ci`). How to run them, how they sign in without Microsoft and how the fake camera works: [colorly-e2e's docs](https://github.com/TheIncredibleIllmo/colorly-e2e/blob/main/docs/running-the-tests.md). The overall plan is in [testing-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/testing/testing-strategy.md).
 
-The suite runs in this repo's CD pipeline **before** anything is deployed: it starts the API and this web app on the build agent and deploys only if every journey passes. Pull request checks stay lint, types, unit tests and a build.
+The suite runs in this repo's CD pipeline **before** anything is deployed: it starts the API and this web app **locally on the build agent** (not against the already-deployed `dev` environment) and deploys only if every journey passes. Pull request checks stay lint, types, unit tests and a build.
+
+### Cross-repo merge order and deadlock escape hatch
+
+Because CD runs `colorly-e2e@main` against this commit plus the other app repo's `main`, merge additive changes in order: **`colorly-api` → `colorly-web` → `colorly-e2e`**. If a coordinated breaking change across repos ever deadlocks (for example, renaming a `data-testid` or API field while old tests on `colorly-e2e@main` still expect the old value), trigger a manual CD run in Azure DevOps with **`runE2E` unchecked** to deploy the first repo, then merge the companion repo (which runs the full E2E suite automatically on merge).
 
 ## What this app provides for them
 

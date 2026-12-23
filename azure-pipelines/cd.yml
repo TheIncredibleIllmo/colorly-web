@@ -13,6 +13,12 @@ trigger:
       - .agents/**
 pr: none
 
+parameters:
+  - name: runE2E
+    displayName: Run Playwright E2E before deploying (disable only to break a cross-repo deadlock)
+    type: boolean
+    default: true
+
 resources:
   repositories:
     - repository: api
@@ -50,10 +56,11 @@ stages:
           - checkout: api
           - checkout: e2e
 
-          - task: UseDotNet@2
-            displayName: Install .NET SDK
-            inputs:
-              version: 10.0.x
+          - ${{ if eq(parameters.runE2E, true) }}:
+              - task: UseDotNet@2
+                displayName: Install .NET SDK
+                inputs:
+                  version: 10.0.x
 
           - task: UseNode@1
             displayName: Install Node.js
@@ -66,7 +73,12 @@ stages:
               key: 'npm | "$(Agent.OS)" | colorly-web/package-lock.json'
               path: $(npm_config_cache)
 
-          - template: azure-pipelines/templates/local-e2e.yml@e2e
+          - ${{ if eq(parameters.runE2E, true) }}:
+              - template: azure-pipelines/templates/local-e2e.yml@e2e
+          - ${{ else }}:
+              - script: npm ci
+                displayName: Install packages (E2E skipped)
+                workingDirectory: $(Pipeline.Workspace)/s/colorly-web
 
           # A clean build: the browser-test build above had the local addresses baked in, and none of it may be reused.
           - script: |

@@ -25,10 +25,21 @@ declare module 'next-auth/jwt' {
 }
 
 // ---- Entra External ID (the real sign-in) --------------------------------------------------------------------------
-// Entra External ID uses {tenant}.ciamlogin.com, so the built-in provider's issuer is overridden.
+// Entra External ID uses {tenant}.ciamlogin.com for its OIDC issuer claim (`iss`). Setting ENTRA_SUBDOMAIN (e.g.
+// `colorlydev`, or a custom Front Door host like `sso.colorly.dev`) overrides only the browser-visible authorize URL
+// so users never see the raw tenant GUID in the address bar, while OIDC discovery and token validation stay on `issuer`.
 const TENANT = process.env.ENTRA_TENANT_ID ?? '';
 const ENTRA_BASE = `https://${TENANT}.ciamlogin.com/${TENANT}`;
 const API_SCOPE = process.env.ENTRA_API_SCOPE ?? `api://colorly-api/${API_USER_SCOPE}`;
+
+export function entraAuthorizationUrl(tenantId: string, subdomain?: string): string | undefined {
+  const value = subdomain?.trim();
+  if (!value || !tenantId) return undefined;
+  const host = value.includes('.') ? value : `${value}.ciamlogin.com`;
+  return `https://${host}/${tenantId}/oauth2/v2.0/authorize`;
+}
+
+const ENTRA_AUTHORIZE_URL = entraAuthorizationUrl(TENANT, process.env.ENTRA_SUBDOMAIN);
 
 // ---- The test sign-in (Playwright) ---------------------------------------------------------------------------------
 // With E2E_SIGNING_KEY set, a "credentials" provider signs a person in with no Microsoft page, and the app mints the
@@ -71,7 +82,10 @@ const providers = E2E_KEY
         clientSecret: process.env.ENTRA_CLIENT_SECRET,
         issuer: `${ENTRA_BASE}/v2.0`,
         // offline_access is what makes Entra issue a refresh token at all.
-        authorization: { params: { scope: `openid profile email offline_access ${API_SCOPE}` } },
+        authorization: {
+          ...(ENTRA_AUTHORIZE_URL ? { url: ENTRA_AUTHORIZE_URL } : {}),
+          params: { scope: `openid profile email offline_access ${API_SCOPE}` },
+        },
       }),
     ];
 
