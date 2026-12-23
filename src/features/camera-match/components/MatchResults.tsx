@@ -1,21 +1,27 @@
 'use client';
 
 import { FlaskConicalIcon } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PaintMarks } from '@/components/paint-marks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { recipeNewWithPaintRoute } from '@/config/routes';
-import { PaintDetailDialog } from '@/features/paints/components/PaintDetailDialog';
+import { marksOf, PaintDetailDialog } from '@/features/paints/components/PaintDetailDialog';
 import { Swatch } from '@/features/paints/components/Swatch';
 import type { PaintMatch } from '@/features/paints/types';
 import { Link } from '@/i18n/navigation';
 import { MATCH_RESULT_COUNT } from '../constants';
+import type { Rgb } from '../lib/extractColor';
+import { hexOf } from '../lib/hexCode';
+import { MixSuggestionsSection } from './MixSuggestionsSection';
 
 /** The ranked matches with a confidence score each; a row opens the paint's details or starts a recipe with it. See docs/mvp-mockup-spec.md, screen 2. */
-export function MatchResults({ matches, pending }: { matches?: PaintMatch[]; pending: boolean }) {
+export function MatchResults({ matches, pending, measured }: { matches?: PaintMatch[]; pending: boolean; measured?: Rgb }) {
   const t = useTranslations('match');
+  const { status } = useSession();
   const [openPaintId, setOpenPaintId] = useState<number>();
   if (pending)
     return (
@@ -24,42 +30,48 @@ export function MatchResults({ matches, pending }: { matches?: PaintMatch[]; pen
       </div>
     );
   if (!matches) return null;
-  if (matches.length === 0) return <p className="py-4 text-center text-muted-foreground">{t('noMatches')}</p>;
+  const openMatch = matches.find((match) => match.paintId === openPaintId);
   return (
     <>
-      <ol className="flex flex-col" aria-label={t('results')} data-testid="match-results">
-        {matches.map((match) => (
-          <li key={match.paintId} className="flex items-center border-b" data-testid="match-row">
-            <button
-              type="button"
-              className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
-              onClick={() => setOpenPaintId(match.paintId)}
-              data-testid="match-open"
-            >
-              <Swatch hex={match.hexCode} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="line-clamp-2 break-words font-medium">{match.name}</span>
-                <span className="line-clamp-2 break-words text-sm text-muted-foreground">{[match.brand, match.category].filter(Boolean).join(' · ')}</span>
-              </span>
-              {match.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
-              <Badge variant="info" data-testid="match-confidence">{t('confidence', { percent: Math.round(match.confidence) })}</Badge>
-            </button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="mr-1 shrink-0"
-              nativeButton={false}
-              render={<Link href={recipeNewWithPaintRoute(match.paintId)} />}
-              aria-label={t('addToRecipeOf', { name: match.name })}
-              title={t('addToRecipe')}
-              data-testid="match-add-to-recipe"
-            >
-              <FlaskConicalIcon aria-hidden />
-            </Button>
-          </li>
-        ))}
-      </ol>
-      <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} />
+      {matches.length === 0 ? (
+        <p className="py-4 text-center text-muted-foreground">{t('noMatches')}</p>
+      ) : (
+        <ol className="flex flex-col" aria-label={t('results')} data-testid="match-results">
+          {matches.map((match) => (
+            <li key={match.paintId} className="flex items-center border-b" data-testid="match-row">
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
+                onClick={() => setOpenPaintId(match.paintId)}
+                data-testid="match-open"
+              >
+                <Swatch hex={match.hexCode} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="line-clamp-2 break-words font-medium">{match.name}</span>
+                  <span className="line-clamp-2 break-words text-sm text-muted-foreground">{[match.brand, match.category].filter(Boolean).join(' · ')}</span>
+                </span>
+                <PaintMarks inExistences={match.inExistences} isFavorite={match.isFavorite} />
+                {match.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
+                <Badge variant="info" data-testid="match-confidence">{t('confidence', { percent: Math.round(match.confidence) })}</Badge>
+              </button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="mr-1 shrink-0"
+                nativeButton={false}
+                render={<Link href={recipeNewWithPaintRoute(match.paintId)} />}
+                aria-label={t('addToRecipeOf', { name: match.name })}
+                title={t('addToRecipe')}
+                data-testid="match-add-to-recipe"
+              >
+                <FlaskConicalIcon aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {status === 'authenticated' && measured && <MixSuggestionsSection key={hexOf(measured)} color={measured} />}
+      <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} marks={marksOf(openMatch)} />
     </>
   );
 }

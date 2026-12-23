@@ -54,6 +54,9 @@ export function usePaintToggles() {
         Promise.all([
           queryClient.invalidateQueries({ queryKey: [COLLECTION_KEYS.favorites] }),
           queryClient.invalidateQueries({ queryKey: [COLLECTION_KEYS.existences] }),
+          queryClient.invalidateQueries({ queryKey: ['paints', 'detail'] }),
+          queryClient.invalidateQueries({ queryKey: ['paints', 'harmonies'] }),
+          queryClient.invalidateQueries({ queryKey: ['match', 'color'] }),
           queryClient.invalidateQueries({
             queryKey: ['paints', 'list'],
             predicate: (query) => {

@@ -12,3 +12,8 @@ export const RECIPE_PAGE_SIZE = 20;
 export const PICKER_RESULT_COUNT = 8;
 /** Swatch dots a recipe card shows at most. */
 export const CARD_SWATCH_COUNT = 6;
+/** Dimensions of the exported recipe picture (4:5 portrait PNG). */
+export const RECIPE_CARD_WIDTH = 1080;
+export const RECIPE_CARD_HEIGHT = 1350;
+/** Small watermark shown at the bottom of the exported recipe picture. */
+export const RECIPE_CARD_BRAND_MARK = 'Colorly';

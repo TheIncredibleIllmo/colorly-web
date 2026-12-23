@@ -8,6 +8,7 @@ import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { TelemetryProvider } from '@/components/telemetry-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { ApplySavedLocale } from '@/features/account/components/ApplySavedLocale';
+import { OfflineSync } from '@/features/offline/components/OfflineSync';
 import { OnboardingProvider } from '@/features/onboarding/components/OnboardingProvider';
 import { TOAST_DURATION_MS } from '@/config/constants';
 import { getQueryClient } from '@/lib/query-client';
@@ -24,6 +25,7 @@ export function Providers({ children }: { children: ReactNode }) {
         </Suspense>
         <QueryErrorToast />
         <ServiceWorkerRegistrar />
+        <OfflineSync />
         <OnboardingProvider>{children}</OnboardingProvider>
         <Toaster position="bottom-center" richColors duration={TOAST_DURATION_MS} closeButton />
       </QueryClientProvider>

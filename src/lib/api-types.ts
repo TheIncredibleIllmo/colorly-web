@@ -126,6 +126,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/paints/imports/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many catalog imports there are, for "Page 1 of N" (Admin) */
+        get: operations["CountCatalogImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many users match a name or email search, for "Page 1 of N" (Admin) */
+        get: operations["CountUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/paints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft-delete a paint (Admin) */
+        delete: operations["DeletePaint"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/paints/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Soft-delete paints (Admin). Returns which were deleted and which were not found or already deleted. */
+        post: operations["DeletePaints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/paints/imports/{id}": {
         parameters: {
             query?: never;
@@ -135,6 +203,23 @@ export interface paths {
         };
         /** Import progress and failed rows (Admin) */
         get: operations["GetCatalogImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who changed what as an Admin, newest first (Admin) */
+        get: operations["ListAdminActions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -281,6 +366,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/shopping-list/from-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the paints your recipes need and you don't own: one recipe with ?recipeId=, or all of them */
+        post: operations["AddRecipePaintsToShoppingList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/shopping-list/{paintId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add a paint to your shopping list, or set how many pots to buy with ?quantity= */
+        put: operations["AddToShoppingList"];
+        post?: never;
+        /** Take a paint off your shopping list (a paint that isn't there is fine) */
+        delete: operations["RemoveFromShoppingList"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/shopping-list/{paintId}/bought": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bought: take the paint off your shopping list and add its pots to your Existences */
+        post: operations["BuyShoppingListItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/shopping-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your shopping list, by brand and code */
+        get: operations["GetShoppingList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/{id}/convert": {
         parameters: {
             query?: never;
@@ -330,6 +484,43 @@ export interface paths {
         post?: never;
         /** Delete your recipe */
         delete: operations["DeleteRecipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your projects, newest first, with how many steps are done */
+        get: operations["ListMyProjects"];
+        put?: never;
+        /** Create a painting project with its steps in order (private to you) */
+        post: operations["CreateProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of your projects with its steps (someone else's is 404) */
+        get: operations["GetProject"];
+        /** Replace your project's name, notes and steps, including which steps are done */
+        put: operations["UpdateProject"];
+        post?: never;
+        /** Delete your project */
+        delete: operations["DeleteProject"];
         options?: never;
         head?: never;
         patch?: never;
@@ -387,6 +578,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/paints/suggest-mixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** How to reach a color with paints you own: the closest one alone, and two-paint mixes that come closer */
+        post: operations["SuggestMixes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/inventory/{paintId}": {
         parameters: {
             query?: never;
@@ -405,6 +613,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/inventory/{paintId}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add pots of a paint with ?delta=, or take them away with a negative one; at zero the paint leaves your Existences */
+        post: operations["AdjustInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/inventory": {
         parameters: {
             query?: never;
@@ -414,6 +639,40 @@ export interface paths {
         };
         /** Your Existences (paints you own), filtered like Explore; most recently added first unless sorted */
         get: operations["ListInventory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/inventory/{paintId}/low": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a paint you own as running low with ?isLow=true, which also puts it on your shopping list */
+        put: operations["SetLowStock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paints/{id}/harmonies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paints for the shadow, the highlight and the contrasting colors of a paint; ?owned=true looks only in your Existences */
+        get: operations["GetPaintHarmonies"];
         put?: never;
         post?: never;
         delete?: never;
@@ -448,8 +707,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The closest paints to a color, across all brands */
+        /** The closest paints to a color, across all brands; signed in, each says whether it is a favorite or in your Existences */
         post: operations["MatchColor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{container}/{blob}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a profile photo or a brand logo */
+        get: operations["GetMedia"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -596,6 +872,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminActionDto: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            occurredAt: string;
+            userId: string;
+            /** @description Null when the account is no longer in the database. */
+            username?: null | string;
+            /** @description The route's name, such as AssignRole or DeletePaints. */
+            action: string;
+            /** @description The address called; it holds the id of what was changed. */
+            path: string;
+            /**
+             * Format: int32
+             * @description The HTTP answer: 2xx done, 4xx refused, 500 failed.
+             */
+            statusCode: number;
+        };
         /** @description The body of the request: the role to give, Painter or Admin. */
         AssignRoleRequest: {
             role: string;
@@ -603,6 +897,11 @@ export interface components {
         AvatarUrlsDto: {
             avatarUrlSmall: null | string;
             avatarUrlMedium: null | string;
+        };
+        /** @description How many pots of the paint you own now. */
+        BoughtDto: {
+            /** Format: int32 */
+            potsOwned: number;
         };
         /** @description A brand as an Admin edits it: retired ones (IsActive false) included. */
         BrandAdminDto: {
@@ -720,10 +1019,20 @@ export interface components {
             /** @description The bottles; on an edit this is the whole set. Leave out for a paint whose bottles are not known. */
             packages?: null | components["schemas"]["PackageFields"][];
         };
+        CreateProjectCommand: {
+            name: string;
+            notes?: null | string;
+            steps: components["schemas"]["ProjectStepInput"][];
+        };
         CreateRecipeCommand: {
             name: string;
             description?: null | string;
             ingredients: components["schemas"]["RecipeIngredientInput"][];
+        };
+        /** @description Soft-deletes several paints at once (sp_DeletePaints). Deleted paints leave every list and the search. */
+        DeletePaintsCommand: {
+            ids: number[];
+            adminId: string;
         };
         /** @description A brand tile on the first Explore level. */
         ExploreBrandDto: {
@@ -752,6 +1061,14 @@ export interface components {
             /** @description Up to five hex colors to paint the tile with, in the brand's own order. */
             sampleHexCodes: string[];
         };
+        HarmonyDto: {
+            /** @description Shadow, Highlight, Complementary or Triadic (twice, one for each side). */
+            kind: string;
+            /** @description The color looked for, or the nearest one a screen can show. */
+            targetHex: string;
+            /** @description The closest paints, nearest first. */
+            matches: components["schemas"]["PaintMatchDto"][];
+        };
         HealthCheckResultDto: {
             name: string;
             status: string;
@@ -774,6 +1091,10 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        ImportCountDto: {
+            /** Format: int32 */
+            total: number;
+        };
         InventoryItemDto: {
             /** Format: int32 */
             paintId: number;
@@ -794,6 +1115,8 @@ export interface components {
              * @description How many pots of this paint you own.
              */
             quantity: number;
+            /** @description You marked it as running low. */
+            isLow: boolean;
         };
         /** @description The color read from a photo. All three channels are required, so a missing one is not read as 0. */
         MatchColorQuery: {
@@ -811,6 +1134,25 @@ export interface components {
             avatarUrlSmall: null | string;
             avatarUrlMedium: null | string;
         };
+        /** @description One paint of a mix: how many parts of it, and the same as a share of the whole, ready for a recipe. */
+        MixPaintDto: {
+            /** Format: int32 */
+            paintId: number;
+            brand: string;
+            brandCode: null | string;
+            name: string;
+            nameEs: null | string;
+            hexCode: string;
+            /** Format: int32 */
+            parts: number;
+            /** Format: double */
+            ratio: number;
+        };
+        MixSuggestionsDto: {
+            single: null | components["schemas"]["PaintMatchDto"];
+            /** @description Two-paint mixes that come closer than Single, best first. Often empty: then Single is the answer. */
+            mixes: components["schemas"]["SuggestedMixDto"][];
+        };
         /**
          * @description One bottle of a paint. Most paints come in one size; primers and auxiliary products come in several (17, 60,
          *     250 ml), each with its own barcode and often its own printed code.
@@ -825,6 +1167,11 @@ export interface components {
             packageCode?: null | string;
             barcode?: null | string;
         };
+        PaginatedAdminActions: {
+            items: components["schemas"]["AdminActionDto"][];
+            /** Format: int32 */
+            total: number;
+        };
         PaginatedInventory: {
             items: components["schemas"]["InventoryItemDto"][];
             /** Format: int32 */
@@ -835,8 +1182,18 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        PaginatedProjects: {
+            items: components["schemas"]["ProjectSummaryDto"][];
+            /** Format: int32 */
+            total: number;
+        };
         PaginatedRecipes: {
             items: components["schemas"]["RecipeSummaryDto"][];
+            /** Format: int32 */
+            total: number;
+        };
+        PaginatedShoppingList: {
+            items: components["schemas"]["ShoppingListItemDto"][];
             /** Format: int32 */
             total: number;
         };
@@ -963,6 +1320,10 @@ export interface components {
             confidence: number;
             /** @description Imperceptible, ExcellentMatch, GoodMatch or PoorMatch. */
             matchQuality: string;
+            /** @description Null when the caller is not signed in, and where the route does not say (converting a recipe). */
+            isFavorite?: null | boolean;
+            /** @description In the caller's Existences. Null in the same cases as IsFavorite. */
+            inExistences?: null | boolean;
         };
         /** @description One bottle of a paint: its size, the code printed on it and its barcode. */
         PaintPackageDto: {
@@ -1022,6 +1383,12 @@ export interface components {
             releasedYear?: null | number;
             isDiscontinued: boolean;
         };
+        PaintsDeleted: {
+            /** @description The paints deleted now. */
+            deleted: number[];
+            /** @description The requested paints that do not exist or were already deleted. */
+            notDeleted: number[];
+        };
         /** @description A paint with the bottles it is sold in. */
         PaintWithPackagesDto: {
             packages?: components["schemas"]["PaintPackageDto"][];
@@ -1052,6 +1419,11 @@ export interface components {
             releasedYear?: null | number;
             isDiscontinued: boolean;
         };
+        /** @description How many pots you own now; 0 means the paint left your Existences. */
+        PotsOwnedDto: {
+            /** Format: int32 */
+            quantity: number;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -1059,6 +1431,65 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        ProjectDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            notes: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            steps: components["schemas"]["ProjectStepDto"][];
+        };
+        /** @description One step as it is shown. The names are null when the paint left the catalog or you deleted the recipe. */
+        ProjectStepDto: {
+            stage: string;
+            note?: null | string;
+            isDone: boolean;
+            /** Format: int32 */
+            paintId?: null | number;
+            paintName?: null | string;
+            paintNameEs?: null | string;
+            paintBrand?: null | string;
+            paintCode?: null | string;
+            paintHex?: null | string;
+            /** @description The step's paint is in your Existences. */
+            inExistences: boolean;
+            /** Format: int32 */
+            recipeId?: null | number;
+            recipeName?: null | string;
+        };
+        /**
+         * @description One step; steps are done in the order they are sent. Stage is one of ProjectFields.Stages. A step uses a paint, one of
+         *     your recipes, or neither, never both.
+         */
+        ProjectStepInput: {
+            stage: string;
+            /** Format: int32 */
+            paintId?: null | number;
+            /** Format: int32 */
+            recipeId?: null | number;
+            note?: null | string;
+            /** @default false */
+            isDone: boolean;
+        };
+        /** @description One project card; Swatches are the colors of its steps' paints, in order. The steps themselves come from GET /projects/{id}. */
+        ProjectSummaryDto: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            notes: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            /** Format: int32 */
+            stepCount: number;
+            /** Format: int32 */
+            doneCount: number;
+            swatches: string[];
         };
         RecipeDto: {
             /** Format: int32 */
@@ -1070,8 +1501,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             ingredients: components["schemas"]["RecipeIngredientDto"][];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @default 0
+             */
             missingIngredients: number;
+            predictedHex?: null | string;
         };
         RecipeIngredientDto: {
             /** Format: int32 */
@@ -1081,6 +1516,8 @@ export interface components {
             ratio: number;
             /** Format: int32 */
             order: number;
+            /** @default false */
+            inExistences: boolean;
         };
         RecipeIngredientInput: {
             /** Format: int32 */
@@ -1090,7 +1527,16 @@ export interface components {
             /** Format: int32 */
             order: number;
         };
-        /** @description One recipe card. The ingredients themselves come from GET /recipes/{id}. */
+        RecipePaintsAddedDto: {
+            /**
+             * Format: int32
+             * @description Paints put on the list: needed by the recipes, not owned, and not on the list before.
+             */
+            added: number;
+            /** @description The list filled up before all of them fit. */
+            limitReached: boolean;
+        };
+        /** @description One recipe card. The ingredients themselves come from GET /recipes/{id}. MissingIngredients counts the lines hidden because an Admin deleted their paint. */
         RecipeSummaryDto: {
             /** Format: int32 */
             id: number;
@@ -1103,7 +1549,10 @@ export interface components {
             /** Format: int32 */
             ingredientCount: number;
             swatches: string[];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @default 0
+             */
             missingIngredients: number;
         };
         ReindexSearchResult: {
@@ -1113,6 +1562,52 @@ export interface components {
         /** @description The language the caller chose, kept so the app can open in it on another device. */
         SetPreferredLocaleCommand: {
             locale: string;
+        };
+        ShoppingListItemDto: {
+            /** Format: int32 */
+            paintId: number;
+            name: string;
+            nameEs?: null | string;
+            brand: string;
+            brandCode?: null | string;
+            category?: null | string;
+            finish?: null | string;
+            hexCode?: null | string;
+            isDiscontinued: boolean;
+            /**
+             * Format: int32
+             * @description How many pots to buy.
+             */
+            quantity: number;
+            /** Format: date-time */
+            addedAt: string;
+            /**
+             * Format: int32
+             * @description How many pots you own already; 0 when the paint is not in your Existences.
+             */
+            potsOwned: number;
+            /** @description You own it and marked it as running low. */
+            isLow: boolean;
+        };
+        SuggestedMixDto: {
+            /** @description The two paints and their parts. */
+            paints: components["schemas"]["MixPaintDto"][];
+            /** @description The color the mix should give: an estimate to try on a palette. */
+            resultHex: string;
+            /**
+             * Format: double
+             * @description How far the estimate is from the color asked for; lower is closer.
+             */
+            deltaE: number;
+        };
+        /** @description The color to reach. All three channels are required, so a missing one is not read as 0. */
+        SuggestMixesQuery: {
+            /** Format: int32 */
+            r: number;
+            /** Format: int32 */
+            g: number;
+            /** Format: int32 */
+            b: number;
         };
         /** @description The whole brand, as the Admin form sends it. IsActive false retires it from the pickers; its paints stay. */
         UpdateBrandCommand: {
@@ -1150,10 +1645,19 @@ export interface components {
             /** @description The bottles; on an edit this is the whole set. Leave out for a paint whose bottles are not known. */
             packages?: null | components["schemas"]["PackageFields"][];
         };
+        UpdateProjectCommand: {
+            name: string;
+            notes?: null | string;
+            steps: components["schemas"]["ProjectStepInput"][];
+        };
         UpdateRecipeCommand: {
             name: string;
             description?: null | string;
             ingredients: components["schemas"]["RecipeIngredientInput"][];
+        };
+        UserCountDto: {
+            /** Format: int32 */
+            total: number;
         };
         /** @description A user as an Admin sees them. Email is personal data: this goes only to Admin routes. */
         UserDto: {
@@ -1198,6 +1702,7 @@ export interface operations {
                 owned?: boolean;
                 favorite?: boolean;
                 sort?: string;
+                reverse?: boolean;
                 skip?: number;
                 take?: number;
             };
@@ -1776,6 +2281,200 @@ export interface operations {
             };
         };
     };
+    CountCatalogImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCountDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CountUsers: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserCountDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeletePaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeletePaints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletePaintsCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaintsDeleted"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetCatalogImport: {
         parameters: {
             query?: never;
@@ -1825,6 +2524,56 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListAdminActions: {
+        parameters: {
+            query?: {
+                skip?: number;
+                take?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAdminActions"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2368,6 +3117,295 @@ export interface operations {
             };
         };
     };
+    AddRecipePaintsToShoppingList: {
+        parameters: {
+            query?: {
+                recipeId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePaintsAddedDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddToShoppingList: {
+        parameters: {
+            query?: {
+                quantity?: number;
+            };
+            header?: never;
+            path: {
+                paintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveFromShoppingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    BuyShoppingListItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoughtDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetShoppingList: {
+        parameters: {
+            query?: {
+                skip?: number;
+                take?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedShoppingList"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ConvertRecipe: {
         parameters: {
             query?: {
@@ -2529,6 +3567,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2714,6 +3761,292 @@ export interface operations {
             };
         };
     };
+    ListMyProjects: {
+        parameters: {
+            query?: {
+                skip?: number;
+                take?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProjects"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProjectCommand"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     FavoritePaint: {
         parameters: {
             query?: never;
@@ -2761,6 +4094,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2946,6 +4288,66 @@ export interface operations {
             };
         };
     };
+    SuggestMixes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestMixesQuery"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixSuggestionsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     AddToInventory: {
         parameters: {
             query?: {
@@ -3002,6 +4404,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveFromInventory: {
@@ -3042,6 +4453,75 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdjustInventory: {
+        parameters: {
+            query: {
+                delta: number;
+            };
+            header?: never;
+            path: {
+                paintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PotsOwnedDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3100,6 +4580,124 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetLowStock: {
+        parameters: {
+            query: {
+                isLow: boolean;
+            };
+            header?: never;
+            path: {
+                paintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPaintHarmonies: {
+        parameters: {
+            query?: {
+                owned?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HarmonyDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3184,6 +4782,36 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                container: string;
+                blob: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

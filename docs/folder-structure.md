@@ -28,7 +28,12 @@ colorly-web/
 │   │   │   │   │   ├── page.tsx     # My Recipes list
 │   │   │   │   │   ├── new/
 │   │   │   │   │   └── [id]/page.tsx  # owner-only detail (+ [id]/edit/)
-│   │   │   │   ├── existences/      # owned paints (page.tsx) + scan/ (phone-only scanner) — see architecture/existences.md
+│   │   │   │   ├── projects/        # private painting projects (under the Recipes tab)
+│   │   │   │   │   ├── page.tsx     # My Projects list
+│   │   │   │   │   ├── new/
+│   │   │   │   │   └── [id]/page.tsx  # owner-only detail (+ [id]/edit/)
+│   │   │   │   ├── existences/      # owned paints (page.tsx) — see architecture/existences.md
+│   │   │   │   ├── shopping-list/   # private list of paints to buy (under the Existences tab)
 │   │   │   │   ├── favorites/       # favorite paints
 │   │   │   │   ├── account/         # account settings — see mvp-mockup-spec.md screen 7
 │   │   │   │   └── admin/           # Admin-role-only — see auth/authentication-strategy.md#role-capabilities
@@ -43,6 +48,7 @@ colorly-web/
 │   │   ├── theme.ts                 # the dark-mode boot script and applyTheme()
 │   │   ├── theme-toggle.tsx         # nav sun/moon toggle: flips the .dark class on <html>
 │   │   ├── locale-switcher.tsx      # EN | ES ToggleGroup
+│   │   ├── section-switch.tsx       # shared segmented switch for Existences | Shopping list and Recipes | Projects
 │   │   ├── providers.tsx            # QueryClientProvider
 │   │   └── avatar-menu.tsx          # the header avatar DropdownMenu; its Admin item, like the top-bar Admin link, shows only for the Admin role
 │   │
@@ -68,11 +74,15 @@ colorly-web/
 │   │   │   └── components/CameraGuideOverlay.tsx
 │   │   ├── inventory/                           # Existences (UI name) — see architecture/existences.md
 │   │   │   ├── api/
-│   │   │   │   ├── useInventory.ts              # GET list (paged)
-│   │   │   │   └── useToggleInventory.ts        # PUT/DELETE, optimistic (+ Undo)
+│   │   │   │   ├── useSetQuantity.ts            # PUT /users/me/inventory/{paintId}?quantity=
+│   │   │   │   ├── useSetLowStock.ts            # PUT /users/me/inventory/{paintId}/low?isLow=
+│   │   │   │   └── useAdjustInventory.ts        # POST /users/me/inventory/{paintId}/adjust?delta=
 │   │   │   └── components/
-│   │   │       ├── ScanPanel.tsx                # top of the list: opens the scanner (desktop: QR + manual entry)
-│   │   │       └── ExistenceRow.tsx             # swatch, name, brand · category · brand code, favorite + remove icons
+│   │   │       └── QuantityStepper.tsx          # pot count stepper shared with Shopping list
+│   │   ├── shopping-list/                       # Shopping list — see https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/shopping-list.md
+│   │   │   ├── api/useShoppingList.ts           # GET list, PUT quantity, POST bought, POST from-recipes, DELETE
+│   │   │   ├── components/ShoppingListView.tsx  # Existences | Shopping list switch, Copy/Share, Bought, from-recipes
+│   │   │   └── lib/formatShoppingList.ts        # plain-text export grouped by brand
 │   │   ├── scanner/                             # identify a pot — shared by inventory (Existences) and camera-match (Scan pot mode)
 │   │   │   ├── api/
 │   │   │   │   ├── useLookupPaint.ts            # GET /paints/lookup (barcode or brand + code)
@@ -99,9 +109,21 @@ colorly-web/
 │   │   │   ├── components/
 │   │   │   │   ├── CreateRecipeForm.tsx
 │   │   │   │   └── RecipeIngredientList.tsx
+│   │   │   ├── lib/
+│   │   │   │   ├── recipeCardLayout.ts           # pure 1080×1350 recipe card PNG layout maths
+│   │   │   │   └── renderRecipeCard.ts           # thin canvas renderer + Web Share / PNG download
 │   │   │   ├── schemas/
 │   │   │   │   ├── createRecipeSchema.ts          # Zod — see validation-strategy.md
 │   │   │   │   └── createRecipeSchema.test.ts
+│   │   │   └── types.ts
+│   │   ├── projects/                              # Painting projects — see https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/projects.md
+│   │   │   ├── api/useProjects.ts                 # GET list/detail, POST/PUT/DELETE, serialized optimistic step toggle
+│   │   │   ├── components/
+│   │   │   │   ├── ProjectsView.tsx               # Recipes | Projects switch, swatches (+N), progress bar, load more
+│   │   │   │   ├── ProjectFormView.tsx            # React Hook Form + Zod, Up/Down step reordering, PaintPicker or recipe
+│   │   │   │   ├── EditProjectView.tsx
+│   │   │   │   └── ProjectDetailView.tsx          # step checkboxes, PaintDetailDialog, recipe links, Edit/Delete
+│   │   │   ├── schemas/projectSchema.ts           # Zod + request/form mappers
 │   │   │   └── types.ts
 │   │   ├── favorites/                             # favorite PAINTS — see state-management-strategy.md
 │   │   │   └── api/
@@ -113,10 +135,11 @@ colorly-web/
 │   │   │   ├── api/useSuspendUser.ts, useRestoreUser.ts
 │   │   │   ├── api/useAdminBrands.ts               # POST/PUT /admin/brands, PUT /admin/brands/{id}/logo
 │   │   │   ├── api/useCatalogImport.ts             # POST /admin/paints/imports, then polls GET /admin/paints/imports/{id}
-│   │   │   ├── components/AdminTabs.tsx            # Paints | Brands | Users | Import
+│   │   │   ├── components/AdminTabs.tsx            # Paints | Brands | Users | Import | Activity
 │   │   │   ├── components/UserTable.tsx
 │   │   │   ├── components/BrandTable.tsx, BrandDialog.tsx
 │   │   │   ├── components/CatalogImportPanel.tsx
+│   │   │   ├── components/ActivityTab.tsx          # Admin audit log (GET /admin/actions), cards on phone, table md+
 │   │   │   └── components/PaintFormDialog.tsx      # with the Bottles list and the barcode confirmation checkbox
 │   │   └── feature-flags/                         # cross-cutting infrastructure, not a product domain — see feature-flags-consumption.md
 │   │       ├── api/useFeatureFlags.ts

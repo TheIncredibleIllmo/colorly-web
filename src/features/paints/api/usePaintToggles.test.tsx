@@ -81,6 +81,9 @@ describe('usePaintToggles', () => {
 
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['favorites'] }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['paints', 'detail'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['paints', 'harmonies'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['match', 'color'] });
   });
 
   it('invalidates Explore lists filtered by favorite or owned when those flags are toggled', async () => {

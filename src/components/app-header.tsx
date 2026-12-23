@@ -10,7 +10,7 @@ import { navLinkId } from '@/features/onboarding/constants';
 import { Link, usePathname } from '@/i18n/navigation';
 import { AccountMenu } from './account-menu';
 import { LocaleSwitcher } from './locale-switcher';
-import { NAV_ITEMS } from './main-nav';
+import { isNavItemActive, NAV_ITEMS } from './main-nav';
 import { ThemeToggle } from './theme-toggle';
 
 /** The top bar on every screen. On the login page it has no navigation tabs (docs/mvp-mockup-spec.md, screen 15). */
@@ -30,7 +30,7 @@ export function AppHeader() {
       ) : (
         <nav aria-label={t('nav.mainNav')} className="ml-4 hidden flex-1 gap-4 text-sm md:flex">
           {NAV_ITEMS.map(({ href, labelKey, icon: Icon, testId }) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`);
+            const active = isNavItemActive(href, pathname);
             return (
               <Link
                 key={href}

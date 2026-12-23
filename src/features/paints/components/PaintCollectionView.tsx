@@ -1,18 +1,23 @@
 'use client';
 
-import { LoaderCircleIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { DropletIcon, LoaderCircleIcon } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { BackToTop } from '@/components/back-to-top';
+import { ExistencesSwitch } from '@/components/existences-switch';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Toggle } from '@/components/ui/toggle';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ROUTES } from '@/config/routes';
+import { useSetLowStock } from '@/features/inventory/api/useSetLowStock';
 import { useRouter } from '@/i18n/navigation';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { type CollectionKind, usePaintCollection } from '../api/usePaintCollection';
 import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS } from '../constants';
 import { useSearchBox } from '../hooks/useSearchBox';
+import { paintName } from '../lib/display';
 import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, sanitizeFilters, toSearchParams } from '../lib/paintFilters';
 import { ActiveFiltersBar } from './ActiveFiltersBar';
 import { LoadError } from './LoadError';
@@ -26,12 +31,13 @@ const ROUTE: Record<CollectionKind, string> = { favorites: ROUTES.favorites, exi
 
 /**
  * Favorites and Existences: the paints you saved, with Explore's search and filters (kept in the page URL). Existences
- * rows also show how many pots you own. See docs/mvp-mockup-spec.md, screens 6 and 11.
+ * rows also show how many pots you own and a Running low toggle. See docs/mvp-mockup-spec.md, screens 6 and 11.
  */
 export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
   const t = useTranslations(kind);
   const tp = useTranslations('paints');
   const te = useTranslations('existences');
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const parsedFilters = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
@@ -39,6 +45,7 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
   const brands = useExploreBrands();
   const brandName = brands.data?.find((item) => item.id === filters.brandId)?.name;
   const paints = usePaintCollection(kind, filters);
+  const setLowStock = useSetLowStock();
   const [openPaintId, setOpenPaintId] = useState<number>();
 
   const apply = (next: PaintFilters) => {
@@ -55,6 +62,7 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
 
   return (
     <section className="flex flex-col gap-4" data-testid={`${kind}-view`}>
+      {kind === 'existences' && <ExistencesSwitch active="existences" />}
       <h1 className="font-heading text-lg font-semibold">{t('title')}</h1>
 
       <SearchField type="search" placeholder={tp('search')} maxLength={MAX_SEARCH_LENGTH} value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -91,7 +99,34 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
                   </span>
                 ) : undefined
               }
-              actions={<PaintToggles paintId={paint.id} isFavorite={paint.isFavorite} inExistences={paint.inExistences} />}
+              actions={
+                <>
+                  {kind === 'existences' && (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Toggle
+                              variant="outline"
+                              size="sm"
+                              pressed={Boolean(paint.isLow)}
+                              onPressedChange={(isLow) => setLowStock.mutate({ paintId: paint.id, isLow })}
+                              aria-label={paint.isLow ? te('unmarkRunningLow', { name: paintName(paint, locale) }) : te('markRunningLow', { name: paintName(paint, locale) })}
+                              className="aria-pressed:border-warning aria-pressed:bg-warning/10 aria-pressed:text-warning"
+                              data-testid="running-low-toggle"
+                            />
+                          }
+                        >
+                          <DropletIcon aria-hidden />
+                          <span className="hidden sm:inline">{te('runningLow')}</span>
+                        </TooltipTrigger>
+                        <TooltipContent>{te('runningLow')}</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
+                  <PaintToggles paintId={paint.id} isFavorite={paint.isFavorite} inExistences={paint.inExistences} />
+                </>
+              }
             />
           ))}
         </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePrefillPaintId, ratioTotal, recipeSchema, toRequest } from './recipeSchema';
+import { parsePrefillIngredients, parsePrefillPaintId, ratioTotal, recipeSchema, toRequest } from './recipeSchema';
 
 const ingredient = (paintId: number, ratio: number) => ({ paintId, label: `Paint ${paintId}`, hexCode: '#FF0000', ratio });
 const recipe = (...ingredients: ReturnType<typeof ingredient>[]) => ({ name: 'Flesh', description: '', ingredients });
@@ -49,6 +49,22 @@ describe('parsePrefillPaintId', () => {
     expect(parsePrefillPaintId('42')).toBe(42);
     for (const bad of [null, '', '0', '-3', '1.5', 'abc', '99999999999999999999']) {
       expect(parsePrefillPaintId(bad)).toBeUndefined();
+    }
+  });
+});
+
+describe('parsePrefillIngredients', () => {
+  it('parses a single paint id and a mix with ratios', () => {
+    expect(parsePrefillIngredients('42')).toEqual([{ paintId: 42 }]);
+    expect(parsePrefillIngredients('7:0.67,8:0.33')).toEqual([
+      { paintId: 7, ratio: 0.67 },
+      { paintId: 8, ratio: 0.33 },
+    ]);
+  });
+
+  it('rejects malformed entries, out-of-range ratios, extra decimals and duplicate paints', () => {
+    for (const bad of [null, '', '-5', '7:0', '7:1.5', '7:0.333', '7:0.5,7:0.5', '7:abc', '7,']) {
+      expect(parsePrefillIngredients(bad)).toEqual([]);
     }
   });
 });

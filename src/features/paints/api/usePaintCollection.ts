@@ -6,8 +6,8 @@ import type { PaintRowData } from '../types';
 
 export type CollectionKind = 'favorites' | 'existences';
 
-/** A row of Favorites or Existences, in the shape the shared paint row needs. `quantity` only for Existences. */
-export type CollectionRow = PaintRowData & { isFavorite: boolean; inExistences: boolean; quantity?: number };
+/** A row of Favorites or Existences, in the shape the shared paint row needs. `quantity` and `isLow` only for Existences. */
+export type CollectionRow = PaintRowData & { isFavorite: boolean; inExistences: boolean; quantity?: number; isLow?: boolean };
 export type CollectionPage = { items: CollectionRow[]; total: number };
 
 const PATHS: Record<CollectionKind, string> = { favorites: '/users/me/favorite-paints', existences: '/users/me/inventory' };

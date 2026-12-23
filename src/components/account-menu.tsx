@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ROUTES } from '@/config/routes';
 import { useMe } from '@/features/account/api/useAccount';
+import { clearOfflineLists } from '@/features/offline/lib/offlineLists';
 import { ReplayTourMenuItem } from '@/features/onboarding/components/ReplayTourMenuItem';
 import { Link } from '@/i18n/navigation';
 import { mediaUrl } from '@/lib/media-url';
@@ -51,7 +52,13 @@ export function AccountMenu() {
           {t('accountSettings')}
         </DropdownMenuItem>
         <ReplayTourMenuItem />
-        <DropdownMenuItem onClick={() => signOut({ redirectTo: ROUTES.explore })} data-testid="sign-out">
+        <DropdownMenuItem
+          onClick={() => {
+            clearOfflineLists();
+            signOut({ redirectTo: ROUTES.explore });
+          }}
+          data-testid="sign-out"
+        >
           <LogOutIcon className="size-4" aria-hidden />
           {t('signOut')}
         </DropdownMenuItem>

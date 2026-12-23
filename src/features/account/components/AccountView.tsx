@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { ExternalLinkIcon, LoaderCircleIcon, UserIcon } from 'lucide-react';
+import { LoaderCircleIcon, UserIcon } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { Suspense, useState } from 'react';
@@ -13,16 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ROUTES } from '@/config/routes';
+import { clearOfflineLists } from '@/features/offline/lib/offlineLists';
 import { useDeleteAccount, useMe, useUploadAvatar } from '../api/useAccount';
 import { mediaUrl } from '@/lib/media-url';
 import { prepareAvatar } from '@/lib/prepare-image';
 import { AVATAR_MIN_BYTES, AVATAR_TYPES, DELETE_CONFIRMATION } from '../constants';
 import { validateAvatar } from '../lib/validateAvatar';
 
-/** Where Entra External ID's own profile page is (email, name, password). Not set: the link is not shown. */
-const PROFILE_URL = process.env.NEXT_PUBLIC_ENTRA_PROFILE_URL;
-
-/** Account settings (spec screen 7): photo, language, the link out to Entra, and erasing the account. */
+/** Account settings (spec screen 7): photo, language, and erasing the account. A password is changed with "Forgot password?" on the sign-in page. */
 export function AccountView() {
   const t = useTranslations('account');
   const session = useSession();
@@ -66,7 +64,10 @@ export function AccountView() {
 
   const confirmErase = () =>
     erase.mutate(undefined, {
-      onSuccess: () => signOut({ redirectTo: ROUTES.explore }),
+      onSuccess: () => {
+        clearOfflineLists();
+        signOut({ redirectTo: ROUTES.explore });
+      },
       onError: () => toast.error(t('deleteError')),
     });
 
@@ -91,16 +92,6 @@ export function AccountView() {
           <LocaleSwitcher />
         </Suspense>
       </div>
-
-      {PROFILE_URL && (
-        <div className="flex flex-col gap-2 border-t pt-4">
-          <span className="text-sm font-medium">{t('login')}</span>
-          <Button variant="outline" className="self-start" nativeButton={false} render={<a href={PROFILE_URL} />} data-testid="manage-account">
-            {t('manage')}
-            <ExternalLinkIcon data-icon="inline-end" aria-hidden />
-          </Button>
-        </div>
-      )}
 
       <div className="flex flex-col gap-2 border-t pt-4">
         <Button variant="destructive" className="self-start" onClick={() => { setTyped(''); setConfirming(true); }} data-testid="delete-account">{t('delete')}</Button>

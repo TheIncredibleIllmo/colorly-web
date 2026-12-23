@@ -1,0 +1,378 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { isAxiosError } from 'axios';
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, LoaderCircleIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useMemo, useState } from 'react';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ROUTES } from '@/config/routes';
+import { Swatch } from '@/features/paints/components/Swatch';
+import { paintName } from '@/features/paints/lib/display';
+import { PaintPicker } from '@/features/recipes/components/PaintPicker';
+import { Link, useRouter } from '@/i18n/navigation';
+import { useProjectRecipeOptions, useSaveProject } from '../api/useProjects';
+import {
+  MAX_PROJECT_NAME_LENGTH,
+  MAX_PROJECT_NOTES_LENGTH,
+  MAX_PROJECT_STEPS,
+  MAX_PROJECTS_PER_USER,
+  MAX_STEP_NOTE_LENGTH,
+  PROJECT_STAGES,
+  type ProjectStage,
+} from '../constants';
+import {
+  emptyProjectStep,
+  type ProjectForm,
+  projectSchema,
+  STEP_SOURCES,
+  type StepSource,
+  toProjectRequest,
+} from '../schemas/projectSchema';
+
+const EMPTY: ProjectForm = { name: '', notes: '', steps: [] };
+
+/** Create or edit a painting project: name, notes, and ordered steps (stage, optional paint or recipe, note). */
+export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: number; initial?: ProjectForm }) {
+  const t = useTranslations('projects');
+  const locale = useLocale();
+  const router = useRouter();
+  const save = useSaveProject(projectId);
+  const recipes = useProjectRecipeOptions();
+  const [limitReached, setLimitReached] = useState(false);
+
+  const form = useForm<ProjectForm>({
+    resolver: zodResolver(projectSchema),
+    defaultValues: initial,
+  });
+  const steps = useFieldArray({ control: form.control, name: 'steps' });
+  const watchedSteps = useWatch({ control: form.control, name: 'steps' });
+  const errors = form.formState.errors;
+
+  const stageItems = useMemo(
+    () => PROJECT_STAGES.map((stage) => ({ value: stage, label: t(`stages.${stage}`) })),
+    [t],
+  );
+
+  const recipeItems = useMemo(
+    () => [
+      { value: null as number | null, label: t('chooseRecipe') },
+      ...(recipes.data ?? []).map((recipe) => ({ value: recipe.id as number | null, label: recipe.name })),
+    ],
+    [recipes.data, t],
+  );
+
+  const message = (key?: string) => (key ? t(`errors.${key}` as 'errors.nameRequired') : undefined);
+
+  const switchSource = (index: number, nextSource: StepSource) => {
+    form.setValue(`steps.${index}.source`, nextSource, { shouldDirty: true });
+    if (nextSource !== 'paint') {
+      form.setValue(`steps.${index}.paintId`, null, { shouldDirty: true });
+      form.setValue(`steps.${index}.paintLabel`, '', { shouldDirty: true });
+      form.setValue(`steps.${index}.paintHex`, null, { shouldDirty: true });
+      form.clearErrors(`steps.${index}.paintId`);
+    }
+    if (nextSource !== 'recipe') {
+      form.setValue(`steps.${index}.recipeId`, null, { shouldDirty: true });
+      form.clearErrors(`steps.${index}.recipeId`);
+    }
+  };
+
+  const submit = form.handleSubmit(async (values) => {
+    setLimitReached(false);
+    try {
+      const id = await save.mutateAsync(toProjectRequest(values));
+      router.replace(ROUTES.project(id));
+    } catch (failure) {
+      if (isAxiosError(failure) && failure.response?.status === 409) {
+        setLimitReached(true);
+        return;
+      }
+      toast.error(t('saveError'));
+    }
+  });
+
+  const backHref = projectId !== undefined ? ROUTES.project(projectId) : ROUTES.projects;
+
+  return (
+    <form onSubmit={submit} className="mx-auto flex max-w-2xl flex-col gap-5" data-testid="project-form" noValidate>
+      <Link href={backHref} className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeftIcon className="size-4" aria-hidden />
+        {projectId !== undefined ? t('backToProject') : t('backToProjects')}
+      </Link>
+
+      <h1 className="font-heading text-lg font-semibold">{projectId !== undefined ? t('editTitle') : t('newTitle')}</h1>
+
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        {t('name')}
+        <Input
+          maxLength={MAX_PROJECT_NAME_LENGTH}
+          aria-invalid={!!errors.name}
+          data-testid="project-name"
+          {...form.register('name')}
+        />
+        {errors.name && (
+          <span className="text-sm font-normal text-destructive" role="alert">
+            {message(errors.name.message)}
+          </span>
+        )}
+      </label>
+
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        {t('notes')}
+        <textarea
+          rows={3}
+          maxLength={MAX_PROJECT_NOTES_LENGTH}
+          className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm dark:bg-input/30"
+          aria-invalid={!!errors.notes}
+          data-testid="project-notes"
+          {...form.register('notes')}
+        />
+        {errors.notes && (
+          <span className="text-sm font-normal text-destructive" role="alert">
+            {message(errors.notes.message)}
+          </span>
+        )}
+      </label>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-1 text-sm font-medium">{t('steps')}</legend>
+
+        {steps.fields.length === 0 && (
+          <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground" data-testid="no-steps">
+            {t('noStepsForm')}
+          </p>
+        )}
+
+        <ol className="flex flex-col gap-3">
+          {steps.fields.map((field, index) => {
+            const current = watchedSteps?.[index] ?? field;
+            const stepErrors = Array.isArray(errors.steps) ? errors.steps[index] : undefined;
+            const stepNumber = index + 1;
+            return (
+              <li key={field.id} className="flex flex-col gap-3 rounded-lg border p-3" data-testid="project-step-row">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-muted-foreground tabular-nums">{stepNumber}.</span>
+                    <Controller
+                      control={form.control}
+                      name={`steps.${index}.stage`}
+                      render={({ field: stageField }) => (
+                        <Select
+                          items={stageItems}
+                          value={stageField.value}
+                          onValueChange={(next) => { if (next) stageField.onChange(next as ProjectStage); }}
+                        >
+                          <SelectTrigger
+                            aria-label={t('stepStageOf', { number: stepNumber })}
+                            className="h-8 min-w-32"
+                            data-testid="step-stage"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {stageItems.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={index === 0}
+                      aria-label={t('moveStepUp', { number: stepNumber })}
+                      onClick={() => steps.move(index, index - 1)}
+                      data-testid="move-step-up"
+                    >
+                      <ArrowUpIcon aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={index === steps.fields.length - 1}
+                      aria-label={t('moveStepDown', { number: stepNumber })}
+                      onClick={() => steps.move(index, index + 1)}
+                      data-testid="move-step-down"
+                    >
+                      <ArrowDownIcon aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t('removeStep', { number: stepNumber })}
+                      onClick={() => steps.remove(index)}
+                      data-testid="remove-step"
+                    >
+                      <Trash2Icon aria-hidden />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <ToggleGroup
+                    aria-label={t('stepSourceOf', { number: stepNumber })}
+                    variant="outline"
+                    size="sm"
+                    value={[current.source]}
+                    onValueChange={(value) => {
+                      const chosen = value[0] as StepSource | undefined;
+                      if (chosen) switchSource(index, chosen);
+                    }}
+                  >
+                    {STEP_SOURCES.map((source) => (
+                      <ToggleGroupItem key={source} value={source} data-testid={`step-source-${source}`}>
+                        {t(`sources.${source}`)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+
+                  {current.source === 'paint' && (
+                    <div className="flex flex-col gap-2">
+                      {current.paintId !== null ? (
+                        <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-2" data-testid="step-selected-paint">
+                          <Swatch hex={current.paintHex} size="1.25rem" />
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium">{current.paintLabel}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t('clearStepPaint', { number: stepNumber })}
+                            onClick={() => {
+                              form.setValue(`steps.${index}.paintId`, null, { shouldDirty: true });
+                              form.setValue(`steps.${index}.paintLabel`, '', { shouldDirty: true });
+                              form.setValue(`steps.${index}.paintHex`, null, { shouldDirty: true });
+                            }}
+                            data-testid="clear-step-paint"
+                          >
+                            <XIcon aria-hidden />
+                          </Button>
+                        </div>
+                      ) : (
+                        <PaintPicker
+                          onPick={(paint) => {
+                            form.setValue(`steps.${index}.paintId`, paint.id, { shouldDirty: true, shouldValidate: true });
+                            form.setValue(`steps.${index}.paintLabel`, paintName(paint, locale), { shouldDirty: true });
+                            form.setValue(`steps.${index}.paintHex`, paint.hexCode ?? null, { shouldDirty: true });
+                          }}
+                        />
+                      )}
+                      {stepErrors?.paintId && (
+                        <span className="text-sm text-destructive" role="alert">
+                          {message(stepErrors.paintId.message)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {current.source === 'recipe' && (
+                    <div className="flex flex-col gap-1.5">
+                      {recipes.isPending ? (
+                        <span className="text-xs text-muted-foreground">{t('loadingRecipes')}</span>
+                      ) : (recipes.data ?? []).length === 0 ? (
+                        <span className="text-xs text-muted-foreground" data-testid="no-recipes-for-step">
+                          {t('noRecipesForStep')}
+                        </span>
+                      ) : (
+                        <Controller
+                          control={form.control}
+                          name={`steps.${index}.recipeId`}
+                          render={({ field: recipeField }) => (
+                            <Select
+                              items={recipeItems}
+                              value={recipeField.value}
+                              onValueChange={(next) => recipeField.onChange(next ?? null)}
+                            >
+                              <SelectTrigger
+                                aria-label={t('stepRecipeOf', { number: stepNumber })}
+                                className="w-full"
+                                data-testid="step-recipe-select"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {recipeItems.map((item) => (
+                                  <SelectItem key={String(item.value)} value={item.value}>
+                                    {item.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        />
+                      )}
+                      {stepErrors?.recipeId && (
+                        <span className="text-sm text-destructive" role="alert">
+                          {message(stepErrors.recipeId.message)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <Input
+                    maxLength={MAX_STEP_NOTE_LENGTH}
+                    placeholder={t('stepNotePlaceholder')}
+                    aria-label={t('stepNoteOf', { number: stepNumber })}
+                    aria-invalid={!!stepErrors?.note}
+                    data-testid="step-note"
+                    {...form.register(`steps.${index}.note`)}
+                  />
+                  {stepErrors?.note && (
+                    <span className="text-sm text-destructive" role="alert">
+                      {message(stepErrors.note.message)}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          disabled={steps.fields.length >= MAX_PROJECT_STEPS}
+          onClick={() => steps.append(emptyProjectStep(steps.fields.length === 0 ? 'Primer' : 'Basecoat'))}
+          data-testid="add-step"
+        >
+          <PlusIcon data-icon="inline-start" />
+          {t('addStep')}
+        </Button>
+
+        {errors.steps?.root?.message && (
+          <p className="text-sm text-destructive" role="alert">
+            {message(errors.steps.root.message)}
+          </p>
+        )}
+      </fieldset>
+
+      {limitReached && (
+        <Alert variant="destructive" data-testid="project-limit-error">
+          <AlertDescription>{t('limitReached', { max: MAX_PROJECTS_PER_USER })}</AlertDescription>
+        </Alert>
+      )}
+
+      <Button type="submit" size="lg" disabled={save.isPending} data-testid="save-project">
+        {save.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />}
+        {t('save')}
+      </Button>
+    </form>
+  );
+}

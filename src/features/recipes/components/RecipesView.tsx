@@ -4,6 +4,7 @@ import { LoaderCircleIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucid
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { RecipesSwitch } from '@/components/recipes-switch';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,6 +34,7 @@ export function RecipesView() {
 
   return (
     <section className="flex flex-col gap-4" data-testid="recipes-view">
+      <RecipesSwitch active="recipes" />
       <div className="flex items-center justify-between">
         <h1 className="font-heading text-lg font-semibold">{t('title')}</h1>
         <Button id="create-recipe-button" nativeButton={false} render={<Link href={ROUTES.recipeNew} />} data-testid="new-recipe">

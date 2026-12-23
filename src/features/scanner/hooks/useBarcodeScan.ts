@@ -1,13 +1,21 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { createBarcodeReader, SCAN_INTERVAL_MS } from '../lib/barcodeReader';
+import { createRapidScanGate } from '../lib/rapidScanGate';
 
 export type BarcodeScanStatus = 'loading' | 'scanning' | 'failed';
 
 /**
- * Reads the camera picture in `videoRef` until a barcode shows up, then calls `onCode` once and stops. `enabled` is
- * false while the camera is not open.
+ * Reads the camera picture in `videoRef` until a barcode shows up, then calls `onCode` once and stops.
+ * With `continuous: true` (rapid scan), keeps scanning and only emits the same barcode again after the camera
+ * has seen no barcode, or another barcode, for the cooldown period.
  */
-export function useBarcodeScan(videoRef: RefObject<HTMLVideoElement | null>, enabled: boolean, onCode: (code: string) => void) {
+export function useBarcodeScan(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  enabled: boolean,
+  onCode: (code: string) => void,
+  options?: { continuous?: boolean },
+) {
+  const continuous = options?.continuous ?? false;
   const [status, setStatus] = useState<BarcodeScanStatus>('loading');
   const onCodeRef = useRef(onCode);
   useEffect(() => { onCodeRef.current = onCode; });
@@ -16,6 +24,7 @@ export function useBarcodeScan(videoRef: RefObject<HTMLVideoElement | null>, ena
     if (!enabled) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const gate = continuous ? createRapidScanGate() : undefined;
 
     const run = async () => {
       let reader;
@@ -33,10 +42,15 @@ export function useBarcodeScan(videoRef: RefObject<HTMLVideoElement | null>, ena
         if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
           try {
             const code = await reader.read(video);
-            if (code && !stopped) {
-              stopped = true;
-              onCodeRef.current(code);
-              return;
+            if (!stopped) {
+              if (gate) {
+                if (code && gate.evaluate(code, Date.now())) onCodeRef.current(code);
+                else if (!code) gate.evaluate(null, Date.now());
+              } else if (code) {
+                stopped = true;
+                onCodeRef.current(code);
+                return;
+              }
             }
           } catch {
             // A frame that cannot be read is skipped; the next one may be fine.
@@ -52,7 +66,7 @@ export function useBarcodeScan(videoRef: RefObject<HTMLVideoElement | null>, ena
       stopped = true;
       clearTimeout(timer);
     };
-  }, [enabled, videoRef]);
+  }, [enabled, videoRef, continuous]);
 
   return status;
 }

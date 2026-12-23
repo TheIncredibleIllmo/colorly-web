@@ -49,6 +49,27 @@ describe('BottomNav', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('keeps the Existences tab highlighted on /shopping-list without adding a sixth tab', () => {
+    pathname = ROUTES.shoppingList;
+    renderWithIntl(<BottomNav />);
+
+    expect(screen.getAllByRole('link')).toHaveLength(5);
+    expect(screen.getByTestId('nav-existences-tab')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-explore-tab')).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps the Recipes tab highlighted on /projects and nested project routes without adding a sixth tab', () => {
+    for (const route of [ROUTES.projects, ROUTES.projectNew, ROUTES.project(42), ROUTES.projectEdit(42)]) {
+      pathname = route;
+      const { unmount } = renderWithIntl(<BottomNav />);
+
+      expect(screen.getAllByRole('link')).toHaveLength(5);
+      expect(screen.getByTestId('nav-recipes-tab')).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByTestId('nav-existences-tab')).not.toHaveAttribute('aria-current');
+      unmount();
+    }
+  });
+
   it('stays fixed with safe-area padding around a fixed-height tab row', () => {
     renderWithIntl(<BottomNav />);
 

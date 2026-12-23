@@ -23,7 +23,11 @@
     "language": "Language",
     "match": "Match",
     "recipes": "Recipes",
+    "projects": "Projects",
+    "recipesViews": "Recipes and projects",
     "existences": "Existences",
+    "shoppingList": "Shopping list",
+    "existencesViews": "Existences and shopping list",
     "favorites": "Favorites",
     "admin": "Admin",
     "signIn": "Sign in",
@@ -111,8 +115,21 @@
       "noSimilar": "No paints from other brands yet.",
       "match": "{confidence}% match",
       "back": "Back",
-      "addToRecipe": "Add to recipe"
+      "addToRecipe": "Add to recipe",
+      "harmoniesTitle": "Shadow, highlight and contrast",
+      "harmoniesOwnedOnly": "Only paints I own",
+      "harmoniesEmpty": "No matching paints found.",
+      "harmoniesOwnedEmpty": "None of your Existences match this color.",
+      "harmoniesRateLimit": "Too many requests. Wait a moment and try again.",
+      "harmonies": {
+        "Shadow": "Shadow",
+        "Highlight": "Highlight",
+        "Complementary": "Complementary",
+        "Triadic": "Triadic"
+      }
     },
+    "inExistencesBadge": "Owned",
+    "favoriteMark": "Favorite",
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",
     "addExistence": "Add to Existences",
@@ -148,7 +165,40 @@
     "increase": "One more pot",
     "decrease": "One less pot",
     "quantityOf": "Pots of {name}",
-    "total": "{paints, plural, one {# paint} other {# paints}}"
+    "total": "{paints, plural, one {# paint} other {# paints}}",
+    "runningLow": "Running low",
+    "markRunningLow": "Mark {name} as running low",
+    "unmarkRunningLow": "Clear running low for {name}",
+    "markedLowToast": "Marked as running low and added to your shopping list.",
+    "lowError": "Could not update running low. Try again."
+  },
+  "shoppingList": {
+    "title": "Shopping list",
+    "empty": "Your shopping list is empty. Add paints from their details, mark a paint as running low, or pull what your recipes need.",
+    "emptyAction": "Browse paints",
+    "count": "{count, plural, =0 {No paints} one {# paint} other {# paints}}",
+    "potsOwned": "You have {count}",
+    "runningLow": "Running low",
+    "bought": "Bought",
+    "boughtToast": "Added to Existences. You now have {count, plural, one {# pot} other {# pots}}.",
+    "boughtError": "Could not mark as bought. Try again.",
+    "limitReached": "Your shopping list is full. Remove a paint before adding more.",
+    "existencesFull": "Your Existences are full. Remove a paint before adding more.",
+    "remove": "Remove {name} from shopping list",
+    "removeError": "Could not remove from the shopping list. Try again.",
+    "quantityError": "Could not update the quantity. Try again.",
+    "addFromRecipes": "Add what my recipes need",
+    "fromRecipesAdded": "{count, plural, one {Added # paint to your shopping list.} other {Added # paints to your shopping list.}}",
+    "fromRecipesNone": "Nothing is missing — you already own or listed everything.",
+    "fromRecipesLimitReached": "{count, plural, =0 {Your shopping list is full, so nothing could be added.} one {Added # paint, then your shopping list reached its limit.} other {Added # paints, then your shopping list reached its limit.}}",
+    "fromRecipesError": "Could not check your recipes. Try again.",
+    "copyList": "Copy list",
+    "copied": "Shopping list copied.",
+    "copyError": "Could not copy the list. Try again.",
+    "loadMore": "Load more",
+    "addToList": "Add to shopping list",
+    "addedToList": "Added to your shopping list.",
+    "addError": "Could not add to the shopping list. Try again."
   },
   "match": {
     "title": "Match",
@@ -194,7 +244,12 @@
     "calibrateCancel": "Cancel",
     "calibrateHint": "Put plain white paper inside the box, in the same light as the paint",
     "calibrateTip": "Tip: calibrate with white paper for better matches.",
-    "reference": {"too-bright": "Too bright: move the paper away from the light.", "too-dark": "Too dark: bring the paper into the light.", "not-white": "That does not look white. Use plain white paper.", "read": "Could not read the camera. Try again."},
+    "reference": {
+      "too-bright": "Too bright: move the paper away from the light.",
+      "too-dark": "Too dark: bring the paper into the light.",
+      "not-white": "That does not look white. Use plain white paper.",
+      "read": "Could not read the camera. Try again."
+    },
     "scanBarcode": "Scan barcode",
     "closeScanner": "Close the camera",
     "scannerHint": "Put the barcode on the line",
@@ -232,13 +287,33 @@
     "brandPlaceholder": "Brand (for a brand code)",
     "brandNeeded": "A brand code needs its brand. A barcode does not.",
     "addToRecipe": "Add to recipe",
-    "addToRecipeOf": "Add {name} to recipe"
+    "addToRecipeOf": "Add {name} to recipe",
+    "mixTitle": "Mix it with paints you own",
+    "mixButton": "Suggest mixes",
+    "mixEstimateNote": "This is an estimate — test the mix on your palette first.",
+    "mixPart": "{parts, plural, one {# part {name}} other {# parts {name}}}",
+    "mixFormula": "{first} + {second}",
+    "mixResult": "Estimated result",
+    "mixTarget": "Target",
+    "saveAsRecipe": "Save as recipe",
+    "mixSingleClosest": "{name} ({brand}) alone is already your closest match.",
+    "mixNoOwnedColors": "Your Existences have no paints with a color yet.",
+    "mixGoToExistences": "Go to Existences",
+    "mixRateLimit": "Too many requests. Wait a moment and try again.",
+    "mixError": "Could not suggest mixes. Try again.",
+    "countManyPots": "Count many pots",
+    "rapidScanned": "{name}, {count, plural, one {# pot} other {# pots}}",
+    "rapidUndo": "Undo",
+    "rapidUndoOf": "Undo scan of {name}",
+    "rapidUnknown": "Unknown barcode: {code}",
+    "rapidError": "Could not count that pot. Try again.",
+    "rapidRecent": "Recently scanned"
   },
   "recipes": {
     "missingSome": "{count, plural, one {# ingredient was removed from this recipe because its paint was deleted from the catalog.} other {# ingredients were removed from this recipe because their paints were deleted from the catalog.}} Edit the recipe to add others and check the ratios.",
     "missingAll": "All the ingredients were removed from this recipe because their paints were deleted from the catalog. Edit the recipe to add new ones.",
     "missingCard": "{count, plural, one {# ingredient removed: its paint was deleted} other {# ingredients removed: their paints were deleted}}",
-    "noIngredients": "This recipe has no ingredients.",
+    "noIngredients": "Search for a paint below to add the first ingredient.",
     "title": "My recipes",
     "new": "New recipe",
     "createFirst": "Create your first recipe",
@@ -251,11 +326,17 @@
     "name": "Name",
     "description": "Description (optional)",
     "ingredients": "Ingredients",
-    "noIngredients": "Search for a paint below to add the first ingredient.",
     "findPaint": "Find a paint to add",
     "pickerScope": "Where to look for paints",
-    "scope": {"all": "All paints", "existences": "My Existences", "favorites": "My favorites"},
-    "noPaintsIn": {"existences": "No paint in your Existences matches.", "favorites": "No paint in your favorites matches."},
+    "scope": {
+      "all": "All paints",
+      "existences": "My Existences",
+      "favorites": "My favorites"
+    },
+    "noPaintsIn": {
+      "existences": "No paint in your Existences matches.",
+      "favorites": "No paint in your favorites matches."
+    },
     "noPaints": "No paints found.",
     "ratioOf": "Ratio of {name}",
     "removeIngredient": "Remove {name}",
@@ -290,7 +371,84 @@
     "convertedPartial": "Some ingredients have no equivalent in {brand}.",
     "convertedPoor": "Some matches are poor.",
     "confidence": "{value}% match",
-    "noEquivalent": "No equivalent"
+    "noEquivalent": "No equivalent",
+    "estimatedMix": "Estimated mix",
+    "haveIt": "You have it",
+    "dontHaveIt": "You don't have it",
+    "addMissingToShoppingList": "Add missing paints to the shopping list",
+    "saveAsPicture": "Save as picture",
+    "savePictureError": "Could not save the picture. Try again."
+  },
+  "projects": {
+    "title": "My projects",
+    "new": "New project",
+    "createFirst": "Create your first project",
+    "empty": "You have no projects yet.",
+    "stepsDone": "{total, plural, =0 {No steps yet} one {{done} of # step done} other {{done} of # steps done}}",
+    "edited": "Edited {when}",
+    "loadMore": "Load more",
+    "newTitle": "New project",
+    "editTitle": "Edit project",
+    "name": "Name",
+    "notes": "Notes (optional)",
+    "steps": "Steps",
+    "noStepsForm": "Add steps in painting order to plan this project.",
+    "noStepsDetail": "This project has no steps yet.",
+    "addStep": "Add step",
+    "stepStageOf": "Stage of step {number}",
+    "stepSourceOf": "Paint or recipe for step {number}",
+    "stepNoteOf": "Note for step {number}",
+    "stepNotePlaceholder": "Note (optional)",
+    "moveStepUp": "Move step {number} up",
+    "moveStepDown": "Move step {number} down",
+    "removeStep": "Remove step {number}",
+    "clearStepPaint": "Change paint for step {number}",
+    "stepRecipeOf": "Recipe for step {number}",
+    "chooseRecipe": "Choose a recipe",
+    "loadingRecipes": "Loading your recipes…",
+    "noRecipesForStep": "You have no recipes yet.",
+    "sources": {
+      "none": "None",
+      "paint": "Paint",
+      "recipe": "Recipe"
+    },
+    "stages": {
+      "Primer": "Primer",
+      "Basecoat": "Basecoat",
+      "Shade": "Shade",
+      "Layer": "Layer",
+      "Highlight": "Highlight",
+      "Detail": "Detail",
+      "Varnish": "Varnish",
+      "Other": "Other"
+    },
+    "save": "Save project",
+    "saveError": "The project could not be saved. Try again.",
+    "limitReached": "You already have {max} projects, which is the maximum. Delete one before creating another.",
+    "errors": {
+      "nameRequired": "Give the project a name.",
+      "nameTooLong": "The name is too long.",
+      "notesTooLong": "The notes are too long.",
+      "stepsTooMany": "A project can have at most 50 steps.",
+      "stepNoteTooLong": "The step note is too long.",
+      "stepPaintRequired": "Pick a paint or switch this step to None.",
+      "stepRecipeRequired": "Choose a recipe or switch this step to None."
+    },
+    "notFound": "This project does not exist.",
+    "backToProjects": "Back to Projects",
+    "backToProject": "Back to project",
+    "toggleStep": "Mark step {number} ({stage}) as done",
+    "toggleError": "That did not save. Try again.",
+    "dontHaveIt": "You don't have it",
+    "noLongerAvailable": "No longer available",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "This cannot be undone.",
+    "deleteProject": "Delete “{name}”",
+    "deleted": "Project deleted.",
+    "deleteError": "The project could not be deleted. Try again."
   },
   "admin": {
     "title": "Admin",
@@ -298,7 +456,8 @@
       "users": "Users",
       "brands": "Brands",
       "import": "Import",
-      "paints": "Paints"
+      "paints": "Paints",
+      "activity": "Activity"
     },
     "pagination": {
       "label": "Pagination",
@@ -370,8 +529,16 @@
       "succeeded": "{count} succeeded",
       "failed": "{count} failed",
       "cancelledRows": "{count} undone",
-      "cancel": { "button": "Cancel import", "title": "Cancel this import?", "body": "This stops the import and undoes everything it already did." },
-      "undo": { "button": "Undo import", "title": "Undo this import?", "body": "This undoes everything the import did." },
+      "cancel": {
+        "button": "Cancel import",
+        "title": "Cancel this import?",
+        "body": "This stops the import and undoes everything it already did."
+      },
+      "undo": {
+        "button": "Undo import",
+        "title": "Undo this import?",
+        "body": "This undoes everything the import did."
+      },
       "uploadedBy": "Uploaded {date} by {email}",
       "uploadedAt": "Uploaded {date}",
       "keep": "Keep it",
@@ -441,12 +608,46 @@
       "bottlesLoading": "Loading the bottles…",
       "volume": "Size in ml",
       "packageCode": "Printed code",
-      "barcode": "Barcode",
       "scanBarcode": "Scan barcode",
       "clearBarcode": "Clear barcode",
       "addBottle": "Add bottle",
       "removeBottle": "Remove bottle",
       "barcodeDerived": "Worked out from the brand's code at import, so it may be wrong."
+    },
+    "activity": {
+      "time": "Time",
+      "who": "Who",
+      "what": "Action",
+      "result": "Result",
+      "deletedAccount": "Deleted account",
+      "empty": "No admin activity yet.",
+      "outcomes": {
+        "done": "Done",
+        "refused": "Refused",
+        "failed": "Failed"
+      },
+      "actions": {
+        "AssignRole": "Changed user role",
+        "CancelCatalogImport": "Cancelled catalog import",
+        "CountCatalogImports": "Counted catalog imports",
+        "CountUsers": "Counted users",
+        "CreateBrand": "Created brand",
+        "CreatePaint": "Created paint",
+        "DeletePaint": "Deleted paint",
+        "DeletePaints": "Deleted paints",
+        "GetCatalogImport": "Viewed catalog import",
+        "ListAdminActions": "Viewed admin activity",
+        "ListAdminBrands": "Viewed brands",
+        "ListCatalogImports": "Viewed catalog imports",
+        "ReindexSearch": "Rebuilt search index",
+        "RestoreUser": "Restored user",
+        "SearchUsers": "Searched users",
+        "StartCatalogImport": "Started catalog import",
+        "SuspendUser": "Suspended user",
+        "UpdateBrand": "Updated brand",
+        "UpdatePaint": "Updated paint",
+        "UploadBrandLogo": "Uploaded brand logo"
+      }
     }
   },
   "account": {
@@ -459,8 +660,6 @@
       "failed": "The photo could not be uploaded. It must be at least 200×200 pixels."
     },
     "language": "Language",
-    "login": "Account and login",
-    "manage": "Manage account",
     "delete": "Delete my account",
     "deleteTitle": "Delete your account?",
     "deleteBody": "This erases your account, recipes, favorites and Existences. It cannot be undone. Type {word} to confirm.",
@@ -495,6 +694,17 @@
     "favorites": {
       "title": "Keep your favorite paints",
       "content": "Tap the heart on any paint to find it again in Favorites."
+    }
+  },
+  "offline": {
+    "title": "You are offline",
+    "savedAt": "These are your lists as they were on {date}. You can read them, not change them.",
+    "nothing": "There are no saved lists on this device. Sign in once with a connection and they will be here next time.",
+    "tryAgain": "Try again",
+    "lists": {
+      "shoppingList": "Shopping list ({count})",
+      "existences": "Existences ({count})",
+      "favorites": "Favorites ({count})"
     }
   }
 }

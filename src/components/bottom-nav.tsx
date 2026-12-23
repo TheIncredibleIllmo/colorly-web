@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { ROUTES } from '@/config/routes';
 import { navTabId } from '@/features/onboarding/constants';
 import { Link, usePathname } from '@/i18n/navigation';
-import { NAV_ITEMS } from './main-nav';
+import { isNavItemActive, NAV_ITEMS } from './main-nav';
 
 /** The phone's bottom tab bar: the same five destinations as the top bar's links. Not shown on the login page. */
 export function BottomNav() {
@@ -20,7 +20,7 @@ export function BottomNav() {
     >
       <div className="grid h-(--bottom-nav-height) grid-cols-5">
         {NAV_ITEMS.map(({ href, labelKey, icon: Icon, testId }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
+          const active = isNavItemActive(href, pathname);
           return (
             <Link
               key={href}

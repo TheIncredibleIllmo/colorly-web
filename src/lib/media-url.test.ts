@@ -9,8 +9,16 @@ describe('mediaUrl', () => {
     expect(mediaUrl('')).toBeUndefined();
   });
 
-  it('leaves a public storage address alone', () =>
-    expect(mediaUrl('https://colorly.blob.core.windows.net/brand-logos/1/a.webp')).toBe('https://colorly.blob.core.windows.net/brand-logos/1/a.webp'));
+  it('leaves a picture hosted elsewhere alone', () => {
+    expect(mediaUrl('https://example.test/logo.svg')).toBe('https://example.test/logo.svg');
+    expect(mediaUrl('https://other.blob.core.windows.net/something-else/a.webp')).toBe('https://other.blob.core.windows.net/something-else/a.webp');
+  });
+
+  it('reads Azure storage through the API, because the account is private', () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.test');
+
+    expect(mediaUrl('https://stcolorly1.blob.core.windows.net/avatars/u/x-sm.webp')).toBe('https://api.example.test/api/v1/media/avatars/u/x-sm.webp');
+  });
 
   it('reads the local emulator through the API, whatever port it had', () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.test');
