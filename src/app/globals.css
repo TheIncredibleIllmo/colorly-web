@@ -98,6 +98,11 @@
   background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklch, var(--muted-foreground) 40%, transparent) 4px 8px);
 }
 
+/* Shown synchronously on frame 0 during standalone PWA cold launch by pwaSplashBootScript. */
+html[data-pwa-splash='1'] #pwa-splash {
+  display: flex;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

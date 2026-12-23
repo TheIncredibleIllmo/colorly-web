@@ -47,7 +47,6 @@
     "discontinued": "Descatalogada",
     "sort": {
       "label": "Ordenar",
-      "default": "Orden del catálogo",
       "defaultSearch": "Mejor coincidencia",
       "defaultFavorites": "Guardadas recientemente",
       "defaultExistences": "Añadidas recientemente",
@@ -414,6 +413,8 @@
       "volume": "Tamaño en ml",
       "packageCode": "Código impreso",
       "barcode": "Código de barras",
+      "scanBarcode": "Escanear código de barras",
+      "clearBarcode": "Borrar código de barras",
       "addBottle": "Añadir bote",
       "removeBottle": "Quitar bote",
       "barcodeDerived": "Calculado a partir del código de la marca al importar, así que puede ser erróneo."

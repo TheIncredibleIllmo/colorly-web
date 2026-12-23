@@ -5,6 +5,7 @@ import { SessionProvider } from 'next-auth/react';
 import { type ReactNode, Suspense } from 'react';
 import { QueryErrorToast } from '@/components/query-error-toast';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
+import { TelemetryProvider } from '@/components/telemetry-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { ApplySavedLocale } from '@/features/account/components/ApplySavedLocale';
 import { OnboardingProvider } from '@/features/onboarding/components/OnboardingProvider';
@@ -19,6 +20,7 @@ export function Providers({ children }: { children: ReactNode }) {
         {/* Reads the URL, so it waits behind Suspense and the page stays static. */}
         <Suspense>
           <ApplySavedLocale />
+          <TelemetryProvider />
         </Suspense>
         <QueryErrorToast />
         <ServiceWorkerRegistrar />

@@ -7,6 +7,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { AppHeader } from '@/components/app-header';
 import { BottomNav } from '@/components/bottom-nav';
 import { Providers } from '@/components/providers';
+import { PwaSplash, pwaSplashBootScript } from '@/components/pwa-splash';
 import { themeBootScript } from '@/components/theme';
 import { routing } from '@/i18n/routing';
 import { SPLASH_SCREENS } from '@/config/splash';
@@ -66,8 +67,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     <html lang={locale} className={geist.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: pwaSplashBootScript }} />
       </head>
       <body>
+        <PwaSplash />
         <NextIntlClientProvider>
           <Providers>
             {/* The bars read the URL, so they stream in after the static page shell. */}
