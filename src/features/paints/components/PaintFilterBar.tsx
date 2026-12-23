@@ -59,8 +59,12 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
   // A brand's categories are a filter on its own list too, so the brand's page is read whenever a brand is chosen.
   const brandPage = useExploreBrand(filters.brandId);
   const categories = brandPage.data?.categories ?? [];
-  // What the default order is called depends on where you are: the best match of a search, when you saved it, or the catalog's own order.
-  const defaultSort = filters.q ? 'defaultSearch' : collection === 'favorites' ? 'defaultFavorites' : collection === 'existences' ? 'defaultExistences' : 'default';
+  // When browsing the catalog without a search query, "Catalog order" is omitted and Name is the default sort.
+  // Search ("Best match") and personal collections ("Recently saved" / "Recently added") keep their contextual default.
+  const hasContextualDefault = Boolean(filters.q || collection);
+  const defaultSort = filters.q ? 'defaultSearch' : collection === 'favorites' ? 'defaultFavorites' : 'defaultExistences';
+  const menuSorts = hasContextualDefault ? SORTS : SORTS.filter((value) => value !== 'default');
+  const activeSort = !hasContextualDefault && filters.sort === 'default' ? 'name' : filters.sort;
 
   return (
     <div className="flex flex-col gap-3">
@@ -132,8 +136,8 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
         </ToggleGroup>
         <FilterSelect
           label={t('sort.label')}
-          value={filters.sort}
-          items={SORTS.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value === 'default' ? defaultSort : value}`)}` }))}
+          value={activeSort}
+          items={menuSorts.map((value) => ({ value, label: `${t('sort.label')}: ${t(`sort.${value === 'default' ? defaultSort : value}`)}` }))}
           onChange={(sort) => sort && onChange({ ...filters, sort: sort as Sort })}
         />
       </div>

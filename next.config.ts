@@ -10,7 +10,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  `connect-src 'self' ${apiUrl}`,
+  `connect-src 'self' ${apiUrl} https://*.in.applicationinsights.azure.com https://*.monitor.azure.com`,
   `img-src 'self' data: blob: ${apiUrl} https:`,
   "font-src 'self' data:",
   "media-src 'self' blob:",

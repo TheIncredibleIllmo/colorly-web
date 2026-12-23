@@ -9,6 +9,14 @@ import { PaintsTab } from './PaintsTab';
 
 vi.mock('next-auth/react', () => ({ getSession: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/features/scanner/components/LiveBarcodeScanner', () => ({
+  LiveBarcodeScanner: ({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) => (
+    <div data-testid="mock-barcode-scanner">
+      <button type="button" onClick={() => onCode('8429551709514')}>Simulate scan</button>
+      <button type="button" onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
 
 const paint = (over: object) => ({
   id: 1, brandId: 1, brand: 'Vallejo', name: 'Dark Prussian Blue', brandCode: '70.899', category: 'Model Color', hexCode: '#112244',
@@ -16,7 +24,8 @@ const paint = (over: object) => ({
 });
 
 const renderTab = (items: object[], total = items.length) => {
-  const get = vi.spyOn(apiClient, 'get').mockImplementation(async (_url: string, config?: { params?: unknown }) => {
+  const get = vi.spyOn(apiClient, 'get').mockImplementation(async (url: string, config?: { params?: unknown }) => {
+    if (url === '/admin/brands') return { data: [{ id: 1, name: 'Vallejo', isActive: true }] };
     const { skip = 0, take = PAGE_SIZE } = (config?.params ?? {}) as { skip?: number; take?: number };
     return { data: { items: items.slice(skip, skip + take), total } };
   });
@@ -186,6 +195,30 @@ describe('PaintsTab', () => {
       await userEvent.click(await screen.findByTestId('confirm-delete-paints'));
 
       await waitFor(() => expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1 of 2'));
+    });
+  });
+
+  describe('bottle barcode scan and clear', () => {
+    it('scans a barcode into a bottle row and clears it with the clear button', async () => {
+      renderTab([paint({})]);
+      await screen.findByText('Dark Prussian Blue');
+
+      await userEvent.click(screen.getByTestId('add-paint'));
+      await userEvent.click(await screen.findByTestId('bottle-add'));
+
+      const barcodeInput = screen.getByTestId('bottle-barcode');
+      expect(screen.queryByTestId('bottle-barcode-clear')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId('bottle-barcode-scan'));
+      expect(screen.getByTestId('mock-barcode-scanner')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Simulate scan' }));
+
+      expect(barcodeInput).toHaveValue('8429551709514');
+      expect(screen.queryByTestId('mock-barcode-scanner')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId('bottle-barcode-clear'));
+      expect(barcodeInput).toHaveValue('');
+      expect(screen.queryByTestId('bottle-barcode-clear')).not.toBeInTheDocument();
     });
   });
 });

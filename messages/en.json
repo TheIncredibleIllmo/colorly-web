@@ -47,7 +47,6 @@
     "discontinued": "Discontinued",
     "sort": {
       "label": "Sort",
-      "default": "Catalog order",
       "defaultSearch": "Best match",
       "defaultFavorites": "Recently saved",
       "defaultExistences": "Recently added",
@@ -414,6 +413,8 @@
       "volume": "Size in ml",
       "packageCode": "Printed code",
       "barcode": "Barcode",
+      "scanBarcode": "Scan barcode",
+      "clearBarcode": "Clear barcode",
       "addBottle": "Add bottle",
       "removeBottle": "Remove bottle",
       "barcodeDerived": "Worked out from the brand's code at import, so it may be wrong."

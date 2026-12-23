@@ -1,10 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, LoaderCircleIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, LoaderCircleIcon, PencilIcon, PlusIcon, ScanBarcodeIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -22,6 +22,7 @@ import { MAX_SEARCH_LENGTH, PAGE_SIZE, SEARCH_DELAY_MS } from '@/features/paints
 import { useDebouncedValue } from '@/features/paints/hooks/useDebouncedValue';
 import { type AdminSort, NO_FILTERS, type Sort } from '@/features/paints/lib/paintFilters';
 import type { PaintListItem } from '@/features/paints/types';
+import { LiveBarcodeScanner } from '@/features/scanner/components/LiveBarcodeScanner';
 import { useAdminBrands, useAdminPaints, useDeletePaints, useSavePaint } from '../api/useAdmin';
 import { MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, toPaintRequest } from '../lib/paintSchema';
 import { pageCount, Pagination } from './Pagination';
@@ -52,6 +53,8 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
   }, [detail.data]);
   const errors = form.formState.errors;
   const bottleErrors = errors.packages;
+  const watchedPackages = useWatch({ control: form.control, name: 'packages' });
+  const [scanningBottle, setScanningBottle] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const message = (key?: string) => (key ? t(`errors.${key}` as 'errors.tooLong') : undefined);
 
@@ -109,16 +112,74 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
             {!bottlesReady && <p className="text-xs text-muted-foreground">{detail.isError ? t('bottlesNote') : t('bottlesLoading')}</p>}
             {bottles.fields.map((field, index) => {
               const rowErrors = bottleErrors?.[index];
+              const barcodeValue = watchedPackages?.[index]?.barcode ?? '';
+              const isScanning = scanningBottle === index;
               return (
-                <div key={field.id} className="flex flex-col gap-1" data-testid="bottle-row">
-                  <div className="flex items-start gap-2">
-                    <Input className="w-20" inputMode="decimal" aria-label={t('volume')} placeholder="ml" aria-invalid={!!rowErrors?.volumeMl} data-testid="bottle-volume" {...form.register(`packages.${index}.volumeMl`)} />
-                    <Input aria-label={t('packageCode')} placeholder={t('packageCode')} aria-invalid={!!rowErrors?.packageCode} data-testid="bottle-code" {...form.register(`packages.${index}.packageCode`)} />
-                    <Input aria-label={t('barcode')} placeholder={t('barcode')} inputMode="numeric" aria-invalid={!!rowErrors?.barcode} data-testid="bottle-barcode" {...form.register(`packages.${index}.barcode`)} />
-                    <Button type="button" size="icon-sm" variant="ghost" aria-label={t('removeBottle')} onClick={() => bottles.remove(index)} data-testid="bottle-remove">
+                <div key={field.id} className="flex flex-col gap-1.5" data-testid="bottle-row">
+                  <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                    <Input className="w-20 shrink-0" inputMode="decimal" aria-label={t('volume')} placeholder="ml" aria-invalid={!!rowErrors?.volumeMl} data-testid="bottle-volume" {...form.register(`packages.${index}.volumeMl`)} />
+                    <Input className="min-w-28 flex-1" aria-label={t('packageCode')} placeholder={t('packageCode')} aria-invalid={!!rowErrors?.packageCode} data-testid="bottle-code" {...form.register(`packages.${index}.packageCode`)} />
+                    <div className="flex min-w-44 flex-1 items-center gap-1">
+                      <div className="relative flex-1">
+                        <Input
+                          className={barcodeValue ? 'pr-8' : undefined}
+                          aria-label={t('barcode')}
+                          placeholder={t('barcode')}
+                          inputMode="numeric"
+                          aria-invalid={!!rowErrors?.barcode}
+                          data-testid="bottle-barcode"
+                          {...form.register(`packages.${index}.barcode`)}
+                        />
+                        {barcodeValue && (
+                          <button
+                            type="button"
+                            className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                            aria-label={t('clearBarcode')}
+                            data-testid="bottle-barcode-clear"
+                            onClick={() => {
+                              form.setValue(`packages.${index}.barcode`, '', { shouldDirty: true, shouldValidate: true });
+                              form.setFocus(`packages.${index}.barcode`);
+                            }}
+                          >
+                            <XIcon className="size-3.5" aria-hidden />
+                          </button>
+                        )}
+                      </div>
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant={isScanning ? 'secondary' : 'outline'}
+                        aria-label={t('scanBarcode')}
+                        aria-pressed={isScanning}
+                        data-testid="bottle-barcode-scan"
+                        onClick={() => setScanningBottle(isScanning ? null : index)}
+                      >
+                        <ScanBarcodeIcon aria-hidden />
+                      </Button>
+                    </div>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t('removeBottle')}
+                      onClick={() => {
+                        bottles.remove(index);
+                        setScanningBottle((current) => (current === null ? null : current === index ? null : current > index ? current - 1 : current));
+                      }}
+                      data-testid="bottle-remove"
+                    >
                       <Trash2Icon aria-hidden />
                     </Button>
                   </div>
+                  {isScanning && (
+                    <LiveBarcodeScanner
+                      onCode={(code) => {
+                        form.setValue(`packages.${index}.barcode`, code, { shouldDirty: true, shouldValidate: true });
+                        setScanningBottle(null);
+                      }}
+                      onClose={() => setScanningBottle(null)}
+                    />
+                  )}
                   {(rowErrors?.volumeMl || rowErrors?.barcode || rowErrors?.packageCode) && (
                     <span className="text-sm text-destructive" role="alert">{message(rowErrors.volumeMl?.message ?? rowErrors.barcode?.message ?? rowErrors.packageCode?.message)}</span>
                   )}

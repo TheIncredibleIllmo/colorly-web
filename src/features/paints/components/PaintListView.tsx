@@ -25,9 +25,14 @@ export function PaintListView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const filters = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
+  // Without a search query, Explore defaults to alphabetical by Name (no "Catalog order").
+  const apiFilters = useMemo(
+    () => (!filters.q && filters.sort === 'default' ? { ...filters, sort: 'name' as const } : filters),
+    [filters],
+  );
   const brands = useExploreBrands();
   const brand = brands.data?.find((item) => item.id === filters.brandId);
-  const paints = useSearchPaints(filters);
+  const paints = useSearchPaints(apiFilters);
   const [openPaintId, setOpenPaintId] = useState<number>();
 
   const apply = (next: PaintFilters) => {

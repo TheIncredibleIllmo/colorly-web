@@ -54,10 +54,11 @@ describe('PaintFilterBar', () => {
       await screen.findByRole('listbox'); // the menu opens a moment after the click
     };
 
-    it('offers name, code and color next to the default order', async () => {
+    it('offers name, code and color without Catalog order when browsing', async () => {
       await open(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} />);
 
-      for (const label of ['Sort: Catalog order', 'Sort: Name', 'Sort: Code', 'Sort: Color']) {
+      expect(screen.queryByRole('option', { name: 'Sort: Catalog order' })).not.toBeInTheDocument();
+      for (const label of ['Sort: Name', 'Sort: Code', 'Sort: Color']) {
         expect(screen.getByRole('option', { name: label })).toBeInTheDocument();
       }
     });
