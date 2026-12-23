@@ -12,10 +12,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CATALOG_ACCEPT } from '@/config/constants';
-import { useCancelImport, useCatalogImport, useImportList, useReindex, useStartImport } from '../api/useAdmin';
+import { CATALOG_ACCEPT, IMPORT_LIST_PAGE_SIZE } from '@/config/constants';
+import { useCancelImport, useCatalogImport, useImportList, useImportsCount, useReindex, useStartImport } from '../api/useAdmin';
 import { importBadge, importPercent, importShowsProgress, importUndoAction } from '../lib/importProgress';
-import { Pagination } from './Pagination';
+import { pageCount, Pagination } from './Pagination';
 
 function ImportCard({ id }: { id: number }) {
   const t = useTranslations('admin.import');
@@ -82,6 +82,8 @@ export function ImportTab() {
   const t = useTranslations('admin.import');
   const [page, setPage] = useState(0);
   const imports = useImportList(page);
+  const count = useImportsCount();
+  const totalPages = count.data !== undefined ? pageCount(count.data.total, IMPORT_LIST_PAGE_SIZE) : undefined;
   const ids = (imports.data?.items ?? []).map((item) => item.id);
   const start = useStartImport();
   const reindex = useReindex();
@@ -102,7 +104,7 @@ export function ImportTab() {
 
       {ids.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="no-imports">{imports.isPending ? t('loading') : t('none')}</p> : ids.map((id) => <ImportCard key={id} id={id} />)}
       {(ids.length > 0 || page > 0) && (
-        <Pagination page={page + 1} hasNext={imports.data?.hasMore} onPageChange={(next) => setPage(next - 1)} />
+        <Pagination page={page + 1} totalPages={totalPages} hasNext={imports.data?.hasMore} onPageChange={(next) => setPage(next - 1)} />
       )}
 
       <div className="flex items-center gap-3">

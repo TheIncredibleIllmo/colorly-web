@@ -6,7 +6,7 @@ import { IMPORT_LIST_PAGE_SIZE } from '@/config/constants';
 import { PAGE_SIZE } from '@/features/paints/constants';
 import { NO_FILTERS } from '@/features/paints/lib/paintFilters';
 import { apiClient } from '@/lib/api-client';
-import { useAdminPaints, useAdminUsersCount, useCatalogImport, useImportList } from './useAdmin';
+import { useAdminPaints, useAdminUsersCount, useCatalogImport, useImportList, useImportsCount } from './useAdmin';
 
 const importWith = (status: 'Processing' | 'Completed') => ({
   data: { id: 5, fileName: 'a.csv', createdAt: '2026-12-19T10:00:00Z', status, totalRows: 10, succeeded: status === 'Completed' ? 10 : 3, failed: 0, cancelledRows: 0, errors: [] },
@@ -91,5 +91,18 @@ describe('useImportList', () => {
     expect(get).toHaveBeenCalledWith('/admin/paints/imports', expect.objectContaining({
       params: { skip: IMPORT_LIST_PAGE_SIZE, take: IMPORT_LIST_PAGE_SIZE + 1 },
     }));
+  });
+});
+
+describe('useImportsCount', () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('calls GET /admin/paints/imports/count and returns the total', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { total: 23 } });
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(() => useImportsCount(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual({ total: 23 }));
+    expect(get).toHaveBeenCalledWith('/admin/paints/imports/count', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });
