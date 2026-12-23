@@ -62,23 +62,33 @@ describe('ImportTab', () => {
     expect(within(card).getByTestId('import-uploaded')).not.toHaveTextContent(' by ');
   });
 
-  it('shows older imports only when there are some, a page at a time', async () => {
+  it('pages through imports with Previous and Next', async () => {
     const all = Array.from({ length: IMPORT_LIST_PAGE_SIZE + 2 }, (_, index) => catalogImport({ id: index + 1, fileName: `file${index + 1}.csv` }));
     const get = serve(all);
     renderTab();
     await waitFor(() => expect(screen.getAllByTestId('import-card')).toHaveLength(IMPORT_LIST_PAGE_SIZE));
     expect(get).toHaveBeenCalledWith('/admin/paints/imports', expect.objectContaining({ params: { take: IMPORT_LIST_PAGE_SIZE + 1, skip: 0 } }));
+    expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1');
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
 
-    await userEvent.click(screen.getByTestId('older-imports'));
-    await waitFor(() => expect(screen.getAllByTestId('import-card')).toHaveLength(IMPORT_LIST_PAGE_SIZE + 2));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(screen.getAllByTestId('import-card')).toHaveLength(2));
     expect(get).toHaveBeenCalledWith('/admin/paints/imports', expect.objectContaining({ params: { take: IMPORT_LIST_PAGE_SIZE + 1, skip: IMPORT_LIST_PAGE_SIZE } }));
-    expect(screen.queryByTestId('older-imports')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 2');
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    await waitFor(() => expect(screen.getAllByTestId('import-card')).toHaveLength(IMPORT_LIST_PAGE_SIZE));
+    expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1');
   });
 
-  it('shows no "older" button when exactly one page exists', async () => {
+  it('disables both Previous and Next when exactly one page exists', async () => {
     serve(Array.from({ length: IMPORT_LIST_PAGE_SIZE }, (_, index) => catalogImport({ id: index + 1 })));
     renderTab();
     await waitFor(() => expect(screen.getAllByTestId('import-card')).toHaveLength(IMPORT_LIST_PAGE_SIZE));
-    expect(screen.queryByTestId('older-imports')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 });

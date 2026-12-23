@@ -2,6 +2,7 @@
 
 import { LoaderCircleIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -14,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CATALOG_ACCEPT } from '@/config/constants';
 import { useCancelImport, useCatalogImport, useImportList, useReindex, useStartImport } from '../api/useAdmin';
 import { importBadge, importPercent, importShowsProgress, importUndoAction } from '../lib/importProgress';
+import { Pagination } from './Pagination';
 
 function ImportCard({ id }: { id: number }) {
   const t = useTranslations('admin.import');
@@ -78,13 +80,15 @@ function ImportCard({ id }: { id: number }) {
 /** Import: upload a catalog CSV, follow its progress, cancel it; rebuild the search index. */
 export function ImportTab() {
   const t = useTranslations('admin.import');
-  const imports = useImportList();
-  const ids = (imports.data?.pages ?? []).flatMap((page) => page.items).map((item) => item.id);
+  const [page, setPage] = useState(0);
+  const imports = useImportList(page);
+  const ids = (imports.data?.items ?? []).map((item) => item.id);
   const start = useStartImport();
   const reindex = useReindex();
 
   const upload = (file: File) => {
     start.mutate(file, {
+      onSuccess: () => setPage(0),
       onError: () => toast.error(t('uploadError')),
     });
   };
@@ -97,11 +101,8 @@ export function ImportTab() {
       </div>
 
       {ids.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="no-imports">{imports.isPending ? t('loading') : t('none')}</p> : ids.map((id) => <ImportCard key={id} id={id} />)}
-      {imports.hasNextPage && (
-        <Button variant="outline" className="self-center" disabled={imports.isFetchingNextPage} onClick={() => imports.fetchNextPage()} data-testid="older-imports">
-          {imports.isFetchingNextPage && <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />}
-          {t('older')}
-        </Button>
+      {(ids.length > 0 || page > 0) && (
+        <Pagination page={page + 1} hasNext={imports.data?.hasMore} onPageChange={(next) => setPage(next - 1)} />
       )}
 
       <div className="flex items-center gap-3">

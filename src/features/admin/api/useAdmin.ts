@@ -1,12 +1,17 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { ADMIN_PAGE_SIZE, IMPORT_LIST_PAGE_SIZE, IMPORT_POLL_MS } from '@/config/constants';
+import { PAGE_SIZE } from '@/features/paints/constants';
+import { type PaintFilters, toApiParams } from '@/features/paints/lib/paintFilters';
+import type { PaintListPage } from '@/features/paints/types';
 import { apiClient, type Schemas } from '@/lib/api-client';
 import { prepareLogo } from '@/lib/prepare-image';
 
 export type AdminUser = Schemas['UserDto'];
 export type AdminBrand = Schemas['BrandAdminDto'];
 export type CatalogImport = Schemas['CatalogImportDto'];
+/** Response from GET /admin/users/count (not yet in the generated OpenAPI types). */
+export type AdminUsersCount = { total: number };
 
 export type AdminUsersPage = { items: AdminUser[]; hasMore: boolean };
 
@@ -22,6 +27,26 @@ export function useAdminUsers(q: string, page: number) {
     queryFn: async ({ signal }) =>
       (await apiClient.get<AdminUser[]>('/admin/users', { params: { q: q || undefined, skip: page * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE + 1 }, signal })).data,
     select: toUsersPage,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /admin/users/count: how many people match the search, so the Users list knows how many pages there are. */
+export function useAdminUsersCount(q: string) {
+  return useQuery({
+    queryKey: ['admin', 'users', 'count', q] as const,
+    queryFn: async ({ signal }) =>
+      (await apiClient.get<AdminUsersCount>('/admin/users/count', { params: { q: q || undefined }, signal })).data,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /paints: one page of paints for the Admin table, carrying the total so the pager knows how many pages exist. */
+export function useAdminPaints(filters: PaintFilters, page: number) {
+  return useQuery({
+    queryKey: ['paints', 'admin', filters, page] as const,
+    queryFn: async ({ signal }) =>
+      (await apiClient.get<PaintListPage>('/paints', { params: toApiParams(filters, page * PAGE_SIZE), signal })).data,
     placeholderData: keepPreviousData,
   });
 }
@@ -77,14 +102,17 @@ export function toImportListPage(fetched: CatalogImport[]): ImportListPage {
   return { items: fetched.slice(0, IMPORT_LIST_PAGE_SIZE), hasMore: fetched.length > IMPORT_LIST_PAGE_SIZE };
 }
 
-/** GET /admin/paints/imports: the newest imports, so a visit sees the ones started earlier too; older ones page in. */
-export function useImportList() {
-  return useInfiniteQuery({
-    queryKey: ['admin', 'imports'] as const,
-    initialPageParam: 0,
-    queryFn: async ({ signal, pageParam }) =>
-      toImportListPage((await apiClient.get<CatalogImport[]>('/admin/paints/imports', { params: { take: IMPORT_LIST_PAGE_SIZE + 1, skip: pageParam }, signal })).data),
-    getNextPageParam: (last, pages) => (last.hasMore ? pages.length * IMPORT_LIST_PAGE_SIZE : undefined),
+/** GET /admin/paints/imports: one page of imports, newest first. Asks for one extra to know if an older page exists. */
+export function useImportList(page: number) {
+  return useQuery({
+    queryKey: ['admin', 'imports', page] as const,
+    queryFn: async ({ signal }) =>
+      (await apiClient.get<CatalogImport[]>('/admin/paints/imports', {
+        params: { take: IMPORT_LIST_PAGE_SIZE + 1, skip: page * IMPORT_LIST_PAGE_SIZE },
+        signal,
+      })).data,
+    select: toImportListPage,
+    placeholderData: keepPreviousData,
   });
 }
 

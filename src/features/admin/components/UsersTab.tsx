@@ -10,11 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { USER_ROLES } from '@/config/constants';
+import { ADMIN_PAGE_SIZE, USER_ROLES } from '@/config/constants';
 import { MAX_SEARCH_LENGTH } from '@/features/paints/constants';
 import { LoadError } from '@/features/paints/components/LoadError';
-import { type AdminUser, useAdminUsers, useRestoreUser, useSetRole, useSuspendUser } from '../api/useAdmin';
+import { type AdminUser, useAdminUsers, useAdminUsersCount, useRestoreUser, useSetRole, useSuspendUser } from '../api/useAdmin';
 import { userStatus } from '../lib/importProgress';
+import { pageCount, Pagination } from './Pagination';
 
 const STATUS_VARIANT = { active: 'success', suspended: 'warning', erased: 'secondary' } as const;
 
@@ -26,6 +27,8 @@ export function UsersTab() {
   const [page, setPage] = useState(0);
   const [toSuspend, setToSuspend] = useState<AdminUser | null>(null);
   const users = useAdminUsers(q, page);
+  const count = useAdminUsersCount(q);
+  const totalPages = count.data !== undefined ? pageCount(count.data.total, ADMIN_PAGE_SIZE) : undefined;
   const setRole = useSetRole();
   const suspend = useSuspendUser();
   const restore = useRestoreUser();
@@ -38,7 +41,7 @@ export function UsersTab() {
         <Button type="submit" variant="outline">{t('searchButton')}</Button>
       </form>
 
-      {users.isError && <LoadError onRetry={() => users.refetch()} />}
+      {users.isError && <LoadError onRetry={() => { void users.refetch(); if (count.isError) void count.refetch(); }} />}
       <Table>
         <TableHeader>
           <TableRow>
@@ -86,11 +89,12 @@ export function UsersTab() {
       </Table>
       {users.isSuccess && users.data.items.length === 0 && <p className="text-center text-sm text-muted-foreground" data-testid="users-empty">{t('empty')}</p>}
 
-      <div className="flex items-center justify-between">
-        <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>{t('previous')}</Button>
-        <span className="text-sm text-muted-foreground">{t('page', { page: page + 1 })}</span>
-        <Button variant="outline" size="sm" disabled={!users.data?.hasMore} onClick={() => setPage((p) => p + 1)}>{t('next')}</Button>
-      </div>
+      <Pagination
+        page={page + 1}
+        totalPages={totalPages}
+        hasNext={users.data?.hasMore}
+        onPageChange={(next) => setPage(next - 1)}
+      />
 
       <AlertDialog open={toSuspend !== null} onOpenChange={(open) => { if (!open) setToSuspend(null); }}>
         <AlertDialogContent>

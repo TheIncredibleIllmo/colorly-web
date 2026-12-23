@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api-client';
+import { PAGE_SIZE } from '@/features/paints/constants';
 import { renderWithIntl } from '@/test/render';
 import { PaintsTab } from './PaintsTab';
 
@@ -14,8 +15,11 @@ const paint = (over: object) => ({
   isDiscontinued: false, createdAt: '2026-03-04T10:30:00Z', ...over,
 });
 
-const renderTab = (items: object[]) => {
-  const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { items, total: items.length } });
+const renderTab = (items: object[], total = items.length) => {
+  const get = vi.spyOn(apiClient, 'get').mockImplementation(async (_url: string, config?: { params?: unknown }) => {
+    const { skip = 0, take = PAGE_SIZE } = (config?.params ?? {}) as { skip?: number; take?: number };
+    return { data: { items: items.slice(skip, skip + take), total } };
+  });
   renderWithIntl(<QueryClientProvider client={new QueryClient()}><PaintsTab /></QueryClientProvider>);
   return get;
 };
@@ -130,6 +134,58 @@ describe('PaintsTab', () => {
       await userEvent.click(screen.getByTestId('select-all-paints'));
 
       expect(screen.getByRole('button', { name: 'Delete selected (2)' })).toBeInTheDocument();
+    });
+  });
+
+  describe('pagination', () => {
+    it('shows Page X of N from PaintListPage.total and moves between pages instead of Load more', async () => {
+      const all = Array.from({ length: PAGE_SIZE + 5 }, (_, index) => paint({ id: index + 1, name: `Paint ${index + 1}` }));
+      const get = renderTab(all);
+
+      await screen.findByText('Paint 1');
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+      expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1 of 2');
+      expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByText(`Paint ${PAGE_SIZE + 1}`);
+      expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 2 of 2');
+      expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+      expect(get).toHaveBeenCalledWith('/paints', expect.objectContaining({ params: expect.objectContaining({ skip: PAGE_SIZE, take: PAGE_SIZE }) }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+      await screen.findByText('Paint 1');
+      expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1 of 2');
+    });
+
+    it('resets back to page 1 when sorting changes', async () => {
+      const all = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => paint({ id: index + 1, name: `Paint ${index + 1}` }));
+      renderTab(all);
+
+      await screen.findByText('Paint 1');
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByText(`Paint ${PAGE_SIZE + 1}`);
+      expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 2 of 2');
+
+      await userEvent.click(screen.getByTestId('sort-name'));
+      await waitFor(() => expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1 of 2'));
+    });
+
+    it('steps back to the previous page when deleting the last paint on a later page', async () => {
+      const all = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => paint({ id: index + 1, name: `Paint ${index + 1}` }));
+      renderTab(all);
+      vi.spyOn(apiClient, 'delete').mockResolvedValue({ status: 204 });
+
+      await screen.findByText('Paint 1');
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByText(`Paint ${PAGE_SIZE + 1}`);
+
+      await userEvent.click(screen.getByRole('button', { name: `Delete Paint ${PAGE_SIZE + 1}` }));
+      await userEvent.click(await screen.findByTestId('confirm-delete-paints'));
+
+      await waitFor(() => expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1 of 2'));
     });
   });
 });
