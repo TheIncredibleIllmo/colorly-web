@@ -43,6 +43,8 @@
 /* Neutral surfaces, one indigo accent. Status colors are the 700 shades in light mode so small badge text passes AA. */
 :root {
   --radius: 0.625rem;
+  /* Height of the sticky top bar (excluding the safe-area inset above it), shared by AppHeader and sticky filter bars. */
+  --header-height: 3.0625rem;
   /* Height of the phone bottom tab bar's interactive row (excluding the safe-area inset below it).
      Shared by BottomNav and <main>'s bottom padding so the last item is never hidden behind the bar. */
   --bottom-nav-height: 3.5rem;

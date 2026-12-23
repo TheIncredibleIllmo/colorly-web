@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api-client';
@@ -219,6 +219,65 @@ describe('PaintsTab', () => {
       await userEvent.click(screen.getByTestId('bottle-barcode-clear'));
       expect(barcodeInput).toHaveValue('');
       expect(screen.queryByTestId('bottle-barcode-clear')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('color picker and 409 conflict handling', () => {
+    it('keeps the native color picker and hex text field in sync both ways', async () => {
+      renderTab([paint({})]);
+      await screen.findByText('Dark Prussian Blue');
+
+      await userEvent.click(screen.getByTestId('add-paint'));
+      const picker = await screen.findByTestId('paint-color-picker');
+      const hexInput = screen.getByTestId('paint-hex');
+
+      await userEvent.type(hexInput, '#1122AA');
+      expect(picker).toHaveValue('#1122aa');
+
+      fireEvent.change(picker, { target: { value: '#ff6600' } });
+      expect(hexInput).toHaveValue('#FF6600');
+    });
+
+    it('shows a 409 duplicate barcode error next to the bottle barcode field', async () => {
+      renderTab([paint({})]);
+      await screen.findByText('Dark Prussian Blue');
+      vi.spyOn(apiClient, 'post').mockRejectedValue({
+        response: { status: 409, data: { detail: 'Another paint already has a package with that barcode.' } },
+      });
+
+      await userEvent.click(screen.getByTestId('add-paint'));
+      await userEvent.selectOptions(await screen.findByTestId('paint-brand'), '1');
+      await userEvent.type(screen.getByTestId('paint-name'), 'New Blue');
+      await userEvent.click(screen.getByTestId('bottle-add'));
+      await userEvent.type(screen.getByTestId('bottle-barcode'), '8429551709514');
+      await userEvent.click(screen.getByTestId('save-paint'));
+
+      expect(await screen.findByText('Another paint already has a bottle with that barcode.')).toBeInTheDocument();
+      expect(screen.getByTestId('bottle-barcode')).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.queryByTestId('paint-error')).not.toBeInTheDocument();
+    });
+
+    it('shows a 409 duplicate brand code error next to the brand code field, and an unknown 409 above the buttons', async () => {
+      renderTab([paint({})]);
+      await screen.findByText('Dark Prussian Blue');
+      const post = vi.spyOn(apiClient, 'post').mockRejectedValueOnce({
+        response: { status: 409, data: { detail: 'This brand already has a paint with that code.' } },
+      }).mockRejectedValueOnce({
+        response: { status: 409, data: {} },
+      });
+
+      await userEvent.click(screen.getByTestId('add-paint'));
+      await userEvent.selectOptions(await screen.findByTestId('paint-brand'), '1');
+      await userEvent.type(screen.getByTestId('paint-name'), 'New Blue');
+      await userEvent.type(screen.getByTestId('paint-code'), '70.899');
+      await userEvent.click(screen.getByTestId('save-paint'));
+
+      expect(await screen.findByText('This brand already has a paint with that code.')).toBeInTheDocument();
+      expect(screen.getByTestId('paint-code')).toHaveAttribute('aria-invalid', 'true');
+
+      await userEvent.click(screen.getByTestId('save-paint'));
+      expect(await screen.findByTestId('paint-error')).toHaveTextContent('Another paint already uses that code, barcode or name.');
+      expect(post).toHaveBeenCalledTimes(2);
     });
   });
 });

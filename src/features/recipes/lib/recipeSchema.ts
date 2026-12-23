@@ -32,6 +32,13 @@ export function ratioTotal(ratios: (number | undefined)[]): number {
   return ratios.reduce<number>((sum, ratio) => sum + hundredths(Number.isFinite(ratio) ? (ratio as number) : 0), 0) / SCALE;
 }
 
+/** Validates a paint id from the query string as a positive whole number. */
+export function parsePrefillPaintId(value: string | null): number | undefined {
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  const id = Number(value);
+  return id > 0 && Number.isSafeInteger(id) ? id : undefined;
+}
+
 /** The body of POST /recipes and PUT /recipes/{id}: the order is the row's position. */
 export function toRequest(form: RecipeForm) {
   return {

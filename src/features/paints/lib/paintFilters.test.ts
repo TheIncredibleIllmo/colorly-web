@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { activeFilterCount, NO_FILTERS, parseFilters, toApiParams, toSearchParams } from './paintFilters';
+import { activeFilterCount, NO_FILTERS, parseFilters, sanitizeFilters, toApiParams, toSearchParams } from './paintFilters';
 
 const parse = (query: string) => parseFilters(new URLSearchParams(query));
 
 describe('parseFilters', () => {
   it('reads every filter from the URL', () => {
-    expect(parse('brandId=3&category=Model%20Color&q=white&colorFamily=blue&discontinued=false&sort=color')).toEqual({
+    expect(parse('brandId=3&category=Model%20Color&q=white&colorFamily=blue&finish=satin&discontinued=false&owned=true&favorite=true&sort=color')).toEqual({
       brandId: 3,
       category: 'Model Color',
       q: 'white',
       colorFamily: 'Blue',
+      finish: 'Satin',
       availability: 'available',
+      owned: true,
+      favorite: true,
       sort: 'color',
     });
   });
@@ -23,7 +26,16 @@ describe('parseFilters', () => {
   });
 
   it('has no filters for an empty URL', () => {
-    expect(parse('')).toEqual({ ...NO_FILTERS, brandId: undefined, category: undefined, q: undefined, colorFamily: undefined });
+    expect(parse('')).toEqual({
+      ...NO_FILTERS,
+      brandId: undefined,
+      category: undefined,
+      q: undefined,
+      colorFamily: undefined,
+      finish: undefined,
+      owned: undefined,
+      favorite: undefined,
+    });
   });
 
   it.each(['brandId=0', 'brandId=-1', 'brandId=abc', 'brandId=1.5', 'brandId=99999999999999999999'])(
@@ -35,10 +47,17 @@ describe('parseFilters', () => {
     expect(parse('sort=code').sort).toBe('code');
   });
 
-  it('drops an unknown color family or sort', () => {
-    const filters = parse('colorFamily=Teal&sort=price');
+  it('drops an unknown color family, finish, owned, favorite or sort', () => {
+    const filters = parse('colorFamily=Teal&finish=Metallic&owned=maybe&favorite=false&sort=price');
     expect(filters.colorFamily).toBeUndefined();
+    expect(filters.finish).toBeUndefined();
+    expect(filters.owned).toBeUndefined();
+    expect(filters.favorite).toBeUndefined();
     expect(filters.sort).toBe('default');
+  });
+
+  it('reads owned=false', () => {
+    expect(parse('owned=false').owned).toBe(false);
   });
 
   it('trims the search and cuts it at the API limit of 64 characters', () => {
@@ -54,8 +73,8 @@ describe('parseFilters', () => {
 
 describe('toSearchParams', () => {
   it('writes only what is set, and reads back the same filters', () => {
-    const filters = parse('category=Inks&brandId=1&colorFamily=Red&discontinued=true&sort=name&q=dark');
-    expect(toSearchParams(filters).toString()).toBe('brandId=1&category=Inks&q=dark&colorFamily=Red&discontinued=true&sort=name');
+    const filters = parse('category=Inks&brandId=1&colorFamily=Red&finish=Gloss&discontinued=true&owned=false&favorite=true&sort=name&q=dark');
+    expect(toSearchParams(filters).toString()).toBe('brandId=1&category=Inks&q=dark&colorFamily=Red&finish=Gloss&discontinued=true&owned=false&favorite=true&sort=name');
     expect(parseFilters(toSearchParams(filters))).toEqual(filters);
   });
 
@@ -71,9 +90,25 @@ describe('toApiParams', () => {
 });
 
 describe('activeFilterCount', () => {
-  it('counts search, color and availability but not brand or category', () => {
+  it('counts search, color, finish, availability, owned and favorites, but not brand or category', () => {
     expect(activeFilterCount(parse('brandId=1&category=Inks'))).toBe(0);
-    expect(activeFilterCount(parse('q=x&colorFamily=Red&discontinued=false'))).toBe(3);
+    expect(activeFilterCount(parse('q=x&colorFamily=Red&finish=Matte&discontinued=false&owned=true&favorite=true'))).toBe(6);
+  });
+});
+
+describe('sanitizeFilters', () => {
+  it('drops owned and favorite when signed out', () => {
+    const filters = parse('finish=Matte&owned=true&favorite=true');
+    const sanitized = sanitizeFilters(filters, { signedIn: false });
+    expect(sanitized.finish).toBe('Matte');
+    expect(sanitized.owned).toBeUndefined();
+    expect(sanitized.favorite).toBeUndefined();
+  });
+
+  it('drops favorite on Favorites and owned on Existences', () => {
+    const filters = parse('owned=false&favorite=true');
+    expect(sanitizeFilters(filters, { signedIn: true, collection: 'favorites' })).toMatchObject({ owned: false, favorite: undefined });
+    expect(sanitizeFilters(filters, { signedIn: true, collection: 'existences' })).toMatchObject({ owned: undefined, favorite: true });
   });
 });
 

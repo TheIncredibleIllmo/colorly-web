@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type PaintForm, paintSchema, toPackages, toPaintRequest } from './paintSchema';
+import { colorPickerValue, DEFAULT_PICKER_HEX, type PaintForm, paintSchema, parsePaintConflict, toPackages, toPaintRequest } from './paintSchema';
 
 const valid: PaintForm = { brandId: 1, name: 'Flesh', nameEs: '', hexCode: '#e0b49a', brandCode: '70.815', category: '', finish: 'Matte', isDiscontinued: false, packages: [] };
 const bottle = (over: Partial<PaintForm['packages'][number]> = {}) => ({ volumeMl: '17', packageCode: '', barcode: '8429551970156', ...over });
@@ -53,5 +53,30 @@ describe('bottles', () => {
   });
   it('leaves the bottles out when they were never loaded', () => {
     expect(toPaintRequest({ ...valid, packages: [bottle()] }, false)).not.toHaveProperty('packages');
+  });
+});
+
+describe('colorPickerValue', () => {
+  it('returns lower-case hex for a valid 6-digit hex and falls back when blank or incomplete', () => {
+    expect(colorPickerValue('#E0B49A')).toBe('#e0b49a');
+    expect(colorPickerValue('')).toBe(DEFAULT_PICKER_HEX);
+    expect(colorPickerValue('#123')).toBe(DEFAULT_PICKER_HEX);
+  });
+});
+
+describe('parsePaintConflict', () => {
+  const conflict = (detail?: string) => ({ response: { status: 409, data: detail === undefined ? {} : { detail } } });
+
+  it('identifies barcode, brand code, name and unknown 409 conflicts from ProblemDetails detail', () => {
+    expect(parsePaintConflict(conflict('Another paint already has a package with that barcode.'))).toBe('barcode');
+    expect(parsePaintConflict(conflict('This brand already has a paint with that code.'))).toBe('brandCode');
+    expect(parsePaintConflict(conflict('This brand already has a paint with that name.'))).toBe('name');
+    expect(parsePaintConflict(conflict('Something else conflicted.'))).toBe('unknown');
+    expect(parsePaintConflict(conflict())).toBe('unknown');
+  });
+
+  it('returns null for non-409 failures', () => {
+    expect(parsePaintConflict({ response: { status: 500, data: { detail: 'barcode' } } })).toBeNull();
+    expect(parsePaintConflict(new Error('network'))).toBeNull();
   });
 });

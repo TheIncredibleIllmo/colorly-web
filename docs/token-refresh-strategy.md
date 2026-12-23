@@ -11,6 +11,8 @@ Fills in what [authentication-strategy.md](https://github.com/TheIncredibleIllmo
 | Retry a request once after a 401 | `lib/api-client.ts` | Existing file, response interceptor added — see [state-management-strategy.md](state-management-strategy.md) |
 | Fresh token on SignalR (re)connect | `lib/signalr.ts` | Existing file, `accessTokenFactory` added — see [realtime-signalr.md](realtime-signalr.md) |
 
+> **One refresh per person.** Several tabs of one person may ask at the same moment; `lib/single-flight.ts` lets them share one call, keyed by that person's own refresh token. Never share it across people: the server handles everyone at once, and one shared promise would give the second person the first one's session.
+
 ## `lib/auth.ts`: the `jwt` callback does the actual refresh
 
 `next-auth` v5 (the App Router-native major version, matching this project's Next.js 16 — see [nextjs-framework.md](nextjs-framework.md)) centralizes provider + callback config in one file exporting `handlers`/`auth`/`signIn`/`signOut`, which is exactly what `folder-structure.md`'s `lib/auth.ts` already assumes:
@@ -86,13 +88,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 ```typescript
 // lib/auth.ts, continued
 
-// Module-level, not per-request — see "Why a single in-flight refresh" below.
-let refreshPromise: Promise<JWT> | null = null;
-
 async function refreshAccessToken(token: JWT): Promise<JWT> {
-  if (refreshPromise) return refreshPromise; // a refresh is already underway — join it, don't start a second
-
-  refreshPromise = (async () => {
+  if (!token.refreshToken) return { ...token, error: 'RefreshAccessTokenError' as const };
+  return singleFlight(token.refreshToken, async () => { // the key is this person's own token
     try {
       const response = await fetch(`${ENTRA_BASE}/oauth2/v2.0/token`, {
         method: 'POST',
@@ -120,16 +118,12 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
       // The refresh token is dead: expired, or revoked (password change, sessions revoked).
       // Nothing left to retry with; flag it and let the client force a real sign-in.
       return { ...token, error: 'RefreshAccessTokenError' as const };
-    } finally {
-      refreshPromise = null; // release the lock whether it succeeded or failed
     }
-  })();
-
-  return refreshPromise;
+  });
 }
 ```
 
-**Why a single in-flight refresh, not one per caller**: several components can call `getSession()` around the same moment (the Axios interceptor, a page load, `SessionErrorBoundary`). Entra does not revoke a refresh token when it is used, so parallel refreshes would not fail, but the `refreshPromise` guard still turns them into one network call with one result.
+**Why a single in-flight refresh, not one per caller**: several components can call `getSession()` around the same moment (the Axios interceptor, a page load, `SessionErrorBoundary`). Entra does not revoke a refresh token when it is used, so parallel refreshes would not fail, but `singleFlight` still turns them into one network call with one result.
 
 **The guard is per instance, and that is enough.** If the web app is ever scaled out, two instances may refresh at the same time; both succeed. No distributed lock is needed.
 

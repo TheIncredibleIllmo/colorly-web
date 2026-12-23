@@ -16,9 +16,21 @@ const contentSecurityPolicy = [
   "media-src 'self' blob:",
   "worker-src 'self'",
   "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
 ].join('; ');
 
+// The camera is for color match and the scanner; nothing uses the rest.
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false, // do not name the server software
   cacheComponents: true,
   partialPrefetching: true,
   // The dev tools badge sits over the header's right end and takes the clicks meant for Sign in and the account menu. The browser
@@ -32,7 +44,7 @@ const nextConfig: NextConfig = {
     };
     if (process.env.NODE_ENV !== 'production') return [swHeaders];
     return [
-      { source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }] },
+      { source: '/(.*)', headers: securityHeaders },
       swHeaders,
     ];
   },

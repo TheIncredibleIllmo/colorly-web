@@ -2,6 +2,7 @@ import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
+import type { PaintFilters } from '../lib/paintFilters';
 import { COLLECTION_KEYS } from './usePaintCollection';
 
 type Flags = { isFavorite?: boolean; inExistences?: boolean };
@@ -14,8 +15,8 @@ const LIST_KEYS = [['paints', 'list'], [COLLECTION_KEYS.favorites], [COLLECTION_
 /**
  * The heart and the box on a paint row. Both flip at once and flip back with an error toast when the API says no
  * (docs/mvp-mockup-spec.md, screen 1). The flag is patched in place in every cached list, Explore, Favorites and
- * Existences alike, so the same paint never shows two different states; once the call settles Favorites and Existences are
- * refetched, so they never show a paint the user just removed.
+ * Existences alike, so the same paint never shows two different states; once the call settles Favorites, Existences
+ * and any Explore list filtered by ownership or favorites are refetched so membership stays accurate.
  */
 export function usePaintToggles() {
   const queryClient = useQueryClient();
@@ -49,7 +50,18 @@ export function usePaintToggles() {
         context?.before.forEach(([key, data]) => queryClient.setQueryData(key, data));
         toast.error(t('toggleError'));
       },
-      onSettled: () => Promise.all([COLLECTION_KEYS.favorites, COLLECTION_KEYS.existences].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+      onSettled: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: [COLLECTION_KEYS.favorites] }),
+          queryClient.invalidateQueries({ queryKey: [COLLECTION_KEYS.existences] }),
+          queryClient.invalidateQueries({
+            queryKey: ['paints', 'list'],
+            predicate: (query) => {
+              const filters = query.queryKey[2] as PaintFilters | undefined;
+              return flag === 'isFavorite' ? Boolean(filters?.favorite) : filters?.owned !== undefined;
+            },
+          }),
+        ]),
     });
 
   return { favorite: useToggle('favorite-paints', 'isFavorite'), existence: useToggle('inventory', 'inExistences') };

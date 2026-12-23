@@ -130,4 +130,49 @@ describe('PaintFilterBar', () => {
       brandPage.data = undefined;
     });
   });
+
+  describe('finish, mine and favorites filters', () => {
+    it('picks a finish and sends the exact API value', async () => {
+      const onChange = vi.fn();
+      renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={onChange} showBrand={false} />);
+
+      await userEvent.click(screen.getByRole('combobox', { name: 'Finish' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Satin' }));
+
+      expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, finish: 'Satin' });
+    });
+
+    it('hides Mine and Favorites when signed out', () => {
+      renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand={false} signedIn={false} />);
+
+      expect(screen.queryByRole('combobox', { name: 'Mine' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('favorites-filter')).not.toBeInTheDocument();
+    });
+
+    it('shows Mine and Favorites when signed in on Explore and updates them', async () => {
+      const onChange = vi.fn();
+      renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={onChange} showBrand={false} signedIn />);
+
+      await userEvent.click(screen.getByRole('combobox', { name: 'Mine' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'I own it' }));
+      expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, owned: true });
+
+      onChange.mockClear();
+      await userEvent.click(screen.getByTestId('favorites-filter'));
+      expect(onChange).toHaveBeenCalledWith({ ...NO_FILTERS, favorite: true });
+    });
+
+    it('omits Favorites on the Favorites screen and omits Mine on the Existences screen', () => {
+      const { unmount } = renderWithIntl(
+        <PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand collection="favorites" signedIn />,
+      );
+      expect(screen.getByRole('combobox', { name: 'Mine' })).toBeInTheDocument();
+      expect(screen.queryByTestId('favorites-filter')).not.toBeInTheDocument();
+      unmount();
+
+      renderWithIntl(<PaintFilterBar filters={NO_FILTERS} onChange={vi.fn()} showBrand collection="existences" signedIn />);
+      expect(screen.queryByRole('combobox', { name: 'Mine' })).not.toBeInTheDocument();
+      expect(screen.getByTestId('favorites-filter')).toBeInTheDocument();
+    });
+  });
 });

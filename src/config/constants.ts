@@ -38,3 +38,6 @@ export const IMPORT_POLL_MS = 3000;
 export const USER_ROLES = ['Painter', 'Admin'] as const;
 export const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp';
 export const CATALOG_ACCEPT = '.csv,text/csv';
+
+/** How many viewports a visitor scrolls before the "Back to top" button appears. */
+export const BACK_TO_TOP_VIEWPORTS = 2;

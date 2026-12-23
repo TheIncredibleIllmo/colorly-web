@@ -1,16 +1,18 @@
 'use client';
 
+import { ArrowLeftIcon, ChevronDownIcon, FlaskConicalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
-import { ChevronDownIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { recipeNewWithPaintRoute } from '@/config/routes';
 import { QuantityStepper } from '@/features/inventory/components/QuantityStepper';
+import { Link } from '@/i18n/navigation';
 import { usePaintDetail } from '../api/usePaintDetail';
-import type { PaintDetail } from '../types';
 import { paintName, paintSubtitle } from '../lib/display';
+import type { PaintDetail } from '../types';
 import { LoadError } from './LoadError';
 import { PaintToggles } from './PaintToggles';
 import { Swatch } from './Swatch';
@@ -51,9 +53,13 @@ export function marksOf(paint: { isFavorite?: boolean | null; inExistences?: boo
 
 /**
  * "Similar in other brands": a button that opens the closest paints of the other brands (up to five, best first) with
- * how well each matches. A paint with no color has none, and so does a catalog that has only one brand so far; both say so.
+ * how well each matches. Selecting a row opens that paint in the same dialog.
  */
-function SimilarInOtherBrands({ matches, hasColor }: { matches: NonNullable<PaintDetail['topEquivalencies']>; hasColor: boolean }) {
+function SimilarInOtherBrands({ matches, hasColor, onSelect }: {
+  matches: NonNullable<PaintDetail['topEquivalencies']>;
+  hasColor: boolean;
+  onSelect: (paintId: number) => void;
+}) {
   const t = useTranslations('paints');
   const [open, setOpen] = useState(false);
   if (!hasColor) return null;
@@ -71,15 +77,22 @@ function SimilarInOtherBrands({ matches, hasColor }: { matches: NonNullable<Pain
           ) : (
             <>
               {matches[0]?.matchQuality === POOR_MATCH && <p className="mb-2 text-sm text-muted-foreground">{t('detail.noCloseMatch')}</p>}
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-1">
                 {matches.map((match) => (
-                  <li key={match.paintId} className="flex items-center gap-2" data-testid="similar-row">
-                    <Swatch hex={match.hexCode} size="1.5rem" />
-                    <span className="line-clamp-2 min-w-0 flex-1 break-words">
-                      {match.name}
-                      <span className="text-sm text-muted-foreground"> · {match.brand}</span>
-                    </span>
-                    <span className="shrink-0 text-sm tabular-nums">{t('detail.match', { confidence: Math.round(match.confidence) })}</span>
+                  <li key={match.paintId}>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                      onClick={() => onSelect(match.paintId)}
+                      data-testid="similar-row"
+                    >
+                      <Swatch hex={match.hexCode} size="1.5rem" />
+                      <span className="line-clamp-2 min-w-0 flex-1 break-words">
+                        {match.name}
+                        <span className="text-sm text-muted-foreground"> · {match.brand}</span>
+                      </span>
+                      <span className="shrink-0 text-sm tabular-nums">{t('detail.match', { confidence: Math.round(match.confidence) })}</span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -106,7 +119,16 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
   const t = useTranslations('paints');
   const te = useTranslations('existences');
   const locale = useLocale();
-  const detail = usePaintDetail(paintId);
+  // Navigation stack for browsing "Similar in other brands" inside the same dialog; resets whenever the caller changes paintId.
+  const [history, setHistory] = useState<number[]>([]);
+  const [rootPaintId, setRootPaintId] = useState(paintId);
+  if (paintId !== rootPaintId) {
+    setRootPaintId(paintId);
+    setHistory([]);
+  }
+  const activePaintId = history.length > 0 ? history[history.length - 1] : paintId;
+  const isRoot = history.length === 0;
+  const detail = usePaintDetail(activePaintId);
   const paint = detail.data;
   // Focus starts on the dialog itself, not on the heart: a focused toggle opens its tooltip, and "Remove from favorites" on open is noise.
   const popup = useRef<HTMLDivElement>(null);
@@ -115,6 +137,19 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
     <Dialog open={paintId !== undefined} onOpenChange={(open) => !open && onClose()}>
       <DialogContent ref={popup} initialFocus={popup} tabIndex={-1} className="sm:max-w-lg">
         <DialogHeader>
+          {!isRoot && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="-ml-2 self-start"
+              onClick={() => setHistory((previous) => previous.slice(0, -1))}
+              data-testid="detail-back"
+            >
+              <ArrowLeftIcon data-icon="inline-start" aria-hidden />
+              {t('detail.back')}
+            </Button>
+          )}
           {/* The title is always there for screen readers; it shows the name once the paint has loaded. */}
           <DialogTitle className="font-heading text-lg">{paint ? paintName(paint, locale) : t('detail.loading')}</DialogTitle>
           {paint && <DialogDescription>{paintSubtitle(paint)}</DialogDescription>}
@@ -136,10 +171,22 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
                   {paint.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
                 </span>
               </div>
-              <DetailToggles key={paint.id} paintId={paint.id} marks={marks} />
+              <DetailToggles key={paint.id} paintId={paint.id} marks={isRoot ? marks : undefined} />
             </div>
 
-            {pots !== undefined && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start"
+              nativeButton={false}
+              render={<Link href={recipeNewWithPaintRoute(paint.id)} />}
+              data-testid="add-to-recipe"
+            >
+              <FlaskConicalIcon data-icon="inline-start" aria-hidden />
+              {t('detail.addToRecipe')}
+            </Button>
+
+            {isRoot && pots !== undefined && (
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-heading font-medium">{te('potsYouOwn')}</h3>
                 <QuantityStepper paintId={paint.id} name={paintName(paint, locale)} quantity={pots} />
@@ -164,7 +211,12 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
               </div>
             )}
 
-            <SimilarInOtherBrands matches={paint.topEquivalencies ?? []} hasColor={Boolean(paint.hexCode)} />
+            <SimilarInOtherBrands
+              key={paint.id}
+              matches={paint.topEquivalencies ?? []}
+              hasColor={Boolean(paint.hexCode)}
+              onSelect={(nextId) => setHistory((previous) => [...previous, nextId])}
+            />
           </div>
         )}
       </DialogContent>

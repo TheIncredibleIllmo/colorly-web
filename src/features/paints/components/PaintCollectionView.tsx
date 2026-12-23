@@ -1,17 +1,20 @@
 'use client';
 
-import { FunnelXIcon, LoaderCircleIcon } from 'lucide-react';
+import { LoaderCircleIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { BackToTop } from '@/components/back-to-top';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useRouter } from '@/i18n/navigation';
 import { ROUTES } from '@/config/routes';
+import { useRouter } from '@/i18n/navigation';
+import { useExploreBrands } from '../api/useExploreBrands';
 import { type CollectionKind, usePaintCollection } from '../api/usePaintCollection';
 import { MAX_SEARCH_LENGTH, PAINT_LIST_SKELETON_ROWS } from '../constants';
 import { useSearchBox } from '../hooks/useSearchBox';
-import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
+import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, sanitizeFilters, toSearchParams } from '../lib/paintFilters';
+import { ActiveFiltersBar } from './ActiveFiltersBar';
 import { LoadError } from './LoadError';
 import { marksOf, PaintDetailDialog } from './PaintDetailDialog';
 import { PaintFilterBar } from './PaintFilterBar';
@@ -31,12 +34,15 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
   const te = useTranslations('existences');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const filters = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
+  const parsedFilters = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
+  const filters = useMemo(() => sanitizeFilters(parsedFilters, { signedIn: true, collection: kind }), [parsedFilters, kind]);
+  const brands = useExploreBrands();
+  const brandName = brands.data?.find((item) => item.id === filters.brandId)?.name;
   const paints = usePaintCollection(kind, filters);
   const [openPaintId, setOpenPaintId] = useState<number>();
 
   const apply = (next: PaintFilters) => {
-    const query = toSearchParams(next).toString();
+    const query = toSearchParams(sanitizeFilters(next, { signedIn: true, collection: kind })).toString();
     router.replace(query ? `${ROUTE[kind]}?${query}` : ROUTE[kind], { scroll: false });
   };
 
@@ -52,19 +58,16 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
       <h1 className="font-heading text-lg font-semibold">{t('title')}</h1>
 
       <SearchField type="search" placeholder={tp('search')} maxLength={MAX_SEARCH_LENGTH} value={search} onChange={(event) => setSearch(event.target.value)} />
-      <PaintFilterBar filters={filters} onChange={apply} showBrand collection={kind} />
+      <PaintFilterBar filters={filters} onChange={apply} showBrand collection={kind} signedIn />
 
-      <div className="flex min-h-8 items-center justify-between">
-        <span className="text-sm text-muted-foreground" aria-live="polite" data-testid="collection-count">
-          {total !== undefined && tp('count', { count: total })}
-        </span>
-        {filtered && (
-          <Button variant="ghost" size="sm" onClick={() => apply(NO_FILTERS)}>
-            <FunnelXIcon data-icon="inline-start" />
-            {tp('clearAll')}
-          </Button>
-        )}
-      </div>
+      <ActiveFiltersBar
+        filters={filters}
+        total={total}
+        brandName={brandName}
+        showBrand
+        onClear={() => apply(NO_FILTERS)}
+        countTestId="collection-count"
+      />
 
       {paints.isError && <LoadError onRetry={() => paints.refetch()} />}
 
@@ -100,6 +103,8 @@ export function PaintCollectionView({ kind }: { kind: CollectionKind }) {
           {tp('loadMore')}
         </Button>
       )}
+
+      <BackToTop />
 
       <PaintDetailDialog
         paintId={openPaintId}

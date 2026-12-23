@@ -32,6 +32,8 @@ Since this is a from-scratch build (see the Phase 0 setup week in the [MVP doc](
 
 ## Content Security Policy
 
+> **Current implementation** (`next.config.ts`, production builds only): Content-Security-Policy, HSTS (one year), `nosniff`, `Referrer-Policy`, and a `Permissions-Policy` that allows only the camera. The `X-Powered-By` header is off.
+
 Set via `next.config.ts` response headers — no separate middleware, no external service:
 
 ```typescript

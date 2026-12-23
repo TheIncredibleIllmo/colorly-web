@@ -1,14 +1,15 @@
 'use client';
 
-import { BanIcon } from 'lucide-react';
+import { BanIcon, HeartIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SearchField } from './SearchField';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
 import { MAX_SEARCH_LENGTH } from '../constants';
-import { type Availability, COLOR_FILTERS, type PaintFilters, NO_COLOR, type Sort, SORTS } from '../lib/paintFilters';
+import { type Availability, COLOR_FILTERS, type Finish, FINISHES, type PaintFilters, NO_COLOR, type Sort, SORTS } from '../lib/paintFilters';
 
 // The chips' colors: a typical paint of each family, not the paints' own colors.
 const CHIP_COLORS: Record<Exclude<(typeof COLOR_FILTERS)[number], typeof NO_COLOR>, string> = {
@@ -17,6 +18,7 @@ const CHIP_COLORS: Record<Exclude<(typeof COLOR_FILTERS)[number], typeof NO_COLO
 };
 
 const AVAILABILITIES: Availability[] = ['any', 'available', 'discontinued'];
+type OwnedChoice = 'owned' | 'notOwned';
 
 /** A single-choice select; its first item (value null) is the "all" choice that clears it. */
 function FilterSelect<T extends string | number>({ label, value, items, onChange }: {
@@ -42,10 +44,10 @@ function FilterSelect<T extends string | number>({ label, value, items, onChange
 }
 
 /**
- * The paint list's filters: color family chips, availability, sort, and brand and category when the list is not
- * already one brand's. "Mine" and "Favorites" come with sign-in; finish waits for catalog data that has it.
+ * The paint list's filters: color family chips, finish, availability, Mine/Favorites when signed in, sort, and brand
+ * and category when the list is not already one brand's.
  */
-export function PaintFilterBar({ filters, onChange, showBrand, collection, search }: {
+export function PaintFilterBar({ filters, onChange, showBrand, collection, search, signedIn = false }: {
   filters: PaintFilters;
   onChange: (next: PaintFilters) => void;
   showBrand: boolean;
@@ -53,6 +55,8 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
   search?: { value: string; onChange: (value: string) => void };
   /** Which saved list this is, if any: its default order is when you saved the paint, not the catalog's. */
   collection?: 'favorites' | 'existences';
+  /** Personal filters (Mine and Favorites) only appear when the visitor is signed in. */
+  signedIn?: boolean;
 }) {
   const t = useTranslations('paints');
   const brands = useExploreBrands();
@@ -65,6 +69,9 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
   const defaultSort = filters.q ? 'defaultSearch' : collection === 'favorites' ? 'defaultFavorites' : 'defaultExistences';
   const menuSorts = hasContextualDefault ? SORTS : SORTS.filter((value) => value !== 'default');
   const activeSort = !hasContextualDefault && filters.sort === 'default' ? 'name' : filters.sort;
+  const showMine = signedIn && collection !== 'existences';
+  const showFavorites = signedIn && collection !== 'favorites';
+  const ownedValue: OwnedChoice | null = filters.owned === undefined ? null : filters.owned ? 'owned' : 'notOwned';
 
   return (
     <div className="flex flex-col gap-3">
@@ -95,17 +102,15 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
           </div>
         )}
         {showBrand && (
-          <>
-            <FilterSelect
-              label={t('allBrands')}
-              value={filters.brandId ?? null}
-              items={[
-                { value: null, label: t('allBrands') },
-                ...(brands.data ?? []).filter((brand) => brand.paintCount > 0).map((brand) => ({ value: brand.id, label: brand.name })),
-              ]}
-              onChange={(brandId) => onChange({ ...filters, brandId: brandId ?? undefined, category: undefined })}
-            />
-          </>
+          <FilterSelect
+            label={t('allBrands')}
+            value={filters.brandId ?? null}
+            items={[
+              { value: null, label: t('allBrands') },
+              ...(brands.data ?? []).filter((brand) => brand.paintCount > 0).map((brand) => ({ value: brand.id, label: brand.name })),
+            ]}
+            onChange={(brandId) => onChange({ ...filters, brandId: brandId ?? undefined, category: undefined })}
+          />
         )}
         {filters.brandId !== undefined && categories.length > 0 && (
           <FilterSelect
@@ -117,6 +122,39 @@ export function PaintFilterBar({ filters, onChange, showBrand, collection, searc
             ]}
             onChange={(category) => onChange({ ...filters, category: category ?? undefined })}
           />
+        )}
+        <FilterSelect<Finish>
+          label={t('finish.label')}
+          value={filters.finish ?? null}
+          items={[
+            { value: null, label: t('finish.all') },
+            ...FINISHES.map((finish) => ({ value: finish, label: t(`finish.${finish}`) })),
+          ]}
+          onChange={(finish) => onChange({ ...filters, finish: finish ?? undefined })}
+        />
+        {showMine && (
+          <FilterSelect<OwnedChoice>
+            label={t('mine')}
+            value={ownedValue}
+            items={[
+              { value: null, label: t('mineAny') },
+              { value: 'owned', label: t('mineOwned') },
+              { value: 'notOwned', label: t('mineNotOwned') },
+            ]}
+            onChange={(choice) => onChange({ ...filters, owned: choice === null ? undefined : choice === 'owned' })}
+          />
+        )}
+        {showFavorites && (
+          <Toggle
+            variant="outline"
+            size="lg"
+            pressed={Boolean(filters.favorite)}
+            onPressedChange={(pressed) => onChange({ ...filters, favorite: pressed || undefined })}
+            data-testid="favorites-filter"
+          >
+            <HeartIcon className={`text-pink-600 dark:text-pink-400 ${filters.favorite ? 'fill-current' : ''}`} aria-hidden />
+            {t('favoritesOnly')}
+          </Toggle>
         )}
         <ToggleGroup
           aria-label={t('availability.label')}

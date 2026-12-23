@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
+export const DEFAULT_PICKER_HEX = '#000000';
 export const MAX_PAINT_NAME_LENGTH = 128;
 export const MAX_PAINT_TEXT_LENGTH = 64;
 /** The API's limits on bottles (colorly-api: PaintFields.cs). */
@@ -8,6 +9,28 @@ export const MAX_PACKAGES = 10;
 export const MAX_VOLUME_ML = 5000;
 export const BARCODE_PATTERN = /^\d{6,14}$/;
 const VOLUME_PATTERN = /^\d+([.,]\d)?$/;
+
+/** Normalizes a hex text value for `<input type="color">`, falling back when blank or incomplete. */
+export function colorPickerValue(hex: string | undefined): string {
+  const trimmed = hex?.trim() ?? '';
+  return HEX_PATTERN.test(trimmed) ? trimmed.toLowerCase() : DEFAULT_PICKER_HEX;
+}
+
+export type PaintConflictField = 'barcode' | 'brandCode' | 'name' | 'unknown';
+
+/**
+ * Inspects a failed paint write for a 409 ProblemDetails response (colorly-api: PaintWrites.ToError).
+ * Returns which field conflicted when `detail` identifies it, `'unknown'` for an unrecognized 409, or `null` otherwise.
+ */
+export function parsePaintConflict(error: unknown): PaintConflictField | null {
+  const response = (error as { response?: { status?: number; data?: { detail?: unknown } } } | null)?.response;
+  if (response?.status !== 409) return null;
+  const detail = typeof response.data?.detail === 'string' ? response.data.detail : '';
+  if (/barcode/i.test(detail)) return 'barcode';
+  if (/\bcode\b/i.test(detail)) return 'brandCode';
+  if (/\bname\b/i.test(detail)) return 'name';
+  return 'unknown';
+}
 
 const packageSchema = z.object({
   volumeMl: z.string().trim().refine((volume) => {

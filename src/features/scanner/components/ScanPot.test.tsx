@@ -7,6 +7,9 @@ import { renderWithIntl } from '@/test/render';
 import { ScanPot } from './ScanPot';
 
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated' }), getSession: vi.fn() }));
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+}));
 vi.mock('@/features/camera-match/hooks/useCamera', () => ({ useCamera: () => ({ videoRef: { current: null }, status: 'ready', retry: vi.fn() }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../lib/photoCrop', async (original) => ({ ...(await original<typeof import('../lib/photoCrop')>()), cropPhoto: async () => new File(['c'], 'label.jpg', { type: 'image/jpeg' }) }));
