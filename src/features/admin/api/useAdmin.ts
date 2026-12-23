@@ -12,6 +12,8 @@ export type AdminBrand = Schemas['BrandAdminDto'];
 export type CatalogImport = Schemas['CatalogImportDto'];
 /** Response from GET /admin/users/count (not yet in the generated OpenAPI types). */
 export type AdminUsersCount = { total: number };
+/** Response from GET /admin/paints/imports/count (not yet in the generated OpenAPI types). */
+export type AdminImportsCount = { total: number };
 
 export type AdminUsersPage = { items: AdminUser[]; hasMore: boolean };
 
@@ -112,6 +114,16 @@ export function useImportList(page: number) {
         signal,
       })).data,
     select: toImportListPage,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /admin/paints/imports/count: how many imports exist in total, so the Import tab knows how many pages there are. */
+export function useImportsCount() {
+  return useQuery({
+    queryKey: ['admin', 'imports', 'count'] as const,
+    queryFn: async ({ signal }) =>
+      (await apiClient.get<AdminImportsCount>('/admin/paints/imports/count', { signal })).data,
     placeholderData: keepPreviousData,
   });
 }
