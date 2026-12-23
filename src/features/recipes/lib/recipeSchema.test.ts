@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ratioTotal, recipeSchema, toRequest } from './recipeSchema';
+import { parsePrefillPaintId, ratioTotal, recipeSchema, toRequest } from './recipeSchema';
 
 const ingredient = (paintId: number, ratio: number) => ({ paintId, label: `Paint ${paintId}`, hexCode: '#FF0000', ratio });
 const recipe = (...ingredients: ReturnType<typeof ingredient>[]) => ({ name: 'Flesh', description: '', ingredients });
@@ -41,5 +41,14 @@ describe('toRequest', () => {
     expect(toRequest({ name: ' Flesh ', description: '  ', ingredients: [ingredient(5, 0.6), ingredient(9, 0.4)] })).toEqual({
       name: 'Flesh', description: null, ingredients: [{ paintId: 5, ratio: 0.6, order: 0 }, { paintId: 9, ratio: 0.4, order: 1 }],
     });
+  });
+});
+
+describe('parsePrefillPaintId', () => {
+  it('accepts positive whole numbers and rejects anything else', () => {
+    expect(parsePrefillPaintId('42')).toBe(42);
+    for (const bad of [null, '', '0', '-3', '1.5', 'abc', '99999999999999999999']) {
+      expect(parsePrefillPaintId(bad)).toBeUndefined();
+    }
   });
 });

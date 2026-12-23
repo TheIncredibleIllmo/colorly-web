@@ -9,6 +9,9 @@ import { MatchResults } from './MatchResults';
 vi.mock('@/features/paints/components/PaintDetailDialog', () => ({
   PaintDetailDialog: ({ paintId }: { paintId?: number }) => (paintId === undefined ? null : <div data-testid="detail-open">{paintId}</div>),
 }));
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+}));
 
 const match = (overrides: Partial<PaintMatch>): PaintMatch => ({
   paintId: 1, brand: 'Citadel', category: 'Base', name: 'Leadbelcher', hexCode: '#888B8D', isDiscontinued: false, deltaE: 1.2, confidence: 94.4, matchQuality: 'Excellent', ...overrides,
@@ -47,5 +50,15 @@ describe('MatchResults', () => {
   it('says so when nothing is close', () => {
     renderWithIntl(<MatchResults pending={false} matches={[]} />);
     expect(screen.getByText('No paints found.')).toBeInTheDocument();
+  });
+
+  it('links each row to start a new recipe with that paint', () => {
+    renderWithIntl(<MatchResults pending={false} matches={[match({ paintId: 1, name: 'Leadbelcher' }), match({ paintId: 9, name: 'Mephiston Red' })]} />);
+
+    const links = screen.getAllByTestId('match-add-to-recipe');
+    expect(links[0]).toHaveAttribute('href', '/recipes/new?paintId=1');
+    expect(links[0]).toHaveAttribute('aria-label', 'Add Leadbelcher to recipe');
+    expect(links[1]).toHaveAttribute('href', '/recipes/new?paintId=9');
+    expect(screen.queryByTestId('detail-open')).not.toBeInTheDocument();
   });
 });

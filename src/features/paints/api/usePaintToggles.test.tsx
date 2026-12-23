@@ -82,4 +82,23 @@ describe('usePaintToggles', () => {
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['favorites'] }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory'] });
   });
+
+  it('invalidates Explore lists filtered by favorite or owned when those flags are toggled', async () => {
+    const { client, wrapper } = setup();
+    const favExplore = ['paints', 'list', { availability: 'any', sort: 'name', favorite: true }];
+    const ownedExplore = ['paints', 'list', { availability: 'any', sort: 'name', owned: true }];
+    client.setQueryData(favExplore, pages(row(5, { isFavorite: true })));
+    client.setQueryData(ownedExplore, pages(row(5, { inExistences: true })));
+
+    const { result } = renderHook(() => usePaintToggles(), { wrapper });
+
+    await act(async () => { result.current.favorite.mutate({ paintId: 5, value: false }); });
+    await waitFor(() => expect(client.getQueryState(favExplore)?.isInvalidated).toBe(true));
+    expect(client.getQueryState(ownedExplore)?.isInvalidated).toBe(false);
+    expect(client.getQueryState(EXPLORE)?.isInvalidated).toBe(false);
+
+    await act(async () => { result.current.existence.mutate({ paintId: 5, value: false }); });
+    await waitFor(() => expect(client.getQueryState(ownedExplore)?.isInvalidated).toBe(true));
+    expect(client.getQueryState(EXPLORE)?.isInvalidated).toBe(false);
+  });
 });

@@ -12,11 +12,26 @@ import { PaintDetailDialog } from './PaintDetailDialog';
 let status = 'authenticated';
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+}));
+const paintDetails = vi.hoisted(() => ({
+  byId: {} as Record<number, {
+    id: number; brandId: number; brand: string; name: string; hexCode: string; isDiscontinued: boolean;
+    packages?: { id: number; volumeMl: number; packageCode: string; barcode: string; barcodeDerived: boolean }[];
+    topEquivalencies?: { paintId: number; name: string; brand: string; hexCode: string; confidence: number; matchQuality: string }[];
+  }>,
+}));
 vi.mock('../api/usePaintDetail', () => ({
-  usePaintDetail: () => ({
-    isError: false,
-    data: { id: 7, brandId: 1, brand: 'Vallejo', name: 'Dark Prussian Blue', hexCode: '#112244', isDiscontinued: false, packages: [{ id: 1, volumeMl: 17, packageCode: '70.899', barcode: '8429551708997', barcodeDerived: true }], topEquivalencies: withSimilar.matches },
-  }),
+  usePaintDetail: (paintId?: number) => {
+    if (paintId === undefined) return { isError: false, data: undefined };
+    const found = paintDetails.byId[paintId] ?? {
+      id: 7, brandId: 1, brand: 'Vallejo', name: 'Dark Prussian Blue', hexCode: '#112244', isDiscontinued: false,
+      packages: [{ id: 1, volumeMl: 17, packageCode: '70.899', barcode: '8429551708997', barcodeDerived: true }],
+      topEquivalencies: withSimilar.matches,
+    };
+    return { isError: false, data: found };
+  },
 }));
 
 const marks = (isFavorite: boolean, inExistences: boolean) => ({ isFavorite, inExistences });
@@ -94,6 +109,7 @@ describe('PaintDetailDialog similar paints', () => {
   beforeEach(() => {
     status = 'authenticated';
     withSimilar.matches = [];
+    paintDetails.byId = {};
   });
 
   it('keeps the closest paints of other brands behind a button, and says so when there are none yet', async () => {
@@ -117,5 +133,35 @@ describe('PaintDetailDialog similar paints', () => {
 
     await userEvent.click(screen.getByTestId('similar-toggle'));
     expect(screen.queryByTestId('similar-list')).not.toBeInTheDocument();
+  });
+
+  it('opens a similar paint in the same dialog and returns to the previous paint with Back', async () => {
+    withSimilar.matches = [{ paintId: 100, name: 'Kantor Blue', brand: 'Citadel', hexCode: '#112255', confidence: 92, matchQuality: 'Good' }];
+    paintDetails.byId[100] = { id: 100, brandId: 2, brand: 'Citadel', name: 'Kantor Blue', hexCode: '#112255', isDiscontinued: false, packages: [], topEquivalencies: [] };
+
+    renderWithIntl(dialog({ pots: 3 }));
+    expect(await screen.findByText('Dark Prussian Blue')).toBeInTheDocument();
+    expect(screen.queryByTestId('detail-back')).not.toBeInTheDocument();
+    expect(screen.getByTestId('add-to-recipe')).toHaveAttribute('href', '/recipes/new?paintId=7');
+
+    await userEvent.click(screen.getByTestId('similar-toggle'));
+    await userEvent.click(screen.getByTestId('similar-row'));
+
+    expect(await screen.findByText('Kantor Blue')).toBeInTheDocument();
+    expect(screen.getByTestId('detail-back')).toBeInTheDocument();
+    expect(screen.getByTestId('add-to-recipe')).toHaveAttribute('href', '/recipes/new?paintId=100');
+    expect(screen.queryByText('Pots you own')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('detail-back'));
+    expect(await screen.findByText('Dark Prussian Blue')).toBeInTheDocument();
+    expect(screen.queryByTestId('detail-back')).not.toBeInTheDocument();
+    expect(screen.getByText('Pots you own')).toBeInTheDocument();
+  });
+
+  it('links Add to recipe to /recipes/new?paintId even when signed out so AuthGate handles sign-in', async () => {
+    status = 'unauthenticated';
+    renderWithIntl(dialog({}));
+
+    expect(await screen.findByTestId('add-to-recipe')).toHaveAttribute('href', '/recipes/new?paintId=7');
   });
 });

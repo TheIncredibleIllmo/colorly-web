@@ -4,7 +4,17 @@
     "loading": "Cargando…",
     "loadError": "No se pudo cargar. Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "clearSearch": "Limpiar búsqueda",
+    "backToTop": "Volver arriba"
+  },
+  "errors": {
+    "title": "Algo salió mal",
+    "description": "Ocurrió un error inesperado. Inténtalo de nuevo o regresa a Explorar.",
+    "tryAgain": "Intentar de nuevo",
+    "goToExplore": "Ir a Explorar",
+    "notFoundTitle": "Página no encontrada",
+    "notFoundDescription": "La página que buscas no existe o cambió de dirección."
   },
   "nav": {
     "explore": "Explorar",
@@ -42,9 +52,18 @@
     "count": "{count, plural, =0 {Sin pinturas} one {# pintura} other {# pinturas}}",
     "noResults": "No se encontraron pinturas",
     "clearAll": "Quitar todo",
+    "clearFilters": "Limpiar filtros",
+    "activeFilters": "Filtros activos",
     "loadMore": "Cargar más",
     "filters": "Filtros",
     "discontinued": "Descatalogada",
+    "finish": {
+      "label": "Acabado",
+      "all": "Todos los acabados",
+      "Matte": "Mate",
+      "Satin": "Satinado",
+      "Gloss": "Brillante"
+    },
     "sort": {
       "label": "Ordenar",
       "defaultSearch": "Mejor coincidencia",
@@ -90,7 +109,9 @@
       "showSimilar": "Ver las 5 más parecidas en otras marcas",
       "hideSimilar": "Ocultar otras marcas",
       "noSimilar": "Aún no hay pinturas de otras marcas.",
-      "match": "{confidence}% de coincidencia"
+      "match": "{confidence}% de coincidencia",
+      "back": "Atrás",
+      "addToRecipe": "Agregar a receta"
     },
     "addFavorite": "Añadir a favoritas",
     "removeFavorite": "Quitar de favoritas",
@@ -98,9 +119,10 @@
     "removeExistence": "Quitar de Existencias",
     "toggleError": "No se guardó. Inténtalo de nuevo.",
     "mine": "Mías",
-    "mineAny": "Todas",
-    "mineOwned": "En mis Existencias",
-    "mineNotOwned": "Fuera de mis Existencias"
+    "mineAny": "Todas las pinturas",
+    "mineOwned": "La tengo",
+    "mineNotOwned": "No la tengo",
+    "favoritesOnly": "Favoritas"
   },
   "auth": {
     "tagline": "Encuentra, identifica y mezcla pinturas de miniaturas de todas las marcas.",
@@ -208,7 +230,9 @@
     "equivalents": "Más cercanas en otras marcas",
     "brandLabel": "Marca",
     "brandPlaceholder": "Marca (para un código de marca)",
-    "brandNeeded": "Un código de marca necesita su marca. Un código de barras no."
+    "brandNeeded": "Un código de marca necesita su marca. Un código de barras no.",
+    "addToRecipe": "Agregar a receta",
+    "addToRecipeOf": "Agregar {name} a una receta"
   },
   "recipes": {
     "missingSome": "{count, plural, one {Se quitó # ingrediente de esta receta porque su pintura se eliminó del catálogo.} other {Se quitaron # ingredientes de esta receta porque sus pinturas se eliminaron del catálogo.}} Edita la receta para añadir otros y revisa las proporciones.",
@@ -372,6 +396,7 @@
       "name": "Nombre",
       "nameEs": "Nombre en español (opcional)",
       "hex": "Color (hex)",
+      "pickColor": "Elegir un color",
       "code": "Código",
       "barcode": "Código de barras",
       "brandCode": "Código de marca",
@@ -384,6 +409,7 @@
       "cancel": "Cancelar",
       "save": "Guardar",
       "saved": "Pintura guardada.",
+      "conflict": "Otra pintura ya usa ese código, código de barras o nombre.",
       "saveError": "No se pudo guardar la pintura. Revisa los campos e inténtalo de nuevo.",
       "selectAll": "Seleccionar todas las pinturas en pantalla",
       "selectPaint": "Seleccionar {name}",
@@ -406,7 +432,10 @@
         "barcodeInvalid": "Un código de barras tiene de 6 a 14 dígitos.",
         "tooManyBottles": "Una pintura tiene como máximo 10 botes.",
         "duplicateVolume": "Dos botes no pueden tener el mismo tamaño.",
-        "duplicateBarcode": "Dos botes no pueden tener el mismo código de barras."
+        "duplicateBarcode": "Dos botes no pueden tener el mismo código de barras.",
+        "conflictBrandCode": "Esta marca ya tiene una pintura con ese código.",
+        "conflictBarcode": "Otra pintura ya tiene un bote con ese código de barras.",
+        "conflictName": "Esta marca ya tiene una pintura con ese nombre."
       },
       "bottles": "Botes",
       "bottlesLoading": "Cargando los botes…",

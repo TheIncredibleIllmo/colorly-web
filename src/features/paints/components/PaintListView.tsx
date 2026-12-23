@@ -1,9 +1,11 @@
 'use client';
 
+import { ArrowLeftIcon, LoaderCircleIcon } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeftIcon, FunnelXIcon, LoaderCircleIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { BackToTop } from '@/components/back-to-top';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
@@ -12,7 +14,8 @@ import { useExploreBrands } from '../api/useExploreBrands';
 import { useSearchPaints } from '../api/useSearchPaints';
 import { PAINT_LIST_SKELETON_ROWS } from '../constants';
 import { useSearchBox } from '../hooks/useSearchBox';
-import { activeFilterCount, NO_FILTERS, type PaintFilters, parseFilters, toSearchParams } from '../lib/paintFilters';
+import { NO_FILTERS, type PaintFilters, parseFilters, sanitizeFilters, toSearchParams } from '../lib/paintFilters';
+import { ActiveFiltersBar } from './ActiveFiltersBar';
 import { LoadError } from './LoadError';
 import { marksOf, PaintDetailDialog } from './PaintDetailDialog';
 import { PaintFilterBar } from './PaintFilterBar';
@@ -23,8 +26,12 @@ import { PaintToggles } from './PaintToggles';
 export function PaintListView() {
   const t = useTranslations('paints');
   const router = useRouter();
+  const { status } = useSession();
+  const signedIn = status === 'authenticated';
   const searchParams = useSearchParams();
-  const filters = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
+  const parsedFilters = useMemo(() => parseFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
+  // Signed-out visitors never send or display personal filters (owned/favorite) from shared links.
+  const filters = useMemo(() => sanitizeFilters(parsedFilters, { signedIn }), [parsedFilters, signedIn]);
   // Without a search query, Explore defaults to alphabetical by Name (no "Catalog order").
   const apiFilters = useMemo(
     () => (!filters.q && filters.sort === 'default' ? { ...filters, sort: 'name' as const } : filters),
@@ -36,7 +43,7 @@ export function PaintListView() {
   const [openPaintId, setOpenPaintId] = useState<number>();
 
   const apply = (next: PaintFilters) => {
-    const query = toSearchParams(next).toString();
+    const query = toSearchParams(sanitizeFilters(next, { signedIn })).toString();
     router.replace(query ? `${ROUTES.explorePaints}?${query}` : ROUTES.explorePaints, { scroll: false });
   };
 
@@ -55,23 +62,13 @@ export function PaintListView() {
         {title}
       </Link>
 
-      <PaintFilterBar filters={filters} onChange={apply} showBrand={!brand} search={{ value: search, onChange: setSearch }} />
+      <PaintFilterBar filters={filters} onChange={apply} showBrand={!brand} signedIn={signedIn} search={{ value: search, onChange: setSearch }} />
 
-      <div className="flex min-h-8 items-center justify-between">
-        <span className="text-sm text-muted-foreground" aria-live="polite">
-          {total !== undefined && t('count', { count: total })}
-        </span>
-        {activeFilterCount(filters) > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => apply({ ...NO_FILTERS, brandId: filters.brandId, category: filters.category })}
-          >
-            <FunnelXIcon data-icon="inline-start" />
-            {t('clearAll')}
-          </Button>
-        )}
-      </div>
+      <ActiveFiltersBar
+        filters={filters}
+        total={total}
+        onClear={() => apply({ ...NO_FILTERS, brandId: filters.brandId, category: filters.category })}
+      />
 
       {paints.isError && <LoadError onRetry={() => paints.refetch()} />}
 
@@ -106,6 +103,8 @@ export function PaintListView() {
           {t('loadMore')}
         </Button>
       )}
+
+      <BackToTop />
 
       <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} marks={marksOf(items.find((paint) => paint.id === openPaintId))} />
     </section>

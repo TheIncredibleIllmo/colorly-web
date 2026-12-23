@@ -1,0 +1,19 @@
+# One grouped pull request a month per kind, so updates do not flood the single pipeline agent.
+# Security fixes do not wait for this schedule: GitHub opens them as soon as they are known.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]

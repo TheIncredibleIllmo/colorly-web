@@ -4,6 +4,8 @@ import Credentials from 'next-auth/providers/credentials';
 import MicrosoftEntraID from 'next-auth/providers/microsoft-entra-id';
 import { SignJWT } from 'jose';
 import { ADMIN_ROLE, API_USER_SCOPE, E2E_TOKEN_TTL_SECONDS, SESSION_MAX_MS } from '@/config/constants';
+import { assertNoTestSignInOnAzure } from './server-guard';
+import { singleFlight } from './single-flight';
 
 declare module 'next-auth' {
   interface Session {
@@ -43,12 +45,13 @@ const ENTRA_AUTHORIZE_URL = entraAuthorizationUrl(TENANT, process.env.ENTRA_SUBD
 
 // ---- The test sign-in (Playwright) ---------------------------------------------------------------------------------
 // With E2E_SIGNING_KEY set, a "credentials" provider signs a person in with no Microsoft page, and the app mints the
-// access token itself with the same key the API's Development build trusts (colorly-api: E2E:SigningKey). Never set it
-// in a deployed environment; the API ignores such tokens outside Development anyway. See docs/e2e-testing.md.
+// access token itself with the same key the API's Development build trusts (colorly-api: E2E:SigningKey). On Azure both
+// apps refuse to start with it. See docs/e2e-testing.md.
 const E2E_KEY = process.env.E2E_SIGNING_KEY ?? '';
 const E2E_ISSUER = 'colorly-e2e';
 export const E2E_PROVIDER_ID = 'e2e';
 
+assertNoTestSignInOnAzure();
 if (E2E_KEY && process.env.ENTRA_CLIENT_ID) {
   throw new Error('E2E_SIGNING_KEY and ENTRA_CLIENT_ID are both set. Use one: the test sign-in replaces Entra.');
 }
@@ -100,12 +103,12 @@ export function tokenIsAdmin(accessToken: string | undefined): boolean {
   }
 }
 
-// One refresh at a time, however many callers ask at once. See docs/token-refresh-strategy.md.
-let refreshPromise: Promise<JWT> | null = null;
-
+// One refresh per person at a time, however many of their tabs ask at once: the key is their own refresh token, so nobody
+// can receive someone else's session. See docs/token-refresh-strategy.md.
 async function refreshAccessToken(token: JWT): Promise<JWT> {
-  if (refreshPromise) return refreshPromise;
-  refreshPromise = (async () => {
+  const { refreshToken } = token;
+  if (!refreshToken) return { ...token, error: 'RefreshAccessTokenError' as const };
+  return singleFlight(refreshToken, async () => {
     try {
       const response = await fetch(`${ENTRA_BASE}/oauth2/v2.0/token`, {
         method: 'POST',
@@ -114,7 +117,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
           client_id: process.env.ENTRA_CLIENT_ID ?? '',
           client_secret: process.env.ENTRA_CLIENT_SECRET ?? '',
           grant_type: 'refresh_token',
-          refresh_token: token.refreshToken ?? '',
+          refresh_token: refreshToken,
         }),
       });
       const refreshed = await response.json();
@@ -123,17 +126,14 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
         ...token,
         accessToken: refreshed.access_token as string,
         expiresAt: Date.now() + (refreshed.expires_in as number) * 1000,
-        refreshToken: (refreshed.refresh_token as string | undefined) ?? token.refreshToken,
+        refreshToken: (refreshed.refresh_token as string | undefined) ?? refreshToken,
         isAdmin: tokenIsAdmin(refreshed.access_token as string),
         error: undefined,
       };
     } catch {
       return { ...token, error: 'RefreshAccessTokenError' as const };
-    } finally {
-      refreshPromise = null;
     }
-  })();
-  return refreshPromise;
+  });
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({

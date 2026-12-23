@@ -7,8 +7,10 @@ import { renderWithIntl } from '@/test/render';
 import { RecipeFormView } from './RecipeFormView';
 
 const replace = vi.fn();
+let queryString = '';
 vi.mock('next-auth/react', () => ({ getSession: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(queryString) }));
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('./PaintPicker', () => ({ PaintPicker: () => null }));
 
@@ -29,7 +31,10 @@ const renderForm = (props = {}) =>
   );
 
 describe('RecipeFormView', () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    queryString = '';
+  });
 
   it('shows the ratio total', () => {
     renderForm();
@@ -69,5 +74,40 @@ describe('RecipeFormView', () => {
     renderForm();
     await userEvent.click(screen.getByRole('button', { name: 'Remove Red' }));
     expect(screen.getAllByTestId('ingredient-row')).toHaveLength(1);
+  });
+
+  it('prefills the ingredient list when opened with a valid paintId query parameter', async () => {
+    queryString = 'paintId=7';
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { id: 7, brandId: 1, brand: 'Vallejo', name: 'Dark Prussian Blue', hexCode: '#112244', isDiscontinued: false },
+    });
+
+    renderWithIntl(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RecipeFormView />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Dark Prussian Blue')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/paints/7', expect.anything());
+    expect(screen.getByLabelText('Ratio of Dark Prussian Blue')).toHaveValue(1);
+
+    // Removing the prefilled paint must not re-add it.
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Dark Prussian Blue' }));
+    expect(screen.queryByTestId('ingredient-row')).not.toBeInTheDocument();
+  });
+
+  it('ignores an invalid paintId query parameter without calling the API', () => {
+    queryString = 'paintId=-5';
+    const get = vi.spyOn(apiClient, 'get');
+
+    renderWithIntl(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RecipeFormView />
+      </QueryClientProvider>,
+    );
+
+    expect(get).not.toHaveBeenCalled();
+    expect(screen.getByTestId('no-ingredients')).toBeInTheDocument();
   });
 });

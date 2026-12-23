@@ -3,17 +3,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LoaderCircleIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ROUTES } from '@/config/routes';
+import { RECIPE_PAINT_PARAM, ROUTES } from '@/config/routes';
+import { usePaintDetail } from '@/features/paints/api/usePaintDetail';
 import { Swatch } from '@/features/paints/components/Swatch';
 import { paintName } from '@/features/paints/lib/display';
 import { useRouter } from '@/i18n/navigation';
 import { useSaveRecipe } from '../api/useRecipes';
 import { MAX_RECIPE_DESCRIPTION_LENGTH, MAX_RECIPE_INGREDIENTS, MAX_RECIPE_NAME_LENGTH, RATIO_DECIMALS, RATIO_STEP } from '../constants';
-import { ratioTotal, type RecipeForm, recipeSchema, toRequest } from '../lib/recipeSchema';
+import { parsePrefillPaintId, ratioTotal, type RecipeForm, recipeSchema, toRequest } from '../lib/recipeSchema';
 import { PaintPicker } from './PaintPicker';
 
 const EMPTY: RecipeForm = { name: '', description: '', ingredients: [] };
@@ -23,9 +26,27 @@ export function RecipeFormView({ recipeId, initial = EMPTY }: { recipeId?: numbe
   const t = useTranslations('recipes');
   const locale = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const prefillPaintId = recipeId === undefined ? parsePrefillPaintId(searchParams?.get(RECIPE_PAINT_PARAM) ?? null) : undefined;
+  const prefillPaint = usePaintDetail(prefillPaintId);
   const save = useSaveRecipe(recipeId);
   const form = useForm<RecipeForm>({ resolver: zodResolver(recipeSchema), defaultValues: initial });
   const rows = useFieldArray({ control: form.control, name: 'ingredients' });
+  const appliedPrefill = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const paint = prefillPaint.data;
+    if (!paint || appliedPrefill.current === paint.id) return;
+    appliedPrefill.current = paint.id;
+    const existing = form.getValues('ingredients');
+    if (existing.some((item) => item.paintId === paint.id)) return;
+    rows.append({
+      paintId: paint.id,
+      label: paintName(paint, locale),
+      hexCode: paint.hexCode ?? null,
+      ratio: existing.length === 0 ? 1 : Number.NaN,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once when the prefilled paint detail arrives
+  }, [prefillPaint.data]);
   const ratios = useWatch({ control: form.control, name: 'ingredients' }).map((row) => row?.ratio);
   const total = ratioTotal(ratios);
   const errors = form.formState.errors;

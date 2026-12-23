@@ -4,7 +4,17 @@
     "loading": "Loading…",
     "loadError": "This could not be loaded. Check your connection and try again.",
     "retry": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "clearSearch": "Clear search",
+    "backToTop": "Back to top"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "description": "An unexpected error happened. Try again or go back to Explore.",
+    "tryAgain": "Try again",
+    "goToExplore": "Go to Explore",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you are looking for does not exist or moved."
   },
   "nav": {
     "explore": "Explore",
@@ -42,9 +52,18 @@
     "count": "{count, plural, =0 {No paints} one {# paint} other {# paints}}",
     "noResults": "No paints found",
     "clearAll": "Clear all",
+    "clearFilters": "Clear filters",
+    "activeFilters": "Active filters",
     "loadMore": "Load more",
     "filters": "Filters",
     "discontinued": "Discontinued",
+    "finish": {
+      "label": "Finish",
+      "all": "All finishes",
+      "Matte": "Matte",
+      "Satin": "Satin",
+      "Gloss": "Gloss"
+    },
     "sort": {
       "label": "Sort",
       "defaultSearch": "Best match",
@@ -90,7 +109,9 @@
       "showSimilar": "Show the 5 closest in other brands",
       "hideSimilar": "Hide the other brands",
       "noSimilar": "No paints from other brands yet.",
-      "match": "{confidence}% match"
+      "match": "{confidence}% match",
+      "back": "Back",
+      "addToRecipe": "Add to recipe"
     },
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",
@@ -98,9 +119,10 @@
     "removeExistence": "Remove from Existences",
     "toggleError": "That did not save. Try again.",
     "mine": "Mine",
-    "mineAny": "All",
-    "mineOwned": "In my Existences",
-    "mineNotOwned": "Not in my Existences"
+    "mineAny": "All paints",
+    "mineOwned": "I own it",
+    "mineNotOwned": "I don't own it",
+    "favoritesOnly": "Favorites"
   },
   "auth": {
     "tagline": "Find, match and mix miniature paints across brands.",
@@ -208,7 +230,9 @@
     "equivalents": "Closest in other brands",
     "brandLabel": "Brand",
     "brandPlaceholder": "Brand (for a brand code)",
-    "brandNeeded": "A brand code needs its brand. A barcode does not."
+    "brandNeeded": "A brand code needs its brand. A barcode does not.",
+    "addToRecipe": "Add to recipe",
+    "addToRecipeOf": "Add {name} to recipe"
   },
   "recipes": {
     "missingSome": "{count, plural, one {# ingredient was removed from this recipe because its paint was deleted from the catalog.} other {# ingredients were removed from this recipe because their paints were deleted from the catalog.}} Edit the recipe to add others and check the ratios.",
@@ -372,6 +396,7 @@
       "name": "Name",
       "nameEs": "Spanish name (optional)",
       "hex": "Color (hex)",
+      "pickColor": "Pick a color",
       "code": "Code",
       "barcode": "Barcode",
       "brandCode": "Brand code",
@@ -384,6 +409,7 @@
       "cancel": "Cancel",
       "save": "Save",
       "saved": "Paint saved.",
+      "conflict": "Another paint already uses that code, barcode or name.",
       "saveError": "The paint could not be saved. Check the fields and try again.",
       "selectAll": "Select all paints on screen",
       "selectPaint": "Select {name}",
@@ -406,7 +432,10 @@
         "barcodeInvalid": "A barcode is 6 to 14 digits.",
         "tooManyBottles": "A paint has at most 10 bottles.",
         "duplicateVolume": "Two bottles cannot have the same size.",
-        "duplicateBarcode": "Two bottles cannot have the same barcode."
+        "duplicateBarcode": "Two bottles cannot have the same barcode.",
+        "conflictBrandCode": "This brand already has a paint with that code.",
+        "conflictBarcode": "Another paint already has a bottle with that barcode.",
+        "conflictName": "This brand already has a paint with that name."
       },
       "bottles": "Bottles",
       "bottlesLoading": "Loading the bottles…",

@@ -20,4 +20,9 @@ export const ROUTES = {
 export const brandPaintsRoute = (brandId: number, category?: string) =>
   `${ROUTES.explorePaints}?brandId=${brandId}${category ? `&category=${encodeURIComponent(category)}` : ''}`;
 
-/** The paint list for a search text. */
+/** Query parameter used to pre-populate a new recipe with a paint. */
+export const RECIPE_PAINT_PARAM = 'paintId';
+
+/** Opens the new recipe form with a paint pre-added as the first ingredient. */
+export const recipeNewWithPaintRoute = (paintId: number) =>
+  `${ROUTES.recipeNew}?${RECIPE_PAINT_PARAM}=${paintId}`;

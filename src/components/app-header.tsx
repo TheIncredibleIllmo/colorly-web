@@ -21,7 +21,7 @@ export function AppHeader() {
   const isAdmin = useSession().data?.isAdmin === true;
   const onAdmin = pathname === ROUTES.admin || pathname.startsWith(`${ROUTES.admin}/`);
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-2 border-b bg-background/95 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 backdrop-blur">
+    <header className="sticky top-0 z-10 flex h-[calc(var(--header-height)+env(safe-area-inset-top))] items-center gap-2 border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur">
       <Link href={ROUTES.explore} className="font-heading text-lg font-semibold">
         {t('common.appName')}
       </Link>

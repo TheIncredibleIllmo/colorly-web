@@ -24,7 +24,7 @@ import { type AdminSort, NO_FILTERS, type Sort } from '@/features/paints/lib/pai
 import type { PaintListItem } from '@/features/paints/types';
 import { LiveBarcodeScanner } from '@/features/scanner/components/LiveBarcodeScanner';
 import { useAdminBrands, useAdminPaints, useDeletePaints, useSavePaint } from '../api/useAdmin';
-import { MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, toPaintRequest } from '../lib/paintSchema';
+import { colorPickerValue, MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, parsePaintConflict, toPaintRequest } from '../lib/paintSchema';
 import { pageCount, Pagination } from './Pagination';
 
 const EMPTY: PaintForm = { brandId: 0, name: '', nameEs: '', hexCode: '', brandCode: '', category: '', finish: '', isDiscontinued: false, packages: [] };
@@ -53,23 +53,43 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
   }, [detail.data]);
   const errors = form.formState.errors;
   const bottleErrors = errors.packages;
+  const hexCode = useWatch({ control: form.control, name: 'hexCode' });
   const watchedPackages = useWatch({ control: form.control, name: 'packages' });
   const [scanningBottle, setScanningBottle] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const message = (key?: string) => (key ? t(`errors.${key}` as 'errors.tooLong') : undefined);
 
   const submit = form.handleSubmit(async (values) => {
-    setFailed(false);
+    setFormError(null);
     try {
       await save.mutateAsync(toPaintRequest(values, bottlesReady));
       toast.success(t('saved'));
       onClose();
-    } catch {
-      setFailed(true);
+    } catch (failure) {
+      const conflict = parsePaintConflict(failure);
+      if (conflict === 'barcode') {
+        // Attach to the single bottle row that has a barcode, or to the bottles section when more than one row could conflict.
+        const barcodeIndexes = values.packages
+          .map((bottle, index) => (bottle.barcode.trim() ? index : -1))
+          .filter((index) => index >= 0);
+        if (barcodeIndexes.length === 1) {
+          form.setError(`packages.${barcodeIndexes[0]}.barcode`, { type: 'server', message: 'conflictBarcode' });
+        } else {
+          form.setError('packages', { type: 'server', message: 'conflictBarcode' });
+        }
+      } else if (conflict === 'brandCode') {
+        form.setError('brandCode', { type: 'server', message: 'conflictBrandCode' });
+      } else if (conflict === 'name') {
+        form.setError('name', { type: 'server', message: 'conflictName' });
+      } else if (conflict === 'unknown') {
+        setFormError(t('conflict'));
+      } else {
+        setFormError(t('saveError'));
+      }
     }
   });
 
-  const text = (name: 'name' | 'nameEs' | 'hexCode' | 'brandCode' | 'category' | 'finish', label: string, testId: string, placeholder?: string) => (
+  const text = (name: 'name' | 'nameEs' | 'brandCode' | 'category' | 'finish', label: string, testId: string, placeholder?: string) => (
     <label className="flex flex-col gap-1.5 text-sm font-medium">
       {label}
       <Input placeholder={placeholder} aria-invalid={!!errors[name]} data-testid={testId} {...form.register(name)} />
@@ -97,7 +117,27 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
           </label>
           {text('name', t('name'), 'paint-name')}
           {text('nameEs', t('nameEs'), 'paint-name-es')}
-          {text('hexCode', t('hex'), 'paint-hex', '#RRGGBB')}
+          <div className="flex flex-col gap-1.5 text-sm font-medium">
+            <label htmlFor="paint-hex-input">{t('hex')}</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label={t('pickColor')}
+                className="h-8 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-0.5"
+                value={colorPickerValue(hexCode)}
+                onChange={(event) => form.setValue('hexCode', event.target.value.toUpperCase(), { shouldDirty: true, shouldValidate: true })}
+                data-testid="paint-color-picker"
+              />
+              <Input
+                id="paint-hex-input"
+                placeholder="#RRGGBB"
+                aria-invalid={!!errors.hexCode}
+                data-testid="paint-hex"
+                {...form.register('hexCode')}
+              />
+            </div>
+            {errors.hexCode && <span className="text-sm font-normal text-destructive" role="alert">{message(errors.hexCode.message)}</span>}
+          </div>
           {text('brandCode', t('brandCode'), 'paint-code')}
           {text('category', t('category'), 'paint-category')}
           {text('finish', t('finish'), 'paint-finish')}
@@ -195,7 +235,7 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
               {t('addBottle')}
             </Button>
           </fieldset>
-          {failed && <p className="text-sm text-destructive" role="alert" data-testid="paint-error">{t('saveError')}</p>}
+          {formError && <p className="text-sm text-destructive" role="alert" data-testid="paint-error">{formError}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>
             <Button type="submit" disabled={save.isPending} data-testid="save-paint">
