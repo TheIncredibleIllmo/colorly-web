@@ -200,6 +200,29 @@ stages:
               E2E_TARGET: dev
               E2E_SIGNING_KEY: $(E2E_SIGNING_KEY)
 
+          # The tests only clean up after a run that passed (so a failure can be looked into), which left test users,
+          # brands and paints in dev after every failed run. Dev data is disposable and the report keeps the evidence,
+          # so the CD run always purges: only rows with test markers (ids e2e-, painter-, other-; brands "E2E Brand").
+          - script: |
+              set -uo pipefail
+              if [ -z "${E2E_SIGNING_KEY:-}" ] || [[ "$E2E_SIGNING_KEY" == '$('* ]]; then
+                echo "No signing key, nothing to purge."; exit 0
+              fi
+              node --input-type=module <<'EOF' || echo "The purge call failed; it is ignored."
+              import { SignJWT } from 'jose';
+              const token = await new SignJWT({ oid: 'e2e-cleanup', scp: 'access_as_user', name: 'e2e-cleanup', roles: ['Admin'] })
+                .setProtectedHeader({ alg: 'HS256' }).setIssuer('colorly-e2e').setExpirationTime('10m')
+                .sign(new TextEncoder().encode(process.env.E2E_SIGNING_KEY));
+              const response = await fetch(`${process.env.API_URL}/api/v1/admin/e2e/purge`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+              console.log(`Purge of the dev test data: HTTP ${response.status} ${await response.text()}`);
+              EOF
+            displayName: Purge the dev test data (always)
+            condition: always()
+            continueOnError: true
+            env:
+              E2E_SIGNING_KEY: $(E2E_SIGNING_KEY)
+              API_URL: $(apiUrlDev)
+
           - publish: playwright-report
             artifact: playwright-report
             condition: always()
