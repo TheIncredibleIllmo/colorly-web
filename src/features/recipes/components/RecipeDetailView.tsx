@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeftIcon, CheckIcon, LoaderCircleIcon, PencilIcon, ShoppingCartIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, ImageDownIcon, LoaderCircleIcon, PencilIcon, ShoppingCartIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -20,7 +20,8 @@ import { paintName } from '@/features/paints/lib/display';
 import { useAddFromRecipes } from '@/features/shopping-list/api/useShoppingList';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useConvertRecipe, useDeleteRecipe, useFeatureFlags, useRecipe } from '../api/useRecipes';
-import { RATIO_DECIMALS } from '../constants';
+import { RATIO_DECIMALS, RECIPE_CARD_BRAND_MARK } from '../constants';
+import { renderRecipeCardBlob, shareOrDownloadRecipeCard } from '../lib/renderRecipeCard';
 
 const CONVERSION_FLAG = 'RecipeConversion.Enabled';
 
@@ -36,6 +37,7 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
   const brands = useExploreBrands();
   const convert = useConvertRecipe();
   const [targetBrandId, setTargetBrandId] = useState('');
+  const [savingPicture, setSavingPicture] = useState(false);
 
   if (recipe.isPending) return <Skeleton className="h-48" />;
   if (recipe.isError || !recipe.data) {
@@ -52,6 +54,31 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
       router.push(ROUTES.recipes);
     } catch {
       toast.error(t('deleteError'));
+    }
+  };
+
+  const saveAsPicture = async () => {
+    setSavingPicture(true);
+    try {
+      const blob = await renderRecipeCardBlob({
+        name: data.name,
+        predictedHex: data.predictedHex ?? null,
+        ingredients: ingredients.map((ingredient) => ({
+          name: paintName(ingredient.paint, locale),
+          brand: ingredient.paint.brand,
+          brandCode: ingredient.paint.brandCode ?? null,
+          hexCode: ingredient.paint.hexCode ?? null,
+          ratio: ingredient.ratio,
+        })),
+        estimatedMixLabel: t('estimatedMix'),
+        footerText: RECIPE_CARD_BRAND_MARK,
+      });
+      await shareOrDownloadRecipeCard(blob, data.name);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      toast.error(t('savePictureError'));
+    } finally {
+      setSavingPicture(false);
     }
   };
 
@@ -136,6 +163,14 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
         <Button nativeButton={false} render={<Link href={ROUTES.recipeEdit(recipeId)} />} data-testid="edit-recipe">
           <PencilIcon data-icon="inline-start" />
           {t('edit')}
+        </Button>
+        <Button variant="outline" disabled={savingPicture} onClick={() => void saveAsPicture()} data-testid="save-recipe-picture">
+          {savingPicture ? (
+            <LoaderCircleIcon data-icon="inline-start" className="animate-spin" aria-hidden />
+          ) : (
+            <ImageDownIcon data-icon="inline-start" aria-hidden />
+          )}
+          {t('saveAsPicture')}
         </Button>
         <AlertDialog>
           <AlertDialogTrigger render={<Button variant="outline" data-testid="delete-recipe" />}>

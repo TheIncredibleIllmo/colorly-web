@@ -6,8 +6,14 @@ import { RecipeDetailView } from './RecipeDetailView';
 
 const recipe = vi.hoisted(() => ({ data: undefined as unknown }));
 const addMissing = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
+const renderBlob = vi.hoisted(() => vi.fn());
+const shareCard = vi.hoisted(() => vi.fn());
 
 vi.mock('@/features/shopping-list/api/useShoppingList', () => ({ useAddFromRecipes: () => addMissing }));
+vi.mock('../lib/renderRecipeCard', () => ({
+  renderRecipeCardBlob: renderBlob,
+  shareOrDownloadRecipeCard: shareCard,
+}));
 vi.mock('../api/useRecipes', () => ({
   useRecipe: () => ({ isPending: false, isError: false, data: recipe.data }),
   useDeleteRecipe: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -109,5 +115,29 @@ describe('RecipeDetailView and deleted paints', () => {
     renderWithIntl(<RecipeDetailView recipeId={7} />, 'es');
 
     expect(screen.getByTestId('missing-ingredients')).toHaveTextContent('Se quitaron todos los ingredientes');
+  });
+});
+
+describe('RecipeDetailView save as picture', () => {
+  beforeEach(() => {
+    renderBlob.mockReset();
+    shareCard.mockReset();
+  });
+
+  it('renders and shares or downloads the recipe picture when Save as picture is clicked', async () => {
+    const fakeBlob = new Blob(['png'], { type: 'image/png' });
+    renderBlob.mockResolvedValue(fakeBlob);
+    shareCard.mockResolvedValue('downloaded');
+    recipe.data = { ...base, predictedHex: '#CC6655', ingredients: [ingredient], missingIngredients: 0 };
+
+    renderWithIntl(<RecipeDetailView recipeId={7} />);
+    await userEvent.click(screen.getByTestId('save-recipe-picture'));
+
+    expect(renderBlob).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Flesh',
+      predictedHex: '#CC6655',
+      footerText: 'Colorly',
+    }));
+    expect(shareCard).toHaveBeenCalledWith(fakeBlob, 'Flesh');
   });
 });

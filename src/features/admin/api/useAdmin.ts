@@ -10,6 +10,8 @@ import { prepareLogo } from '@/lib/prepare-image';
 export type AdminUser = Schemas['UserDto'];
 export type AdminBrand = Schemas['BrandAdminDto'];
 export type CatalogImport = Schemas['CatalogImportDto'];
+export type AdminAction = Schemas['AdminActionDto'];
+export type PaginatedAdminActions = Schemas['PaginatedAdminActions'];
 /** Response from GET /admin/users/count (not yet in the generated OpenAPI types). */
 export type AdminUsersCount = { total: number };
 /** Response from GET /admin/paints/imports/count (not yet in the generated OpenAPI types). */
@@ -205,6 +207,19 @@ export function useDeletePaints() {
       return (await apiClient.post<PaintsDeleted>('/admin/paints/delete', { ids })).data;
     },
     onSuccess: () => invalidateCatalog(queryClient),
+  });
+}
+
+/** GET /admin/actions: the Admin audit log, newest first. */
+export function useAdminActions(page: number) {
+  return useQuery({
+    queryKey: ['admin', 'actions', page] as const,
+    queryFn: async ({ signal }) =>
+      (await apiClient.get<PaginatedAdminActions>('/admin/actions', {
+        params: { skip: page * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE },
+        signal,
+      })).data,
+    placeholderData: keepPreviousData,
   });
 }
 
