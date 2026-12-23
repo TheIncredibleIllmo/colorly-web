@@ -9,6 +9,7 @@ import { BottomNav } from '@/components/bottom-nav';
 import { Providers } from '@/components/providers';
 import { themeBootScript } from '@/components/theme';
 import { routing } from '@/i18n/routing';
+import { SPLASH_SCREENS } from '@/config/splash';
 import '../globals.css';
 
 export const viewport: Viewport = {
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: 'black-translucent',
     title: 'Colorly',
-    startupImage: ['/icons/splash-1170x2532.png'],
+    startupImage: SPLASH_SCREENS.map(({ url, media }) => ({ url, media })),
   },
   openGraph: {
     title: 'Colorly',

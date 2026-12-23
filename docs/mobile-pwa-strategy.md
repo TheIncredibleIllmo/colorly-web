@@ -15,6 +15,7 @@ This directly overturns the original doc's "NOT in MVP: Mobile app... Offline-fi
 ## What "PWA" adds concretely
 
 - **Web app manifest** (`manifest.json`) — name, icons, `display: standalone`, theme color — so "Add to Home Screen" produces an app-like icon and launch experience instead of a bookmarked browser tab.
+- **Launch screens** — iOS shows a splash image while the app loads, one per iPhone and iPad screen size (`public/icons/splash/`, list in `src/config/splash.ts`). Android builds its splash from the manifest's name, icon and background color, so it needs no extra files.
 - **Service worker** — caches the app shell and static assets so the UI loads instantly on repeat visits; caches the last-viewed paint list and the user's own recipes for offline viewing (not offline *editing* — that's a real feature with sync-conflict complexity, correctly left out per the original doc's limitations list).
 - **Camera access**: already works today via the browser's `getUserMedia` API — no native camera API integration needed; this is precisely why PWA is viable for this app's signature feature specifically, not just a generic mobile-web fallback.
 
