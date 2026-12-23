@@ -1,6 +1,7 @@
-# Continuous deployment for colorly-web (merge to main -> dev + E2E).
+# Continuous deployment for colorly-web (merge to main -> browser tests, then dev).
 # Registered in Azure DevOps as colorly-web-cd. Uses the colorly-dev-azure Workload Identity Federation connection.
 trigger:
+  batch: true # merges that arrive while a run is going are deployed together by the next run
   branches:
     include:
       - main
@@ -14,6 +15,11 @@ pr: none
 
 resources:
   repositories:
+    - repository: api
+      type: github
+      name: TheIncredibleIllmo/colorly-api
+      endpoint: github.com_TheIncredibleIllmo
+      ref: refs/heads/main
     - repository: e2e
       type: github
       name: TheIncredibleIllmo/colorly-e2e
@@ -28,18 +34,27 @@ variables:
   azureServiceConnectionDev: 'colorly-dev-azure'
   resourceGroupDev: 'colorly-dev'
   webAppNameDev: 'app-colorly-web-dev-mxc-001'
-  e2eWebAppNameDev: 'app-colorly-e2e-dev-mxc-001'
-  keyVaultNameDev: 'kv-colorly-dev-mxc-001'
   apiUrlDev: 'https://api-dev.colorly.dev'
   webUrlDev: 'https://dev.colorly.dev'
-  e2eWebUrlDev: 'https://app-colorly-e2e-dev-mxc-001.azurewebsites.net'
 
 stages:
   - stage: BuildDev
-    displayName: Build standalone bundle (dev)
+    displayName: Test (browser) and build
     jobs:
+      # One job, so it waits for the free agent once: the browser tests run first, against this commit on the agent
+      # itself, and the dev bundle is only published (so only deployable) when they pass.
       - job: Build
+        timeoutInMinutes: 45
         steps:
+          - checkout: self
+          - checkout: api
+          - checkout: e2e
+
+          - task: UseDotNet@2
+            displayName: Install .NET SDK
+            inputs:
+              version: 10.0.x
+
           - task: UseNode@1
             displayName: Install Node.js
             inputs:
@@ -48,14 +63,23 @@ stages:
           - task: Cache@2
             displayName: Cache npm downloads
             inputs:
-              key: 'npm | "$(Agent.OS)" | package-lock.json'
+              key: 'npm | "$(Agent.OS)" | colorly-web/package-lock.json'
               path: $(npm_config_cache)
 
-          - script: npm ci
-            displayName: Install packages
+          - template: azure-pipelines/templates/local-e2e.yml@e2e
 
-          - script: npm run build
+          # A clean build: the browser-test build above had the local addresses baked in, and none of it may be reused.
+          - script: |
+              set -euo pipefail
+              pkill -f 'node server.js' || true
+              rm -rf .next
+              npm run build
+              if grep -rq 'localhost:15180' .next/static .next/server; then
+                echo "The bundle still calls the local API: refusing to publish it." >&2
+                exit 1
+              fi
             displayName: Build Next.js standalone (dev)
+            workingDirectory: $(Pipeline.Workspace)/s/colorly-web
             env:
               NEXT_PUBLIC_API_URL: $(apiUrlDev)
               NEXT_PUBLIC_APP_URL: $(webUrlDev)
@@ -66,11 +90,12 @@ stages:
               cp -R .next/static .next/standalone/.next/static
               if [ -d public ]; then cp -R public .next/standalone/public; fi
             displayName: Assemble standalone bundle
+            workingDirectory: $(Pipeline.Workspace)/s/colorly-web
 
           - task: ArchiveFiles@2
             displayName: Zip standalone bundle
             inputs:
-              rootFolderOrFile: '.next/standalone'
+              rootFolderOrFile: '$(Pipeline.Workspace)/s/colorly-web/.next/standalone'
               includeRootFolder: false
               archiveFile: '$(Build.ArtifactStagingDirectory)/colorly-web-$(Build.BuildId).zip'
 
@@ -80,6 +105,7 @@ stages:
   - stage: DeployDev
     displayName: Deploy to dev
     dependsOn: BuildDev
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main')) # a run on a branch only tests
     jobs:
       - deployment: DeployDev
         environment: dev
@@ -95,16 +121,8 @@ stages:
                     appName: $(webAppNameDev)
                     package: '$(Pipeline.Workspace)/web-dev/colorly-web-$(Build.BuildId).zip'
 
-                - task: AzureWebApp@1
-                  displayName: Deploy E2E web app to App Service (dev)
-                  inputs:
-                    azureSubscription: $(azureServiceConnectionDev)
-                    appType: webAppLinux
-                    appName: $(e2eWebAppNameDev)
-                    package: '$(Pipeline.Workspace)/web-dev/colorly-web-$(Build.BuildId).zip'
-
                 - task: AzureCLI@2
-                  displayName: Clear Next.js route-cache and restart web and E2E apps
+                  displayName: Clear Next.js route-cache and restart the web app
                   inputs:
                     azureSubscription: $(azureServiceConnectionDev)
                     scriptType: bash
@@ -112,7 +130,7 @@ stages:
                     inlineScript: |
                       set -euo pipefail
                       token=$(az account get-access-token --resource https://management.azure.com --query accessToken -o tsv)
-                      for app in "$(webAppNameDev)" "$(e2eWebAppNameDev)"; do
+                      for app in "$(webAppNameDev)"; do
                         # Next.js 16 cacheComponents writes runtime route-cache under .next/server/route-cache;
                         # AzureWebApp@1 overlays files without deleting it, which otherwise serves stale chunk hashes.
                         curl -sS -o /dev/null -w "Clear route-cache on ${app}: HTTP %{http_code}\n" \
@@ -128,12 +146,7 @@ stages:
                     for url in \
                       "$(apiUrlDev)/health/ready" \
                       "$(webUrlDev)/en" \
-                      "$(webUrlDev)/manifest.webmanifest" \
-                      "$(e2eWebUrlDev)/en" \
-                      "$(e2eWebUrlDev)/en/login" \
-                      "$(e2eWebUrlDev)/en/explore" \
-                      "$(e2eWebUrlDev)/en/account" \
-                      "$(e2eWebUrlDev)/api/auth/csrf"; do
+                      "$(webUrlDev)/manifest.webmanifest"; do
                       ok=0
                       for i in $(seq 1 30); do
                         code=$(curl -sS -L -o /dev/null -w "%{http_code}" "$url" || echo "000")
@@ -150,7 +163,7 @@ stages:
                         exit 1
                       fi
                     done
-                    for host in "$(webUrlDev)" "$(e2eWebUrlDev)"; do
+                    for host in "$(webUrlDev)"; do
                       chunks=$(curl -sS "$host/en/explore" | grep -oE '/_next/static/chunks/[^"\\]+\.js' | sort -u)
                       for chunk in $chunks; do
                         code=$(curl -sS -o /dev/null -w "%{http_code}" "$host$chunk" || echo "000")
@@ -161,69 +174,4 @@ stages:
                       done
                       echo "All Next.js static chunks verified 200 on $host"
                     done
-                  displayName: Smoke check API, web, E2E apps, and static chunks (dev)
-
-  - stage: E2E
-    displayName: Playwright E2E (dev)
-    dependsOn: DeployDev
-    jobs:
-      - job: PlaywrightDev
-        displayName: Run Playwright against dev
-        steps:
-          - checkout: e2e
-
-          - task: UseNode@1
-            displayName: Install Node.js
-            inputs:
-              version: 24.x
-
-          - script: |
-              set -euo pipefail
-              npm ci
-              npx playwright install --with-deps chromium
-            displayName: Install Playwright and Chromium
-
-          - task: AzureCLI@2
-            displayName: Fetch E2E signing key from Key Vault
-            inputs:
-              azureSubscription: $(azureServiceConnectionDev)
-              scriptType: bash
-              scriptLocation: inlineScript
-              inlineScript: |
-                set -euo pipefail
-                key=$(az keyvault secret show --vault-name $(keyVaultNameDev) --name e2e-signing-key --query value -o tsv)
-                echo "##vso[task.setvariable variable=E2E_SIGNING_KEY;issecret=true]$key"
-
-          - script: npm test
-            displayName: Run Playwright E2E suite (dev)
-            env:
-              E2E_TARGET: dev
-              E2E_SIGNING_KEY: $(E2E_SIGNING_KEY)
-
-          # The tests only clean up after a run that passed (so a failure can be looked into), which left test users,
-          # brands and paints in dev after every failed run. Dev data is disposable and the report keeps the evidence,
-          # so the CD run always purges: only rows with test markers (ids e2e-, painter-, other-; brands "E2E Brand").
-          - script: |
-              set -uo pipefail
-              if [ -z "${E2E_SIGNING_KEY:-}" ] || [[ "$E2E_SIGNING_KEY" == '$('* ]]; then
-                echo "No signing key, nothing to purge."; exit 0
-              fi
-              node --input-type=module <<'EOF' || echo "The purge call failed; it is ignored."
-              import { SignJWT } from 'jose';
-              const token = await new SignJWT({ oid: 'e2e-cleanup', scp: 'access_as_user', name: 'e2e-cleanup', roles: ['Admin'] })
-                .setProtectedHeader({ alg: 'HS256' }).setIssuer('colorly-e2e').setExpirationTime('10m')
-                .sign(new TextEncoder().encode(process.env.E2E_SIGNING_KEY));
-              const response = await fetch(`${process.env.API_URL}/api/v1/admin/e2e/purge`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-              console.log(`Purge of the dev test data: HTTP ${response.status} ${await response.text()}`);
-              EOF
-            displayName: Purge the dev test data (always)
-            condition: always()
-            continueOnError: true
-            env:
-              E2E_SIGNING_KEY: $(E2E_SIGNING_KEY)
-              API_URL: $(apiUrlDev)
-
-          - publish: playwright-report
-            artifact: playwright-report
-            condition: always()
-            displayName: Publish Playwright report
+                  displayName: Smoke check API, web and static chunks (dev)
