@@ -12,9 +12,22 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const user = (over: object) => ({ id: 'u1', username: 'ana', email: 'ana@example.com', role: 'Painter', isDeleted: false, isErased: false, createdAt: '2026-01-01T00:00:00Z', ...over });
 
-const renderTab = (users: object[]) => {
-  vi.spyOn(apiClient, 'get').mockResolvedValue({ data: users });
-  return renderWithIntl(<QueryClientProvider client={new QueryClient()}><UsersTab /></QueryClientProvider>);
+const serveUsers = (all: ReturnType<typeof user>[], options?: { countFails?: boolean }) =>
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url: string, config?: { params?: unknown }) => {
+    const { q, skip = 0, take = ADMIN_PAGE_SIZE + 1 } = (config?.params ?? {}) as { q?: string; skip?: number; take?: number };
+    const matched = q ? all.filter((entry) => entry.username.includes(q) || entry.email.includes(q)) : all;
+    if (url === '/admin/users/count') {
+      if (options?.countFails) throw new Error('count failed');
+      return { data: { total: matched.length } };
+    }
+    return { data: matched.slice(skip, skip + take) };
+  });
+
+const renderTab = (users: ReturnType<typeof user>[], options?: { countFails?: boolean }) => {
+  const get = serveUsers(users, options);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  renderWithIntl(<QueryClientProvider client={client}><UsersTab /></QueryClientProvider>);
+  return get;
 };
 
 describe('UsersTab', () => {
@@ -37,28 +50,68 @@ describe('UsersTab', () => {
     expect(screen.getAllByTestId('user-status').map((badge) => badge.textContent)).toEqual(['Active', 'Suspended', 'Erased']);
   });
 
-  it('says so when nobody matches', async () => {
+  it('says so when nobody matches and shows Page 1 of 1 with both buttons disabled', async () => {
     renderTab([]);
     expect(await screen.findByTestId('users-empty')).toBeInTheDocument();
+    expect(await screen.findByText('Page 1 of 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  it('asks for one person more than a page, to know whether another page follows', async () => {
-    renderTab([user({})]);
-    await screen.findByText('ana');
-    expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith('/admin/users', expect.objectContaining({ params: expect.objectContaining({ skip: 0, take: ADMIN_PAGE_SIZE + 1 }) }));
+  it('computes total pages from GET /admin/users/count and navigates across pages', async () => {
+    const all = Array.from({ length: ADMIN_PAGE_SIZE * 2 + 5 }, (_, index) => user({ id: `u${index}`, username: `person${index}` }));
+    const get = renderTab(all);
+
+    await screen.findByText('person0');
+    expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(screen.getAllByTestId('user-status')).toHaveLength(ADMIN_PAGE_SIZE);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText(`person${ADMIN_PAGE_SIZE}`);
+    expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 2 of 3');
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(get).toHaveBeenCalledWith('/admin/users', expect.objectContaining({ params: expect.objectContaining({ skip: ADMIN_PAGE_SIZE }) }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText(`person${ADMIN_PAGE_SIZE * 2}`);
+    expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 3 of 3');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    await screen.findByText(`person${ADMIN_PAGE_SIZE}`);
+    expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 2 of 3');
   });
 
   it('turns Next off on a page that is exactly full when nobody follows it', async () => {
     renderTab(Array.from({ length: ADMIN_PAGE_SIZE }, (_, index) => user({ id: `u${index}`, username: `person${index}` })));
     await screen.findByText('person0');
+    expect(await screen.findByText('Page 1 of 1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  it('turns Next on, and shows only a page, when someone follows', async () => {
-    renderTab(Array.from({ length: ADMIN_PAGE_SIZE + 1 }, (_, index) => user({ id: `u${index}`, username: `person${index}` })));
+  it('passes the search query to /admin/users/count and resets back to page 1', async () => {
+    const all = Array.from({ length: ADMIN_PAGE_SIZE + 2 }, (_, index) => user({ id: `u${index}`, username: index === 0 ? 'special-ana' : `person${index}` }));
+    const get = renderTab(all);
+
+    await screen.findByText('special-ana');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByTestId('users-search'), 'special');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText('Page 1 of 1')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/admin/users/count', expect.objectContaining({ params: { q: 'special' } }));
+  });
+
+  it('falls back to "Page X" with Next enabled when the count request fails', async () => {
+    renderTab(Array.from({ length: ADMIN_PAGE_SIZE + 1 }, (_, index) => user({ id: `u${index}`, username: `person${index}` })), { countFails: true });
     await screen.findByText('person0');
+
+    expect(screen.getByTestId('pagination-status')).toHaveTextContent('Page 1');
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
-    expect(screen.queryByText(`person${ADMIN_PAGE_SIZE}`)).not.toBeInTheDocument();
-    expect(screen.getAllByTestId('user-status')).toHaveLength(ADMIN_PAGE_SIZE);
   });
 });

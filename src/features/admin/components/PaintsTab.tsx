@@ -16,15 +16,15 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { usePaintDetail } from '@/features/paints/api/usePaintDetail';
-import { useSearchPaints } from '@/features/paints/api/useSearchPaints';
 import { LoadError } from '@/features/paints/components/LoadError';
 import { Swatch } from '@/features/paints/components/Swatch';
-import { MAX_SEARCH_LENGTH, SEARCH_DELAY_MS } from '@/features/paints/constants';
+import { MAX_SEARCH_LENGTH, PAGE_SIZE, SEARCH_DELAY_MS } from '@/features/paints/constants';
 import { useDebouncedValue } from '@/features/paints/hooks/useDebouncedValue';
 import { type AdminSort, NO_FILTERS, type Sort } from '@/features/paints/lib/paintFilters';
 import type { PaintListItem } from '@/features/paints/types';
-import { useAdminBrands, useDeletePaints, useSavePaint } from '../api/useAdmin';
+import { useAdminBrands, useAdminPaints, useDeletePaints, useSavePaint } from '../api/useAdmin';
 import { MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, toPaintRequest } from '../lib/paintSchema';
+import { pageCount, Pagination } from './Pagination';
 
 const EMPTY: PaintForm = { brandId: 0, name: '', nameEs: '', hexCode: '', brandCode: '', category: '', finish: '', isDiscontinued: false, packages: [] };
 const EMPTY_BOTTLE: PackageForm = { volumeMl: '', packageCode: '', barcode: '' };
@@ -170,15 +170,20 @@ export function PaintsTab() {
   const t = useTranslations('admin.paints');
   const format = useFormatter();
   const [text, setText] = useState('');
+  const [page, setPage] = useState(0);
   const q = useDebouncedValue(text.trim() || undefined, SEARCH_DELAY_MS);
   // The newest paints first, so what an import or an edit just added is on top; a search keeps its best match first.
   // A pressed column title takes over: its order, turned round when pressed again.
   const [order, setOrder] = useState<{ column: Column; reversed: boolean } | null>(null);
   const shown: { column: Column | null; reversed: boolean } = order ?? { column: q ? null : 'uploaded', reversed: false };
-  const sortBy = (column: Column) => setOrder({ column, reversed: shown.column === column && !shown.reversed });
-  const paints = useSearchPaints({ ...NO_FILTERS, q, sort: shown.column ? COLUMN_SORT[shown.column] : 'default', reverse: shown.reversed });
+  const sortBy = (column: Column) => {
+    setOrder({ column, reversed: shown.column === column && !shown.reversed });
+    setPage(0);
+  };
+  const paints = useAdminPaints({ ...NO_FILTERS, q, sort: shown.column ? COLUMN_SORT[shown.column] : 'default', reverse: shown.reversed }, page);
   const [dialog, setDialog] = useState<{ paint: PaintListItem | null } | null>(null);
-  const items = paints.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = paints.data?.items ?? [];
+  const totalPages = paints.data !== undefined ? pageCount(paints.data.total, PAGE_SIZE) : undefined;
   const remove = useDeletePaints();
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [deleting, setDeleting] = useState<number[] | null>(null);
@@ -189,6 +194,10 @@ export function PaintsTab() {
     if (on) next.add(id); else next.delete(id);
     return next;
   });
+  const goToPage = (next: number) => {
+    setPage(next - 1);
+    setSelected(new Set());
+  };
 
   const confirmDelete = () => {
     const ids = deleting ?? [];
@@ -196,6 +205,7 @@ export function PaintsTab() {
     remove.mutate(ids, {
       onSuccess: ({ deleted, notDeleted }) => {
         setSelected(new Set());
+        if (deleted.length > 0 && deleted.length >= items.length && page > 0) setPage((current) => Math.max(0, current - 1));
         if (notDeleted.length === 0) toast.success(t('deleted', { count: deleted.length }));
         else toast.success(t('deletedSome', { deleted: deleted.length, missing: notDeleted.length }));
       },
@@ -206,7 +216,7 @@ export function PaintsTab() {
   return (
     <div className="flex flex-col gap-3" data-testid="paints-tab">
       <div className="flex gap-2">
-        <Input type="search" aria-label={t('search')} placeholder={t('search')} maxLength={MAX_SEARCH_LENGTH} value={text} onChange={(event) => setText(event.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" data-testid="paints-search" />
+        <Input type="search" aria-label={t('search')} placeholder={t('search')} maxLength={MAX_SEARCH_LENGTH} value={text} onChange={(event) => { setText(event.target.value); setPage(0); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" data-testid="paints-search" />
         <Button onClick={() => setDialog({ paint: null })} data-testid="add-paint">
           <PlusIcon data-icon="inline-start" />
           {t('add')}
@@ -266,9 +276,7 @@ export function PaintsTab() {
           ))}
         </TableBody>
       </Table>
-      {paints.hasNextPage && (
-        <Button className="self-center" variant="outline" disabled={paints.isFetchingNextPage} onClick={() => paints.fetchNextPage()}>{t('loadMore')}</Button>
-      )}
+      <Pagination page={page + 1} totalPages={totalPages} onPageChange={goToPage} />
       {dialog && <PaintDialog key={dialog.paint?.id ?? 'new'} paint={dialog.paint} onClose={() => setDialog(null)} />}
       <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
         <AlertDialogContent>

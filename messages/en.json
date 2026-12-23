@@ -277,6 +277,13 @@
       "import": "Import",
       "paints": "Paints"
     },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page}",
+      "pageOf": "Page {page} of {total}"
+    },
     "users": {
       "search": "Search by name or email",
       "searchButton": "Search",
@@ -301,10 +308,7 @@
       "suspendTitle": "Suspend {name}?",
       "suspendBody": "They will be locked out until you restore them.",
       "cancel": "Cancel",
-      "empty": "No users found.",
-      "previous": "Previous",
-      "next": "Next",
-      "page": "Page {page}"
+      "empty": "No users found."
     },
     "brands": {
       "add": "Add brand",
@@ -347,7 +351,6 @@
       "undo": { "button": "Undo import", "title": "Undo this import?", "body": "This undoes everything the import did." },
       "uploadedBy": "Uploaded {date} by {email}",
       "uploadedAt": "Uploaded {date}",
-      "older": "Show older imports",
       "keep": "Keep it",
       "cancelError": "The import could not be cancelled.",
       "uploadError": "The file could not be uploaded.",
@@ -383,7 +386,6 @@
       "save": "Save",
       "saved": "Paint saved.",
       "saveError": "The paint could not be saved. Check the fields and try again.",
-      "loadMore": "Load more",
       "selectAll": "Select all paints on screen",
       "selectPaint": "Select {name}",
       "deletePaint": "Delete {name}",
