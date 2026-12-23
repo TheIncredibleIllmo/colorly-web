@@ -114,6 +114,8 @@ stages:
                           "https://${app}.scm.azurewebsites.net/api/vfs/site/wwwroot/.next/server/route-cache/?recursive=true" || true
                         az webapp restart -g "$(resourceGroupDev)" -n "${app}"
                       done
+                      # Azure App Service recycles Linux containers asynchronously; give the recycle time to kick in before smoke checks.
+                      sleep 25
 
                 - script: |
                     set -euo pipefail
@@ -123,7 +125,9 @@ stages:
                       "$(webUrlDev)/manifest.webmanifest" \
                       "$(e2eWebUrlDev)/en" \
                       "$(e2eWebUrlDev)/en/login" \
-                      "$(e2eWebUrlDev)/en/explore"; do
+                      "$(e2eWebUrlDev)/en/explore" \
+                      "$(e2eWebUrlDev)/en/account" \
+                      "$(e2eWebUrlDev)/api/auth/csrf"; do
                       ok=0
                       for i in $(seq 1 30); do
                         code=$(curl -sS -L -o /dev/null -w "%{http_code}" "$url" || echo "000")
