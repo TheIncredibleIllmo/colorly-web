@@ -24,8 +24,8 @@ variables:
   webAppNameDev: 'app-colorly-web-dev-mxc-001'
   e2eWebAppNameDev: 'app-colorly-e2e-dev-mxc-001'
   keyVaultNameDev: 'kv-colorly-dev-mxc-001'
-  apiUrlDev: 'https://app-colorly-api-dev-mxc-001.azurewebsites.net'
-  webUrlDev: 'https://app-colorly-web-dev-mxc-001.azurewebsites.net'
+  apiUrlDev: 'https://api-dev.colorly.dev'
+  webUrlDev: 'https://dev.colorly.dev'
   e2eWebUrlDev: 'https://app-colorly-e2e-dev-mxc-001.azurewebsites.net'
 
 stages:
