@@ -27,6 +27,13 @@ steps:
       key: 'npm | "$(Agent.OS)" | package-lock.json'
       path: $(npm_config_cache)
 
+  - task: Cache@2
+    displayName: Cache the Next.js build
+    inputs:
+      key: 'next | "$(Agent.OS)" | package-lock.json | "$(Build.SourceVersion)"'
+      restoreKeys: 'next | "$(Agent.OS)" | package-lock.json'
+      path: .next/cache
+
   - script: npm ci
     displayName: Install packages
 
