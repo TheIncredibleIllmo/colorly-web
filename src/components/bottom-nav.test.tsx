@@ -49,6 +49,15 @@ describe('BottomNav', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('keeps the Existences tab highlighted on /shopping-list without adding a sixth tab', () => {
+    pathname = ROUTES.shoppingList;
+    renderWithIntl(<BottomNav />);
+
+    expect(screen.getAllByRole('link')).toHaveLength(5);
+    expect(screen.getByTestId('nav-existences-tab')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-explore-tab')).not.toHaveAttribute('aria-current');
+  });
+
   it('stays fixed with safe-area padding around a fixed-height tab row', () => {
     renderWithIntl(<BottomNav />);
 

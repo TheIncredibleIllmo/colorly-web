@@ -16,3 +16,6 @@ export const BRAND_GRID_SKELETON_TILES = 4;
 
 /** The most pots of one paint a person can record (the API refuses more). */
 export const MAX_POT_QUANTITY = 999;
+
+/** Maximum paints shown per color harmony role in the paint detail dialog. */
+export const HARMONY_MATCH_COUNT = 3;

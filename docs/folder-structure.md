@@ -28,7 +28,8 @@ colorly-web/
 │   │   │   │   │   ├── page.tsx     # My Recipes list
 │   │   │   │   │   ├── new/
 │   │   │   │   │   └── [id]/page.tsx  # owner-only detail (+ [id]/edit/)
-│   │   │   │   ├── existences/      # owned paints (page.tsx) + scan/ (phone-only scanner) — see architecture/existences.md
+│   │   │   │   ├── existences/      # owned paints (page.tsx) — see architecture/existences.md
+│   │   │   │   ├── shopping-list/   # private list of paints to buy (under the Existences tab)
 │   │   │   │   ├── favorites/       # favorite paints
 │   │   │   │   ├── account/         # account settings — see mvp-mockup-spec.md screen 7
 │   │   │   │   └── admin/           # Admin-role-only — see auth/authentication-strategy.md#role-capabilities
@@ -68,11 +69,15 @@ colorly-web/
 │   │   │   └── components/CameraGuideOverlay.tsx
 │   │   ├── inventory/                           # Existences (UI name) — see architecture/existences.md
 │   │   │   ├── api/
-│   │   │   │   ├── useInventory.ts              # GET list (paged)
-│   │   │   │   └── useToggleInventory.ts        # PUT/DELETE, optimistic (+ Undo)
+│   │   │   │   ├── useSetQuantity.ts            # PUT /users/me/inventory/{paintId}?quantity=
+│   │   │   │   ├── useSetLowStock.ts            # PUT /users/me/inventory/{paintId}/low?isLow=
+│   │   │   │   └── useAdjustInventory.ts        # POST /users/me/inventory/{paintId}/adjust?delta=
 │   │   │   └── components/
-│   │   │       ├── ScanPanel.tsx                # top of the list: opens the scanner (desktop: QR + manual entry)
-│   │   │       └── ExistenceRow.tsx             # swatch, name, brand · category · brand code, favorite + remove icons
+│   │   │       └── QuantityStepper.tsx          # pot count stepper shared with Shopping list
+│   │   ├── shopping-list/                       # Shopping list — see https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/shopping-list.md
+│   │   │   ├── api/useShoppingList.ts           # GET list, PUT quantity, POST bought, POST from-recipes, DELETE
+│   │   │   ├── components/ShoppingListView.tsx  # Existences | Shopping list switch, Copy/Share, Bought, from-recipes
+│   │   │   └── lib/formatShoppingList.ts        # plain-text export grouped by brand
 │   │   ├── scanner/                             # identify a pot — shared by inventory (Existences) and camera-match (Scan pot mode)
 │   │   │   ├── api/
 │   │   │   │   ├── useLookupPaint.ts            # GET /paints/lookup (barcode or brand + code)

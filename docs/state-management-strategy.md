@@ -149,9 +149,9 @@ export function useToggleFavoritePaint() {
 }
 ```
 
-## PWA offline caching
+## Reading offline
 
-[mobile-pwa-strategy.md](mobile-pwa-strategy.md) covers offline *viewing* of cached recipes via the service worker. TanStack Query's own cache persistence (`@tanstack/query-persist-client-core` + `@tanstack/query-async-storage-persister`, backed by IndexedDB) is the mechanism that actually keeps query results available after the service worker serves the shell offline — the two work together, not as alternatives: service worker caches the app shell/assets, TanStack Query's persister caches the data.
+TanStack Query's cache is not kept between visits. The lists a person can read without a connection are a separate small copy: see [mobile-pwa-strategy.md](mobile-pwa-strategy.md#reading-without-a-connection). Keeping the whole cache was considered and dropped: it holds only the pages that were opened, so a list could be cut short without saying so.
 
 ## Package versions
 

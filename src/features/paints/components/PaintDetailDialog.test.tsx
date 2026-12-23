@@ -19,7 +19,7 @@ const paintDetails = vi.hoisted(() => ({
   byId: {} as Record<number, {
     id: number; brandId: number; brand: string; name: string; hexCode: string; isDiscontinued: boolean;
     packages?: { id: number; volumeMl: number; packageCode: string; barcode: string; barcodeDerived: boolean }[];
-    topEquivalencies?: { paintId: number; name: string; brand: string; hexCode: string; confidence: number; matchQuality: string }[];
+    topEquivalencies?: { paintId: number; name: string; brand: string; hexCode: string; confidence: number; matchQuality: string; inExistences?: boolean | null; isFavorite?: boolean | null }[];
   }>,
 }));
 vi.mock('../api/usePaintDetail', () => ({
@@ -40,7 +40,9 @@ const dialog = (props: Partial<Parameters<typeof PaintDetailDialog>[0]>) => (
 );
 const client = new QueryClient();
 
-const withSimilar = vi.hoisted(() => ({ matches: [] as { paintId: number; name: string; brand: string; hexCode: string; confidence: number; matchQuality: string }[] }));
+const withSimilar = vi.hoisted(() => ({
+  matches: [] as { paintId: number; name: string; brand: string; hexCode: string; confidence: number; matchQuality: string; inExistences?: boolean | null; isFavorite?: boolean | null }[],
+}));
 
 describe('PaintDetailDialog toggles', () => {
   beforeEach(() => {
@@ -163,5 +165,92 @@ describe('PaintDetailDialog similar paints', () => {
     renderWithIntl(dialog({}));
 
     expect(await screen.findByTestId('add-to-recipe')).toHaveAttribute('href', '/recipes/new?paintId=7');
+  });
+
+  it('shows owned and favorite marks on similar paints only when true', async () => {
+    withSimilar.matches = [
+      { paintId: 100, name: 'Kantor Blue', brand: 'Citadel', hexCode: '#112255', confidence: 92, matchQuality: 'Good', inExistences: true, isFavorite: true },
+      { paintId: 101, name: 'Night Blue', brand: 'AK', hexCode: '#112266', confidence: 88, matchQuality: 'Good', inExistences: null, isFavorite: undefined },
+    ];
+    renderWithIntl(dialog({}));
+
+    await userEvent.click(await screen.findByTestId('similar-toggle'));
+    expect(screen.getAllByTestId('owned-mark')).toHaveLength(1);
+    expect(screen.getAllByTestId('favorite-mark')).toHaveLength(1);
+  });
+});
+
+describe('PaintDetailDialog shopping list and harmonies', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    status = 'authenticated';
+    withSimilar.matches = [];
+    paintDetails.byId = {};
+    client.clear();
+  });
+
+  it('adds the paint to the shopping list when signed in, and links to /login when signed out', async () => {
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({});
+    const { unmount } = renderWithIntl(dialog({}));
+
+    await userEvent.click(await screen.findByTestId('add-to-shopping-list'));
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/users/me/shopping-list/7'));
+    unmount();
+
+    status = 'unauthenticated';
+    renderWithIntl(dialog({}));
+    expect(await screen.findByTestId('add-to-shopping-list')).toHaveAttribute('href', '/login');
+  });
+
+  it('loads harmonies only when opened, supports owned-only signed in, and navigates with Back', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [
+        {
+          kind: 'Shadow',
+          targetHex: '#0A1025',
+          matches: [
+            { paintId: 201, name: 'Night Lords Blue', brand: 'Citadel', hexCode: '#0A1028', isDiscontinued: false, deltaE: 1, confidence: 96, matchQuality: 'Excellent', inExistences: true, isFavorite: false },
+          ],
+        },
+        {
+          kind: 'Highlight',
+          targetHex: '#335599',
+          matches: [],
+        },
+      ],
+    });
+    paintDetails.byId[201] = { id: 201, brandId: 2, brand: 'Citadel', name: 'Night Lords Blue', hexCode: '#0A1028', isDiscontinued: false, packages: [], topEquivalencies: [] };
+
+    renderWithIntl(dialog({}));
+    await screen.findByText('Dark Prussian Blue');
+    expect(get).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByTestId('harmonies-toggle'));
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/paints/7/harmonies', expect.objectContaining({ params: undefined })));
+    expect(await screen.findByText('Shadow')).toBeInTheDocument();
+    expect(screen.getByText('Highlight')).toBeInTheDocument();
+    expect(screen.getByTestId('harmony-row')).toHaveTextContent('Night Lords Blue · Citadel');
+
+    // Toggle "Only paints I own"
+    await userEvent.click(screen.getByTestId('harmonies-owned-switch'));
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/paints/7/harmonies', expect.objectContaining({ params: { owned: true } })));
+
+    // Clicking a harmony paint opens it in the same dialog with Back
+    await userEvent.click(screen.getByTestId('harmony-row'));
+    expect(await screen.findByText('Night Lords Blue')).toBeInTheDocument();
+    expect(screen.getByTestId('detail-back')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('detail-back'));
+    expect(await screen.findByText('Dark Prussian Blue')).toBeInTheDocument();
+  });
+
+  it('hides the Only paints I own switch and never sends owned=true when signed out', async () => {
+    status = 'unauthenticated';
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] });
+
+    renderWithIntl(dialog({}));
+    await userEvent.click(await screen.findByTestId('harmonies-toggle'));
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/paints/7/harmonies', expect.objectContaining({ params: undefined })));
+    expect(screen.queryByTestId('harmonies-owned-switch')).not.toBeInTheDocument();
   });
 });

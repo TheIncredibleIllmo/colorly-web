@@ -65,4 +65,22 @@ describe('useBarcodeScan', () => {
 
     expect(read).toHaveBeenCalledTimes(callsAtUnmount);
   });
+
+  it('in continuous mode, ignores a held barcode and counts it again only after a 1.5 s gap', async () => {
+    let currentCode: string | null = '8429551709514';
+    read.mockImplementation(async () => currentCode);
+    const onCode = vi.fn();
+
+    renderHook(() => useBarcodeScan(videoRef, true, onCode, { continuous: true }));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(onCode).toHaveBeenCalledTimes(1);
+
+    // Move pot away for 1.6 s, then bring it back.
+    currentCode = null;
+    await act(() => vi.advanceTimersByTimeAsync(1600));
+    currentCode = '8429551709514';
+    await act(() => vi.advanceTimersByTimeAsync(300));
+
+    expect(onCode).toHaveBeenCalledTimes(2);
+  });
 });

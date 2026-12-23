@@ -1,10 +1,13 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import { RecipeDetailView } from './RecipeDetailView';
 
 const recipe = vi.hoisted(() => ({ data: undefined as unknown }));
+const addMissing = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }));
 
+vi.mock('@/features/shopping-list/api/useShoppingList', () => ({ useAddFromRecipes: () => addMissing }));
 vi.mock('../api/useRecipes', () => ({
   useRecipe: () => ({ isPending: false, isError: false, data: recipe.data }),
   useDeleteRecipe: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -17,16 +20,53 @@ vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-const ingredient = { paintId: 1, ratio: 0.5, order: 1, paint: { id: 1, name: 'Red', brand: 'Citadel', hexCode: '#FF0000' } };
-const base = { id: 7, name: 'Flesh', description: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: null };
+const ingredient = { paintId: 1, ratio: 0.5, order: 1, inExistences: true, paint: { id: 1, name: 'Red', brand: 'Citadel', hexCode: '#FF0000' } };
+const missingIngredient = { paintId: 2, ratio: 0.5, order: 2, inExistences: false, paint: { id: 2, name: 'White', brand: 'Vallejo', hexCode: '#FFFFFF' } };
+const base = { id: 7, name: 'Flesh', description: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: null, predictedHex: null as string | null };
 
 describe('RecipeDetailView navigation', () => {
+  beforeEach(() => addMissing.mutate.mockReset());
+
   it('has a back link to the recipe list at the top', () => {
     recipe.data = { ...base, ingredients: [ingredient], missingIngredients: 0 };
     renderWithIntl(<RecipeDetailView recipeId={7} />);
 
     expect(screen.getByTestId('back-to-recipes')).toHaveAttribute('href', '/recipes');
     expect(screen.getByTestId('back-to-recipes')).toHaveTextContent('Back to Recipes');
+  });
+});
+
+describe('RecipeDetailView estimated mix and missing paints', () => {
+  beforeEach(() => addMissing.mutate.mockReset());
+
+  it('shows the Estimated mix swatch when predictedHex is present and hides it when null', () => {
+    recipe.data = { ...base, predictedHex: '#CC6655', ingredients: [ingredient], missingIngredients: 0 };
+    const { unmount } = renderWithIntl(<RecipeDetailView recipeId={7} />);
+
+    expect(screen.getByTestId('estimated-mix')).toHaveTextContent('Estimated mix');
+    expect(screen.getByTestId('estimated-mix')).toHaveTextContent('#CC6655');
+    unmount();
+
+    recipe.data = { ...base, predictedHex: null, ingredients: [ingredient], missingIngredients: 0 };
+    renderWithIntl(<RecipeDetailView recipeId={7} />);
+    expect(screen.queryByTestId('estimated-mix')).not.toBeInTheDocument();
+  });
+
+  it('marks owned and missing ingredients and offers Add missing paints only when at least one is missing', async () => {
+    recipe.data = { ...base, ingredients: [ingredient], missingIngredients: 0 };
+    const { unmount } = renderWithIntl(<RecipeDetailView recipeId={7} />);
+
+    expect(screen.getByTestId('ingredient-owned')).toHaveTextContent('You have it');
+    expect(screen.queryByTestId('add-missing-to-shopping-list')).not.toBeInTheDocument();
+    unmount();
+
+    recipe.data = { ...base, ingredients: [ingredient, missingIngredient], missingIngredients: 0 };
+    renderWithIntl(<RecipeDetailView recipeId={7} />);
+
+    expect(screen.getByTestId('ingredient-owned')).toHaveTextContent('You have it');
+    expect(screen.getByTestId('ingredient-missing')).toHaveTextContent("You don't have it");
+    await userEvent.click(screen.getByTestId('add-missing-to-shopping-list'));
+    expect(addMissing.mutate).toHaveBeenCalledWith(7);
   });
 });
 

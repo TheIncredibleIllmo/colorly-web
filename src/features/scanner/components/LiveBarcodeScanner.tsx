@@ -8,10 +8,14 @@ import { useCamera } from '@/features/camera-match/hooks/useCamera';
 import { useBarcodeScan } from '../hooks/useBarcodeScan';
 
 /** The rear camera with a bar across it: points at a pot's barcode and calls `onCode` with the digits it reads. */
-export function LiveBarcodeScanner({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
+export function LiveBarcodeScanner({ onCode, onClose, continuous = false }: {
+  onCode: (code: string) => void;
+  onClose: () => void;
+  continuous?: boolean;
+}) {
   const t = useTranslations('match');
   const { videoRef, status, retry } = useCamera();
-  const scan = useBarcodeScan(videoRef, status === 'ready', onCode);
+  const scan = useBarcodeScan(videoRef, status === 'ready', onCode, { continuous });
 
   if (status === 'denied' || status === 'unavailable') return <CameraBlocked status={status} onRetry={retry} />;
 

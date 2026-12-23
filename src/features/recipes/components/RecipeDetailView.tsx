@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeftIcon, LoaderCircleIcon, PencilIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, LoaderCircleIcon, PencilIcon, ShoppingCartIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import {
   AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
@@ -16,6 +17,7 @@ import { useExploreBrands } from '@/features/paints/api/useExploreBrands';
 import { LoadError } from '@/features/paints/components/LoadError';
 import { Swatch } from '@/features/paints/components/Swatch';
 import { paintName } from '@/features/paints/lib/display';
+import { useAddFromRecipes } from '@/features/shopping-list/api/useShoppingList';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useConvertRecipe, useDeleteRecipe, useFeatureFlags, useRecipe } from '../api/useRecipes';
 import { RATIO_DECIMALS } from '../constants';
@@ -29,6 +31,7 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
   const router = useRouter();
   const recipe = useRecipe(recipeId);
   const remove = useDeleteRecipe();
+  const addMissing = useAddFromRecipes();
   const flags = useFeatureFlags();
   const brands = useExploreBrands();
   const convert = useConvertRecipe();
@@ -40,6 +43,7 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
   }
   const { data } = recipe;
   const ingredients = [...data.ingredients].sort((a, b) => a.order - b.order);
+  const hasMissing = ingredients.some((ingredient) => !ingredient.inExistences);
   const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
 
   const confirmDelete = async () => {
@@ -62,6 +66,25 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
         {data.description && <p className="text-sm text-muted-foreground">{data.description}</p>}
       </div>
 
+      {data.predictedHex && (
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border p-3" data-testid="estimated-mix">
+          <div className="flex items-center gap-3">
+            <Swatch hex={data.predictedHex} size="3.5rem" label={data.predictedHex} />
+            <div className="flex flex-col">
+              <span className="text-sm font-medium">{t('estimatedMix')}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">{data.predictedHex}</span>
+            </div>
+          </div>
+          {ingredients.length > 0 && (
+            <div className="flex items-center gap-1.5" aria-hidden>
+              {ingredients.map((ingredient) => (
+                <Swatch key={ingredient.paintId} hex={ingredient.paint.hexCode} size="1.5rem" />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {data.missingIngredients > 0 && (
         <Alert data-testid="missing-ingredients">
           <TriangleAlertIcon aria-hidden />
@@ -80,10 +103,34 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
               <span className="block truncate text-sm font-medium">{paintName(ingredient.paint, locale)}</span>
               <span className="block text-xs text-muted-foreground">{ingredient.paint.brand}</span>
             </span>
+            <Badge
+              variant={ingredient.inExistences ? 'success' : 'secondary'}
+              data-testid={ingredient.inExistences ? 'ingredient-owned' : 'ingredient-missing'}
+            >
+              {ingredient.inExistences && <CheckIcon aria-hidden />}
+              {ingredient.inExistences ? t('haveIt') : t('dontHaveIt')}
+            </Badge>
             <span className="text-sm tabular-nums" title={ingredient.ratio.toFixed(RATIO_DECIMALS)}>{percent(ingredient.ratio)}</span>
           </li>
         ))}
       </ol>
+
+      {hasMissing && (
+        <Button
+          variant="outline"
+          className="self-start"
+          disabled={addMissing.isPending}
+          onClick={() => addMissing.mutate(recipeId)}
+          data-testid="add-missing-to-shopping-list"
+        >
+          {addMissing.isPending ? (
+            <LoaderCircleIcon data-icon="inline-start" className="animate-spin" aria-hidden />
+          ) : (
+            <ShoppingCartIcon data-icon="inline-start" aria-hidden />
+          )}
+          {t('addMissingToShoppingList')}
+        </Button>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Button nativeButton={false} render={<Link href={ROUTES.recipeEdit(recipeId)} />} data-testid="edit-recipe">

@@ -24,6 +24,8 @@
     "match": "Identificar",
     "recipes": "Recetas",
     "existences": "Existencias",
+    "shoppingList": "Lista de compras",
+    "existencesViews": "Existencias y lista de compras",
     "favorites": "Favoritas",
     "admin": "Admin",
     "signIn": "Iniciar sesión",
@@ -111,8 +113,21 @@
       "noSimilar": "Aún no hay pinturas de otras marcas.",
       "match": "{confidence}% de coincidencia",
       "back": "Atrás",
-      "addToRecipe": "Agregar a receta"
+      "addToRecipe": "Agregar a receta",
+      "harmoniesTitle": "Sombra, luz y contraste",
+      "harmoniesOwnedOnly": "Solo pinturas que tengo",
+      "harmoniesEmpty": "No se encontraron pinturas parecidas.",
+      "harmoniesOwnedEmpty": "Ninguna pintura de tus Existencias coincide con este color.",
+      "harmoniesRateLimit": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+      "harmonies": {
+        "Shadow": "Sombra",
+        "Highlight": "Luz",
+        "Complementary": "Complementario",
+        "Triadic": "Triádico"
+      }
     },
+    "inExistencesBadge": "La tienes",
+    "favoriteMark": "Favorita",
     "addFavorite": "Añadir a favoritas",
     "removeFavorite": "Quitar de favoritas",
     "addExistence": "Añadir a Existencias",
@@ -148,7 +163,40 @@
     "increase": "Un bote más",
     "decrease": "Un bote menos",
     "quantityOf": "Botes de {name}",
-    "total": "{paints, plural, one {# pintura} other {# pinturas}}"
+    "total": "{paints, plural, one {# pintura} other {# pinturas}}",
+    "runningLow": "Se está acabando",
+    "markRunningLow": "Marcar {name} como que se está acabando",
+    "unmarkRunningLow": "Quitar aviso de que {name} se está acabando",
+    "markedLowToast": "Marcada como que se está acabando y agregada a tu lista de compras.",
+    "lowError": "No se pudo actualizar el aviso. Inténtalo de nuevo."
+  },
+  "shoppingList": {
+    "title": "Lista de compras",
+    "empty": "Tu lista de compras está vacía. Agrega pinturas desde su detalle, marca una pintura que se está acabando o agrega lo que necesitan tus recetas.",
+    "emptyAction": "Explorar pinturas",
+    "count": "{count, plural, =0 {Sin pinturas} one {# pintura} other {# pinturas}}",
+    "potsOwned": "Tienes {count}",
+    "runningLow": "Se está acabando",
+    "bought": "Comprado",
+    "boughtToast": "Agregada a Existencias. Ahora tienes {count, plural, one {# bote} other {# botes}}.",
+    "boughtError": "No se pudo marcar como comprada. Inténtalo de nuevo.",
+    "limitReached": "Tu lista de compras está llena. Quita una pintura antes de agregar más.",
+    "existencesFull": "Tus Existencias están llenas. Quita una pintura antes de agregar más.",
+    "remove": "Quitar {name} de la lista de compras",
+    "removeError": "No se pudo quitar de la lista de compras. Inténtalo de nuevo.",
+    "quantityError": "No se pudo actualizar la cantidad. Inténtalo de nuevo.",
+    "addFromRecipes": "Agregar lo que necesitan mis recetas",
+    "fromRecipesAdded": "{count, plural, one {Se agregó # pintura a tu lista de compras.} other {Se agregaron # pinturas a tu lista de compras.}}",
+    "fromRecipesNone": "No falta nada — ya tienes o anotaste todas las pinturas.",
+    "fromRecipesLimitReached": "{count, plural, =0 {Tu lista de compras está llena, así que no se pudo agregar nada.} one {Se agregó # pintura y tu lista de compras llegó a su límite.} other {Se agregaron # pinturas y tu lista de compras llegó a su límite.}}",
+    "fromRecipesError": "No se pudieron revisar tus recetas. Inténtalo de nuevo.",
+    "copyList": "Copiar lista",
+    "copied": "Lista de compras copiada.",
+    "copyError": "No se pudo copiar la lista. Inténtalo de nuevo.",
+    "loadMore": "Cargar más",
+    "addToList": "Agregar a la lista de compras",
+    "addedToList": "Agregada a tu lista de compras.",
+    "addError": "No se pudo agregar a la lista de compras. Inténtalo de nuevo."
   },
   "match": {
     "title": "Identificar",
@@ -194,7 +242,12 @@
     "calibrateCancel": "Cancelar",
     "calibrateHint": "Pon papel blanco liso dentro del cuadro, con la misma luz que la pintura",
     "calibrateTip": "Consejo: calibra con papel blanco para obtener mejores coincidencias.",
-    "reference": {"too-bright": "Demasiado brillante: aleja el papel de la luz.", "too-dark": "Demasiado oscuro: acerca el papel a la luz.", "not-white": "Eso no parece blanco. Usa papel blanco liso.", "read": "No se pudo leer la cámara. Inténtalo de nuevo."},
+    "reference": {
+      "too-bright": "Demasiado brillante: aleja el papel de la luz.",
+      "too-dark": "Demasiado oscuro: acerca el papel a la luz.",
+      "not-white": "Eso no parece blanco. Usa papel blanco liso.",
+      "read": "No se pudo leer la cámara. Inténtalo de nuevo."
+    },
     "scanBarcode": "Escanear código de barras",
     "closeScanner": "Cerrar la cámara",
     "scannerHint": "Pon el código de barras sobre la línea",
@@ -232,13 +285,33 @@
     "brandPlaceholder": "Marca (para un código de marca)",
     "brandNeeded": "Un código de marca necesita su marca. Un código de barras no.",
     "addToRecipe": "Agregar a receta",
-    "addToRecipeOf": "Agregar {name} a una receta"
+    "addToRecipeOf": "Agregar {name} a una receta",
+    "mixTitle": "Mézclalo con pinturas que tienes",
+    "mixButton": "Sugerir mezclas",
+    "mixEstimateNote": "Es una estimación — prueba la mezcla en tu paleta primero.",
+    "mixPart": "{parts, plural, one {# parte de {name}} other {# partes de {name}}}",
+    "mixFormula": "{first} + {second}",
+    "mixResult": "Resultado estimado",
+    "mixTarget": "Objetivo",
+    "saveAsRecipe": "Guardar como receta",
+    "mixSingleClosest": "{name} ({brand}) por sí sola ya es tu pintura más cercana.",
+    "mixNoOwnedColors": "Tus Existencias aún no tienen pinturas con color.",
+    "mixGoToExistences": "Ir a Existencias",
+    "mixRateLimit": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+    "mixError": "No se pudieron sugerir mezclas. Inténtalo de nuevo.",
+    "countManyPots": "Contar varios botes",
+    "rapidScanned": "{name}, {count, plural, one {# bote} other {# botes}}",
+    "rapidUndo": "Deshacer",
+    "rapidUndoOf": "Deshacer escaneo de {name}",
+    "rapidUnknown": "Código de barras desconocido: {code}",
+    "rapidError": "No se pudo contar ese bote. Inténtalo de nuevo.",
+    "rapidRecent": "Escaneados recientemente"
   },
   "recipes": {
     "missingSome": "{count, plural, one {Se quitó # ingrediente de esta receta porque su pintura se eliminó del catálogo.} other {Se quitaron # ingredientes de esta receta porque sus pinturas se eliminaron del catálogo.}} Edita la receta para añadir otros y revisa las proporciones.",
     "missingAll": "Se quitaron todos los ingredientes de esta receta porque sus pinturas se eliminaron del catálogo. Edita la receta para añadir nuevos.",
     "missingCard": "{count, plural, one {# ingrediente quitado: su pintura se eliminó} other {# ingredientes quitados: sus pinturas se eliminaron}}",
-    "noIngredients": "Esta receta no tiene ingredientes.",
+    "noIngredients": "Busca una pintura abajo para añadir el primer ingrediente.",
     "title": "Mis recetas",
     "new": "Nueva receta",
     "createFirst": "Crea tu primera receta",
@@ -251,11 +324,17 @@
     "name": "Nombre",
     "description": "Descripción (opcional)",
     "ingredients": "Ingredientes",
-    "noIngredients": "Busca una pintura abajo para añadir el primer ingrediente.",
     "findPaint": "Busca una pintura para añadir",
     "pickerScope": "Dónde buscar pinturas",
-    "scope": {"all": "Todas", "existences": "Mis Existencias", "favorites": "Mis favoritas"},
-    "noPaintsIn": {"existences": "Ninguna pintura de tus Existencias coincide.", "favorites": "Ninguna de tus favoritas coincide."},
+    "scope": {
+      "all": "Todas",
+      "existences": "Mis Existencias",
+      "favorites": "Mis favoritas"
+    },
+    "noPaintsIn": {
+      "existences": "Ninguna pintura de tus Existencias coincide.",
+      "favorites": "Ninguna de tus favoritas coincide."
+    },
     "noPaints": "No se encontraron pinturas.",
     "ratioOf": "Proporción de {name}",
     "removeIngredient": "Quitar {name}",
@@ -290,7 +369,11 @@
     "convertedPartial": "Algunos ingredientes no tienen equivalente en {brand}.",
     "convertedPoor": "Algunas coincidencias son pobres.",
     "confidence": "{value}% de coincidencia",
-    "noEquivalent": "Sin equivalente"
+    "noEquivalent": "Sin equivalente",
+    "estimatedMix": "Mezcla estimada",
+    "haveIt": "La tienes",
+    "dontHaveIt": "No la tienes",
+    "addMissingToShoppingList": "Agregar pinturas faltantes a la lista de compras"
   },
   "admin": {
     "title": "Administración",
@@ -370,8 +453,16 @@
       "succeeded": "{count} correctas",
       "failed": "{count} con error",
       "cancelledRows": "{count} deshechas",
-      "cancel": { "button": "Cancelar importación", "title": "¿Cancelar esta importación?", "body": "Esto detiene la importación y deshace todo lo que ya hizo." },
-      "undo": { "button": "Deshacer importación", "title": "¿Deshacer esta importación?", "body": "Esto deshace todo lo que hizo la importación." },
+      "cancel": {
+        "button": "Cancelar importación",
+        "title": "¿Cancelar esta importación?",
+        "body": "Esto detiene la importación y deshace todo lo que ya hizo."
+      },
+      "undo": {
+        "button": "Deshacer importación",
+        "title": "¿Deshacer esta importación?",
+        "body": "Esto deshace todo lo que hizo la importación."
+      },
       "uploadedBy": "Subida el {date} por {email}",
       "uploadedAt": "Subida el {date}",
       "keep": "Conservarla",
@@ -441,7 +532,6 @@
       "bottlesLoading": "Cargando los botes…",
       "volume": "Tamaño en ml",
       "packageCode": "Código impreso",
-      "barcode": "Código de barras",
       "scanBarcode": "Escanear código de barras",
       "clearBarcode": "Borrar código de barras",
       "addBottle": "Añadir bote",
@@ -459,8 +549,6 @@
       "failed": "No se pudo subir la foto. Debe medir al menos 200×200 píxeles."
     },
     "language": "Idioma",
-    "login": "Cuenta e inicio de sesión",
-    "manage": "Administrar cuenta",
     "delete": "Eliminar mi cuenta",
     "deleteTitle": "¿Eliminar tu cuenta?",
     "deleteBody": "Esto borra tu cuenta, recetas, favoritos y Existencias. No se puede deshacer. Escribe {word} para confirmar.",
@@ -495,6 +583,17 @@
     "favorites": {
       "title": "Guarda tus pinturas favoritas",
       "content": "Toca el corazón de cualquier pintura para encontrarla luego en Favoritos."
+    }
+  },
+  "offline": {
+    "title": "Estás sin conexión",
+    "savedAt": "Estas son tus listas como estaban el {date}. Puedes verlas, pero no cambiarlas.",
+    "nothing": "No hay listas guardadas en este dispositivo. Inicia sesión una vez con conexión y aquí estarán la próxima vez.",
+    "tryAgain": "Intentar de nuevo",
+    "lists": {
+      "shoppingList": "Lista de compras ({count})",
+      "existences": "Existencias ({count})",
+      "favorites": "Favoritos ({count})"
     }
   }
 }

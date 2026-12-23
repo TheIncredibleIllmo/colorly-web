@@ -39,6 +39,35 @@ export function parsePrefillPaintId(value: string | null): number | undefined {
   return id > 0 && Number.isSafeInteger(id) ? id : undefined;
 }
 
+export type PrefillIngredient = { paintId: number; ratio?: number };
+
+/**
+ * Parses the `paintId` query parameter for `/recipes/new`: either one paint (`7`) or a comma-separated list of
+ * `paintId:ratio` entries (`7:0.67,8:0.33`). Rejects the whole parameter if any entry is invalid or repeated.
+ */
+export function parsePrefillIngredients(value: string | null): PrefillIngredient[] {
+  if (!value) return [];
+  const parts = value.split(',');
+  if (parts.length === 0 || parts.length > MAX_RECIPE_INGREDIENTS) return [];
+  const seen = new Set<number>();
+  const parsed: PrefillIngredient[] = [];
+  for (const part of parts) {
+    if (!/^\d+(?::\d+(?:\.\d{1,2})?)?$/.test(part)) return [];
+    const [idText, ratioText] = part.split(':');
+    const paintId = parsePrefillPaintId(idText);
+    if (paintId === undefined || seen.has(paintId)) return [];
+    seen.add(paintId);
+    if (ratioText !== undefined) {
+      const ratio = Number(ratioText);
+      if (!Number.isFinite(ratio) || ratio <= 0 || ratio > 1 || Math.abs(ratio * SCALE - hundredths(ratio)) >= 1e-9) return [];
+      parsed.push({ paintId, ratio });
+    } else {
+      parsed.push({ paintId });
+    }
+  }
+  return parsed;
+}
+
 /** The body of POST /recipes and PUT /recipes/{id}: the order is the row's position. */
 export function toRequest(form: RecipeForm) {
   return {

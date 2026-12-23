@@ -16,8 +16,22 @@ This directly overturns the original doc's "NOT in MVP: Mobile app... Offline-fi
 
 - **Web app manifest** (`manifest.json`) — name, icons, `display: standalone`, theme color — so "Add to Home Screen" produces an app-like icon and launch experience instead of a bookmarked browser tab.
 - **Launch screens** — iOS shows a splash image while the app loads, one per iPhone and iPad screen size (`public/icons/splash/`, list in `src/config/splash.ts`). Android builds its splash from the manifest's name, icon and background color, so it needs no extra files.
-- **Service worker** — caches the app shell and static assets so the UI loads instantly on repeat visits; caches the last-viewed paint list and the user's own recipes for offline viewing (not offline *editing* — that's a real feature with sync-conflict complexity, correctly left out per the original doc's limitations list).
+- **Service worker** (`public/sw.js`) — keeps the scripts, styles and icons, so the app opens fast on the next visit, and one page: `/offline`. It never keeps another page or an API answer.
+- **Reading without a connection** — see below.
 - **Camera access**: already works today via the browser's `getUserMedia` API — no native camera API integration needed; this is precisely why PWA is viable for this app's signature feature specifically, not just a generic mobile-web fallback.
+
+## Reading without a connection
+
+In a shop with no signal, any address opens `/offline`: your shopping list, Existences and favorites as they were last saved, to read only. Nothing can be changed there, so there are no conflicts to solve later.
+
+| Question | Answer |
+|---|---|
+| What is saved | Name, brand, code, color and pots of those three lists, at most 2,000 paints each. No email, no token |
+| Where | This browser's `localStorage` (`src/features/offline/lib/offlineLists.ts`) |
+| When | When the app opens (at most every 10 minutes) and 3 seconds after a change (`OfflineSync`) |
+| When it is removed | On sign-out, when the account is erased, when the sign-in ends, when another person signs in, and after 7 days |
+
+Without a connection the session cannot be read, so the app looks signed out. `OfflineSync` therefore asks the server again before it removes anything.
 
 ## Why not native for MVP
 

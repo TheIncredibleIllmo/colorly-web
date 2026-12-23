@@ -141,7 +141,7 @@ export function CameraCapture() {
       )}
       {match.isError && <p className="text-center text-sm text-destructive" role="alert">{t('matchError')}</p>}
       <div ref={resultsView} className="scroll-mt-4">
-        <MatchResults matches={match.data} pending={match.isPending} />
+        <MatchResults matches={match.data} pending={match.isPending} measured={measured} />
       </div>
     </div>
   );

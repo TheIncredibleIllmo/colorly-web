@@ -133,6 +133,25 @@ describe('ScanPot: typing a code', () => {
   });
 });
 
+const liveScanner = vi.hoisted(() => ({
+  onCode: undefined as undefined | ((code: string) => void),
+  onClose: undefined as undefined | (() => void),
+  continuous: false,
+}));
+
+vi.mock('./LiveBarcodeScanner', () => ({
+  LiveBarcodeScanner: ({ onCode, onClose, continuous }: { onCode: (code: string) => void; onClose: () => void; continuous?: boolean }) => {
+    liveScanner.onCode = onCode;
+    liveScanner.onClose = onClose;
+    liveScanner.continuous = Boolean(continuous);
+    return (
+      <div data-testid="barcode-scanner">
+        <button type="button" data-testid="close-scanner" onClick={onClose}>Close</button>
+      </div>
+    );
+  },
+}));
+
 describe('ScanPot: a brand that is not the code\'s brand', () => {
   beforeEach(() => vi.restoreAllMocks());
 
@@ -148,5 +167,60 @@ describe('ScanPot: a brand that is not the code\'s brand', () => {
     await find();
 
     expect(screen.getByTestId('brand-mismatch')).toHaveTextContent('belongs to Vallejo, not AK');
+  });
+});
+
+describe('ScanPot: rapid scan (Count many pots)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    liveScanner.onCode = undefined;
+    liveScanner.onClose = undefined;
+    liveScanner.continuous = false;
+  });
+
+  it('adjusts inventory immediately, vibrates, lists recent scans with Undo, handles unknown barcodes, and refreshes Existences on close', async () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string, config) => {
+      if (url === '/explore/brands') return { data: [{ id: 1, name: 'Vallejo' }] };
+      if (url === '/paints/lookup') {
+        const barcode = (config?.params as { barcode?: string } | undefined)?.barcode;
+        return { data: barcode === '8429551705974' ? [scanned({ id: 7, name: 'Retarder Medium' })] : [] };
+      }
+      return { data: { topEquivalencies: [] } };
+    });
+    const post = vi.spyOn(apiClient, 'post')
+      .mockResolvedValueOnce({ data: { quantity: 3 } })
+      .mockResolvedValueOnce({ data: { quantity: 2 } });
+
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    renderWithIntl(<QueryClientProvider client={client}><ScanPot /></QueryClientProvider>);
+
+    await userEvent.click(screen.getByTestId('rapid-scan-switch'));
+    await userEvent.click(screen.getByTestId('scan-barcode'));
+    expect(liveScanner.continuous).toBe(true);
+
+    // Scan a known barcode: adjusts +1, vibrates, stays open, no confirmation card.
+    liveScanner.onCode?.('8429551705974');
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/users/me/inventory/7/adjust', null, { params: { delta: 1 } }));
+    expect(vibrate).toHaveBeenCalled();
+    expect(screen.getByTestId('barcode-scanner')).toBeInTheDocument();
+    expect(screen.queryByTestId('scan-result')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('rapid-scan-item')).toHaveTextContent('Retarder Medium, 3 pots');
+
+    // Scan an unknown barcode: reports it and keeps scanning.
+    liveScanner.onCode?.('9999999999999');
+    expect(await screen.findByTestId('rapid-unknown')).toHaveTextContent('Unknown barcode: 9999999999999');
+    expect(screen.getByTestId('barcode-scanner')).toBeInTheDocument();
+
+    // Undo decrements by 1 and removes the entry.
+    await userEvent.click(screen.getByTestId('rapid-undo'));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/users/me/inventory/7/adjust', null, { params: { delta: -1 } }));
+    await waitFor(() => expect(screen.queryByTestId('rapid-scan-item')).not.toBeInTheDocument());
+
+    // Closing the scanner refreshes Existences.
+    await userEvent.click(screen.getByTestId('close-scanner'));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory'] });
   });
 });

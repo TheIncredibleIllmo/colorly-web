@@ -1,10 +1,11 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ScanBarcodeIcon, SearchIcon, XIcon } from 'lucide-react';
+import { ScanBarcodeIcon, SearchIcon, Undo2Icon, XIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -13,6 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { useAdjustInventory } from '@/features/inventory/api/useAdjustInventory';
 import { useSetQuantity } from '@/features/inventory/api/useSetQuantity';
 import { MAX_CODE_LENGTH, SCAN_EQUIVALENT_COUNT } from '@/features/camera-match/constants';
 import { usePaintToggles } from '@/features/paints/api/usePaintToggles';
@@ -23,8 +26,18 @@ import { useExploreBrands } from '@/features/paints/api/useExploreBrands';
 import { usePaintDetail } from '@/features/paints/api/usePaintDetail';
 import { useIdentifyPaint } from '../api/useIdentifyPaint';
 import { looksLikeBarcode, type ScanResult, useLookupPaint } from '../api/useLookupPaint';
+import { RAPID_SCAN_HISTORY_LIMIT, RAPID_SCAN_VIBRATE_MS } from '../constants';
 import { LabelCamera } from './LabelCamera';
 import { LiveBarcodeScanner } from './LiveBarcodeScanner';
+
+type RapidScanEntry = {
+  entryId: number;
+  paintId: number;
+  name: string;
+  nameEs?: string | null;
+  hexCode?: string | null;
+  quantity: number;
+};
 
 /** The identified paint, with its closest equivalents in other brands and, signed in, Add to Existences. */
 function Identified({ paint }: { paint: ScanResult }) {
@@ -100,15 +113,89 @@ function Identified({ paint }: { paint: ScanResult }) {
 /** Scan pot: find the exact paint from its code, typed or read from one photo of the label. See docs/camera-color-extraction.md, "Improvement 1". */
 export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo'; onClose?: () => void }) {
   const t = useTranslations('match');
+  const locale = useLocale();
+  const { status } = useSession();
+  const signedIn = status === 'authenticated';
+  const queryClient = useQueryClient();
   const lookup = useLookupPaint();
+  const rapidLookup = useLookupPaint();
   const identify = useIdentifyPaint();
+  const adjustInventory = useAdjustInventory();
   const brands = useExploreBrands();
   const [code, setCode] = useState('');
   const [brandId, setBrandId] = useState<number | null>(null);
   const needsBrand = code.trim() !== '' && !looksLikeBarcode(code.trim());
   const [scanning, setScanning] = useState(false);
+  const [rapidScan, setRapidScan] = useState(false);
+  const [recentScans, setRecentScans] = useState<RapidScanEntry[]>([]);
+  const [unknownBarcode, setUnknownBarcode] = useState<string | null>(null);
+  const [undoingId, setUndoingId] = useState<number | null>(null);
+  const nextEntryId = useRef(1);
+  const rapidDirty = useRef(false);
+
+  const refreshInventory = useCallback(() => {
+    if (!rapidDirty.current) return;
+    rapidDirty.current = false;
+    void queryClient.invalidateQueries({ queryKey: ['inventory'] });
+    void queryClient.invalidateQueries({ queryKey: ['paints', 'list'] });
+    void queryClient.invalidateQueries({ queryKey: ['paints', 'detail'] });
+  }, [queryClient]);
+
+  // Refresh Existences if the person leaves the screen after rapid scanning without tapping Close first.
+  useEffect(() => () => { refreshInventory(); }, [refreshInventory]);
+
+  const closeScanner = () => {
+    setScanning(false);
+    setUnknownBarcode(null);
+    refreshInventory();
+  };
+
+  const handleRapidBarcode = async (barcode: string) => {
+    setUnknownBarcode(null);
+    try {
+      const found = await rapidLookup.mutateAsync({ text: barcode });
+      const paint = found[0];
+      if (!paint) {
+        setUnknownBarcode(barcode);
+        return;
+      }
+      const result = await adjustInventory.mutateAsync({ paintId: paint.id, delta: 1 });
+      rapidDirty.current = true;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(RAPID_SCAN_VIBRATE_MS);
+      }
+      const entryId = nextEntryId.current++;
+      setRecentScans((previous) => [
+        { entryId, paintId: paint.id, name: paint.name, nameEs: paint.nameEs, hexCode: paint.hexCode, quantity: result.quantity },
+        ...previous,
+      ].slice(0, RAPID_SCAN_HISTORY_LIMIT));
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) {
+        setUnknownBarcode(barcode);
+        return;
+      }
+      toast.error(t('rapidError'));
+    }
+  };
+
+  const undoRapidScan = async (entry: RapidScanEntry) => {
+    setUndoingId(entry.entryId);
+    try {
+      await adjustInventory.mutateAsync({ paintId: entry.paintId, delta: -1 });
+      rapidDirty.current = true;
+      setRecentScans((previous) => previous.filter((item) => item.entryId !== entry.entryId));
+    } catch {
+      toast.error(t('rapidError'));
+    } finally {
+      setUndoingId(null);
+    }
+  };
 
   const scanned = (barcode: string) => {
+    if (signedIn && rapidScan) {
+      void handleRapidBarcode(barcode);
+      return;
+    }
     setScanning(false);
     setCode(barcode);
     lookup.mutate({ text: barcode }, { onSuccess: (found) => announce(found.length) });
@@ -138,14 +225,62 @@ export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo
       {source === 'code' && (
         <>
           <section className="flex flex-col gap-2" data-testid="scan-barcode-section">
-            <h2 className="text-sm font-medium">{t('scanBarcodeTitle')}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-medium">{t('scanBarcodeTitle')}</h2>
+              {signedIn && (
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch
+                    checked={rapidScan}
+                    onCheckedChange={(checked) => {
+                      setRapidScan(checked);
+                      setUnknownBarcode(null);
+                    }}
+                    data-testid="rapid-scan-switch"
+                  />
+                  <span>{t('countManyPots')}</span>
+                </label>
+              )}
+            </div>
             {scanning ? (
-              <LiveBarcodeScanner onCode={scanned} onClose={() => setScanning(false)} />
+              <LiveBarcodeScanner onCode={scanned} onClose={closeScanner} continuous={signedIn && rapidScan} />
             ) : (
               <Button size="lg" variant="outline" className="h-14 w-full justify-center text-base" onClick={() => setScanning(true)} data-testid="scan-barcode">
                 <ScanBarcodeIcon data-icon="inline-start" />
                 {t('scanBarcode')}
               </Button>
+            )}
+            {unknownBarcode && (
+              <p className="text-sm text-warning" role="status" data-testid="rapid-unknown">
+                {t('rapidUnknown', { code: unknownBarcode })}
+              </p>
+            )}
+            {recentScans.length > 0 && (
+              <div className="flex flex-col gap-1.5 rounded-lg border p-2.5" data-testid="rapid-scan-list">
+                <p className="text-xs font-medium text-muted-foreground">{t('rapidRecent')}</p>
+                <ul className="flex flex-col gap-1">
+                  {recentScans.map((entry) => {
+                    const name = paintName(entry, locale);
+                    return (
+                      <li key={entry.entryId} className="flex items-center gap-2 text-sm" data-testid="rapid-scan-item">
+                        <Swatch hex={entry.hexCode} size="1.25rem" />
+                        <span className="min-w-0 flex-1 truncate">{t('rapidScanned', { name, count: entry.quantity })}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={undoingId === entry.entryId}
+                          aria-label={t('rapidUndoOf', { name })}
+                          onClick={() => void undoRapidScan(entry)}
+                          data-testid="rapid-undo"
+                        >
+                          <Undo2Icon data-icon="inline-start" aria-hidden />
+                          {t('rapidUndo')}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </section>
           <div role="separator" className="flex items-center gap-3 text-xs text-muted-foreground">

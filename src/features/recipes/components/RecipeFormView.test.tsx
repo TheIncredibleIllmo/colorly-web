@@ -110,4 +110,25 @@ describe('RecipeFormView', () => {
     expect(get).not.toHaveBeenCalled();
     expect(screen.getByTestId('no-ingredients')).toBeInTheDocument();
   });
+
+  it('prefills two paints and their ratios when opened from a suggested mix', async () => {
+    queryString = 'paintId=7:0.67,8:0.33';
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => ({
+      data: url === '/paints/7'
+        ? { id: 7, brandId: 1, brand: 'Citadel', name: 'Mephiston Red', hexCode: '#9A1115', isDiscontinued: false }
+        : { id: 8, brandId: 1, brand: 'Citadel', name: 'Abaddon Black', hexCode: '#231F20', isDiscontinued: false },
+    }));
+
+    renderWithIntl(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RecipeFormView />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Mephiston Red')).toBeInTheDocument();
+    expect(screen.getByText('Abaddon Black')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ratio of Mephiston Red')).toHaveValue(0.67);
+    expect(screen.getByLabelText('Ratio of Abaddon Black')).toHaveValue(0.33);
+    expect(screen.getByTestId('ratio-total')).toHaveTextContent('1.00');
+  });
 });
