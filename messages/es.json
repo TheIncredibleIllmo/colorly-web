@@ -22,6 +22,8 @@
     "themeToLight": "Cambiar al tema claro",
     "language": "Idioma",
     "match": "Identificar",
+    "colorWheel": "Rueda de color",
+    "matchViews": "Identificar y rueda de color",
     "recipes": "Recetas",
     "projects": "Proyectos",
     "mix": "Mezclar",
@@ -482,7 +484,58 @@
     "deleteBody": "Esto no se puede deshacer.",
     "deleteProject": "Eliminar “{name}”",
     "deleted": "Proyecto eliminado.",
-    "deleteError": "No se pudo eliminar el proyecto. Inténtalo de nuevo."
+    "deleteError": "No se pudo eliminar el proyecto. Inténtalo de nuevo.",
+    "photos": {
+      "title": "Fotos",
+      "count": "{count} de {max}",
+      "emptyHint": "Agrega una foto, toca un color en ella y encuentra la pintura.",
+      "addPhoto": "Agregar foto",
+      "uploading": "Subiendo foto…",
+      "maxReached": "Ya tienes {max} fotos, que es el máximo para un proyecto.",
+      "openPhoto": "{colors, plural, =0 {Abrir foto {number}} one {Abrir foto {number}, # color guardado} other {Abrir foto {number}, # colores guardados}}",
+      "dialogTitle": "Foto {number} de {total}",
+      "close": "Cerrar foto",
+      "photoPickerLabel": "Selector de color en la foto del proyecto. Toca o arrastra para elegir un color, o usa las flechas y presiona Enter para guardarlo.",
+      "photoPickerRole": "Selector de color",
+      "tapPrompt": "Toca o arrastra sobre la foto para leer un color.",
+      "currentColor": "Color actual",
+      "keepColor": "Guardar color",
+      "colorSaved": "Color guardado",
+      "liveHex": "Color seleccionado {hex}",
+      "closestPaints": "Pinturas más parecidas",
+      "ownedOnly": "Solo pinturas que tengo",
+      "useThisPaint": "Usar esta pintura",
+      "confidence": "{percent}% de coincidencia",
+      "discontinued": "Descatalogada",
+      "noMatches": "No se encontraron pinturas parecidas.",
+      "noOwnedMatches": "Ninguna pintura de tus Existencias coincide con este color.",
+      "colorsInPhoto": "Colores en esta foto",
+      "noSavedColors": "Los colores que guardes aparecerán aquí.",
+      "noPaintYet": "Sin pintura todavía",
+      "maxColorsReached": "Una foto puede tener como máximo {max} colores. Quita uno para agregar otro.",
+      "pinLabel": "Color {number}: {hex}, {paint}",
+      "selectColor": "Seleccionar color {number}: {hex}, {paint}",
+      "removeColor": "Quitar color {number}",
+      "addToSteps": "Agregar a pasos",
+      "chooseStage": "Elige una etapa",
+      "addedToSteps": "Agregada a los pasos del proyecto.",
+      "addToStepsError": "No se pudo agregar el paso. Inténtalo de nuevo.",
+      "saveColorsError": "No se pudieron guardar los colores. Inténtalo de nuevo.",
+      "deletePhoto": "Eliminar foto",
+      "deletePhotoTitle": "¿Eliminar esta foto?",
+      "deletePhotoBody": "Se eliminarán la foto y todos los colores guardados en ella. Esto no se puede deshacer.",
+      "deletePhotoError": "No se pudo eliminar la foto. Inténtalo de nuevo.",
+      "thumbLoadError": "No se pudo cargar la foto.",
+      "errors": {
+        "notAPhoto": "Ese archivo no es una foto JPEG, PNG o WebP.",
+        "tooBig": "Esa foto es demasiado grande. Prueba con una más pequeña (hasta 8 MB).",
+        "tooManyPhotos": "Este proyecto ya tiene {max} fotos, que es el máximo.",
+        "tooOften": "Demasiadas subidas seguidas. Espera un momento e inténtalo de nuevo.",
+        "unavailable": "Las fotos no están disponibles en este momento. Inténtalo más tarde.",
+        "noConnection": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
+        "uploadFailed": "No se pudo subir la foto. Inténtalo de nuevo."
+      }
+    }
   },
   "admin": {
     "title": "Administración",
@@ -747,5 +800,74 @@
       "existences": "Existencias ({count})",
       "favorites": "Favoritos ({count})"
     }
+  },
+  "wheel": {
+    "title": "Rueda de color",
+    "baseColor": "Color base",
+    "hexLabel": "Color base (hex)",
+    "hexPlaceholder": "#RRGGBB",
+    "hexInvalid": "Escribe un color hex de 6 dígitos como #9A1115.",
+    "pickColor": "Elegir color base",
+    "choosePaint": "Elegir una pintura",
+    "choosePaintTitle": "Elegir una pintura",
+    "noColorPaint": "Las pinturas transparentes no tienen color y no se pueden usar en la rueda.",
+    "wheelLabel": "Rueda de color de pintor",
+    "wheelSliderLabel": "Color base en la rueda",
+    "wheelValueText": "{hex}, ángulo {angle} grados, saturación {saturation}%",
+    "brightness": "Brillo",
+    "brightnessValue": "{percent}%",
+    "harmonyLabel": "Armonía",
+    "harmonies": {
+      "complementary": {
+        "name": "Complementarios",
+        "description": "Dos colores opuestos: contraste fuerte, ideal para un punto focal."
+      },
+      "splitComplementary": {
+        "name": "Complementarios divididos",
+        "description": "Un color base y los dos vecinos de su opuesto: contraste vivo y más fácil de equilibrar."
+      },
+      "analogous": {
+        "name": "Análogos",
+        "description": "Colores vecinos en la rueda: transiciones suaves y aspecto natural."
+      },
+      "triadic": {
+        "name": "Triádicos",
+        "description": "Tres colores equidistantes: vivos y equilibrados cuando uno domina y dos acentúan."
+      },
+      "tetradic": {
+        "name": "Tetrádicos",
+        "description": "Dos pares opuestos: mucha variedad para ejércitos o miniaturas con mucho detalle."
+      },
+      "shades": {
+        "name": "Tonos",
+        "description": "De sombra profunda a luz del mismo tono: listo para capas y veladuras."
+      }
+    },
+    "roles": {
+      "base": "Base",
+      "complementary": "Complementario",
+      "accent": "Acento",
+      "neighbor": "Vecino",
+      "deepShadow": "Sombra profunda",
+      "shadow": "Sombra",
+      "light": "Luz",
+      "highlight": "Brillo"
+    },
+    "paletteTitle": "Paleta",
+    "copyHexLabel": "Copiar color {role} {hex}",
+    "copiedHex": "Copiado {hex}.",
+    "copyError": "No se pudo copiar el color. Inténtalo de nuevo.",
+    "ownedOnly": "Solo pinturas que tengo",
+    "ownedEmpty": "Ninguna pintura de tus Existencias coincide todavía con esta paleta.",
+    "showAllPaints": "Ver todas las pinturas",
+    "groupEmpty": "No se encontraron pinturas parecidas.",
+    "groupOwnedEmpty": "Ninguna pintura de tus Existencias coincide con este color.",
+    "confidence": "{percent}% de coincidencia",
+    "discontinued": "Descatalogada",
+    "choosePaintForRole": "Elegir {name} para {role}",
+    "paintsForRole": "Pinturas más cercanas para {role}",
+    "newProject": "Nuevo proyecto con estas pinturas",
+    "openInWheel": "Abrir en la rueda de color",
+    "rateLimit": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo."
   }
 }

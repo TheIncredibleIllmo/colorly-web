@@ -13,6 +13,13 @@ export const CATEGORY_SEARCH_MIN = 8;
 /** Skeleton placeholders shown while a list loads. */
 export const PAINT_LIST_SKELETON_ROWS = 6;
 export const BRAND_GRID_SKELETON_TILES = 4;
+export const CATEGORY_SKELETON_TILES = 4;
+
+/** Preview colors a category tile shows in its strip. */
+export const CATEGORY_SWATCH_LIMIT = 5;
+
+/** Maximum letters shown in a brand's initials fallback when it has no logo. */
+export const BRAND_INITIALS_MAX = 3;
 
 /** The most pots of one paint a person can record (the API refuses more). */
 export const MAX_POT_QUANTITY = 999;

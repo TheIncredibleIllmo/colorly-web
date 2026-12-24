@@ -9,16 +9,19 @@ import type { Project } from '../types';
 import { ProjectDetailView } from './ProjectDetailView';
 
 const push = vi.fn();
+const replace = vi.fn();
 const toastError = vi.hoisted(() => vi.fn());
 
 vi.mock('next-auth/react', () => ({ getSession: vi.fn() }));
-vi.mock('sonner', () => ({ toast: { error: toastError } }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
 }));
 vi.mock('@/features/paints/components/PaintDetailDialog', () => ({
   PaintDetailDialog: ({ paintId }: { paintId?: number }) => (paintId === undefined ? null : <div data-testid="paint-dialog-open">{paintId}</div>),
+  marksOf: () => undefined,
 }));
 
 const sampleProject = (): Project => ({
@@ -27,6 +30,7 @@ const sampleProject = (): Project => ({
   notes: 'Sub-assemblies first',
   createdAt: '2026-12-01T10:00:00Z',
   updatedAt: null,
+  photos: [],
   steps: [
     {
       stage: 'Basecoat',

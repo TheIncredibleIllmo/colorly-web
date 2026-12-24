@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { MatchSwitch } from '@/components/match-switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ScanPot } from '@/features/scanner/components/ScanPot';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -25,9 +26,17 @@ export function MatchView() {
   useEffect(() => () => { toast.dismiss(); }, [mode]);
 
   if (isPhone === undefined) return null; // decided in the browser: nothing here may touch the camera on a desktop
-  if (!isPhone) return <HandOffCard />;
+  if (!isPhone) {
+    return (
+      <section className="flex flex-col gap-4" data-testid="match-handoff-view">
+        <MatchSwitch active="match" />
+        <HandOffCard />
+      </section>
+    );
+  }
   return (
     <section className="flex flex-col gap-4" data-testid="match-view">
+      <MatchSwitch active="match" />
       <h1 className="font-heading text-lg font-semibold">{t('title')}</h1>
       <ToggleGroup aria-label={t('mode')} variant="outline" className="flex-wrap" value={[mode]} onValueChange={(value) => value[0] && setMode(value[0] as Mode)}>
         <ToggleGroupItem value="measure" data-testid="mode-measure">{t('measureMode')}</ToggleGroupItem>

@@ -94,8 +94,8 @@ export function RecipeFormView({ recipeId, initial = EMPTY }: { recipeId?: numbe
         {rows.fields.length === 0 && <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground" data-testid="no-ingredients">{t('noIngredients')}</p>}
         <ol className="flex flex-col gap-2">
           {rows.fields.map((row, index) => (
-            <li key={row.id} className="flex items-center gap-2 rounded-lg border p-2" data-testid="ingredient-row">
-              <Swatch hex={row.hexCode} size="1.5rem" />
+            <li key={row.id} className="flex items-center gap-3 rounded-lg border p-2" data-testid="ingredient-row">
+              <Swatch hex={row.hexCode} />
               <span className="min-w-0 flex-1 truncate text-sm">{row.label}</span>
               <Controller
                 control={form.control}

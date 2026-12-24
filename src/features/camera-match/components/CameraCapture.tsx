@@ -1,12 +1,15 @@
 'use client';
 
+import { ApertureIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { colorWheelRoute } from '@/config/routes';
 import { Swatch } from '@/features/paints/components/Swatch';
 import type { PaintMatch } from '@/features/paints/types';
+import { Link } from '@/i18n/navigation';
 import { useMatchColor } from '../api/useMatchColor';
 import { CALIBRATION_TTL_MS, GUIDE_BOX_RATIO } from '../constants';
 import { CameraBlocked } from './CameraBlocked';
@@ -25,6 +28,7 @@ type Calibration = { gains: Gains; madeAt: number };
 /** Measure color: the live rear camera with a guide box, a capture button, and the ranked matches below. */
 export function CameraCapture() {
   const t = useTranslations('match');
+  const tw = useTranslations('wheel');
   // The camera opens on a tap, not on arrival: a refreshed page must not raise the permission prompt by itself.
   const { videoRef, status, retry, start } = useCamera({ autoStart: false });
   const match = useMatchColor();
@@ -134,9 +138,20 @@ export function CameraCapture() {
       )}
 
       {measured && (
-        <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="measured-color">
-          <Swatch hex={hexOf(measured)} size="1.25rem" />
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="measured-color">
+          <Swatch hex={hexOf(measured)} size="sm" />
           <span>{t('measured', { hex: hexOf(measured) })}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-10"
+            nativeButton={false}
+            render={<Link href={colorWheelRoute(hexOf(measured))} />}
+            data-testid="measured-open-wheel"
+          >
+            <ApertureIcon data-icon="inline-start" aria-hidden />
+            {tw('openInWheel')}
+          </Button>
         </div>
       )}
       {match.isError && <p className="text-center text-sm text-destructive" role="alert">{t('matchError')}</p>}

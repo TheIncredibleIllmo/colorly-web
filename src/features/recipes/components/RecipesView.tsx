@@ -11,10 +11,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
 import { LoadError } from '@/features/paints/components/LoadError';
-import { Swatch } from '@/features/paints/components/Swatch';
+import { SwatchStrip } from '@/features/paints/components/SwatchStrip';
 import { Link } from '@/i18n/navigation';
 import { useDeleteRecipe, useRecipes } from '../api/useRecipes';
-import { CARD_SWATCH_COUNT } from '../constants';
+import { CARD_SWATCH_COUNT, RECIPE_SKELETON_COUNT } from '../constants';
 
 /** My Recipes: the signed-in person's own recipes, newest first. See docs/mvp-mockup-spec.md, screen 3. */
 export function RecipesView() {
@@ -45,7 +45,7 @@ export function RecipesView() {
 
       {recipes.isError && <LoadError onRetry={() => recipes.refetch()} />}
       {recipes.isPending ? (
-        <div className="flex flex-col gap-2">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
+        <div className="flex flex-col gap-3">{Array.from({ length: RECIPE_SKELETON_COUNT }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>
       ) : items.length === 0 && !recipes.isError ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center" data-testid="recipes-empty">
           <p className="text-muted-foreground">{t('empty')}</p>
@@ -60,10 +60,8 @@ export function RecipesView() {
                 <Link href={ROUTES.recipe(recipe.id)} data-testid="recipe-card" className="flex min-w-0 flex-1 flex-col">
                   <CardContent className="flex flex-col gap-2 py-4">
                     <span className="font-medium">{recipe.name}</span>
-                    <span className="flex items-center gap-1">
-                      {recipe.swatches.slice(0, CARD_SWATCH_COUNT).map((hex, index) => <Swatch key={index} hex={hex} size="1rem" />)}
-                      <span className="ml-1 text-sm text-muted-foreground">{t('ingredientCount', { count: recipe.ingredientCount })}</span>
-                    </span>
+                    <SwatchStrip colors={recipe.swatches} max={CARD_SWATCH_COUNT} size="sm" />
+                    <span className="text-sm text-muted-foreground">{t('ingredientCount', { count: recipe.ingredientCount })}</span>
                     {recipe.missingIngredients > 0 && (
                       <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400" data-testid="recipe-missing">
                         <TriangleAlertIcon className="size-3.5" aria-hidden />

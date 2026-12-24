@@ -59,7 +59,7 @@ function Identified({ paint }: { paint: ScanResult }) {
   return (
     <li className="flex flex-col gap-3 rounded-lg border p-3" data-testid="scan-result">
       <button type="button" className="flex items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => setOpen(true)} data-testid="scan-result-open">
-        <Swatch hex={paint.hexCode} size="2.5rem" />
+        <Swatch hex={paint.hexCode} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{paintName(paint, locale)}</span>
           <span className="text-sm text-muted-foreground">{paintSubtitle(paint)}</span>
@@ -93,8 +93,8 @@ function Identified({ paint }: { paint: ScanResult }) {
           <p className="mb-1 text-sm font-medium">{t('equivalents')}</p>
           <ul className="flex flex-col gap-1">
             {detail.data.topEquivalencies.slice(0, SCAN_EQUIVALENT_COUNT).map((match) => (
-              <li key={match.paintId} className="flex items-center gap-2 text-sm">
-                <Swatch hex={match.hexCode} size="1.25rem" />
+              <li key={match.paintId} className="flex items-center gap-3 text-sm">
+                <Swatch hex={match.hexCode} />
                 <span className="flex-1 truncate">{match.brand} · {match.name}</span>
                 <span className="text-muted-foreground">{t('confidence', { percent: Math.round(match.confidence) })}</span>
               </li>
@@ -253,8 +253,8 @@ export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo
                   {recentScans.map((entry) => {
                     const name = paintName(entry, locale);
                     return (
-                      <li key={entry.entryId} className="flex items-center gap-2 text-sm" data-testid="rapid-scan-item">
-                        <Swatch hex={entry.hexCode} size="1.25rem" />
+                      <li key={entry.entryId} className="flex items-center gap-3 text-sm" data-testid="rapid-scan-item">
+                        <Swatch hex={entry.hexCode} />
                         <span className="min-w-0 flex-1 truncate">{t('rapidScanned', { name, count: entry.quantity })}</span>
                         <Button
                           type="button"

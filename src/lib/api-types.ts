@@ -489,6 +489,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a photo to your project (JPEG, PNG or WebP, 1 KB to 8 MB); answers the project */
+        post: operations["AddProjectPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects": {
         parameters: {
             query?: never;
@@ -519,8 +536,59 @@ export interface paths {
         /** Replace your project's name, notes and steps, including which steps are done */
         put: operations["UpdateProject"];
         post?: never;
-        /** Delete your project */
+        /** Delete your project and its photos */
         delete: operations["DeleteProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a photo of your project, with the colors picked on it */
+        delete: operations["DeleteProjectPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/photos/{photoId}/{size}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of your project's photos, small (sm) or large (lg); someone else's is 404 */
+        get: operations["GetProjectPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/photos/{photoId}/colors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the colors picked on a photo of your project (up to 12), each with the paint chosen for it; answers the project */
+        put: operations["SaveProjectPhotoColors"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -606,6 +674,23 @@ export interface paths {
         put?: never;
         /** The closest paints to a color, across all brands, each with whether it is a favorite or in your Existences */
         post: operations["MatchColor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paints/match-colors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The closest paints to each color of a palette (up to 12), across all brands, one brand, or only in your Existences */
+        post: operations["MatchColors"];
         delete?: never;
         options?: never;
         head?: never;
@@ -981,6 +1066,11 @@ export interface components {
             /** Format: int32 */
             totalRows: number;
         };
+        /** @description The closest paints to one of the colors sent, nearest first. */
+        ColorMatchesDto: {
+            hexCode: string;
+            matches: components["schemas"]["PaintMatchDto"][];
+        };
         /** @description One ingredient: what the recipe uses, and the closest paint of the target brand (none if it has no paints). */
         ConvertedIngredientDto: {
             /** Format: int32 */
@@ -1148,6 +1238,16 @@ export interface components {
             g: number;
             /** Format: int32 */
             b: number;
+        };
+        /** @description A palette: the color wheel's, or the colors picked on a photo. OwnedOnly looks only in the caller's Existences. */
+        MatchColorsQuery: {
+            /** @description Each as #RRGGBB. */
+            colors: string[];
+            ownedOnly?: boolean;
+            /** Format: int32 */
+            brandId?: null | number;
+            /** Format: int32 */
+            take?: number;
         };
         MeDto: {
             id: string;
@@ -1485,6 +1585,38 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             steps: components["schemas"]["ProjectStepDto"][];
+            photos: components["schemas"]["ProjectPhotoDto"][];
+        };
+        /** @description A color picked on a photo: where (parts of its width and height, 0 to 1), which, and the paint chosen for it. */
+        ProjectPhotoColorDto: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            hexCode: string;
+            paint: null | components["schemas"]["ProjectStepPaintDto"];
+        };
+        /** @description A point on the photo, as parts of its width and height (0 to 1), its color, and the paint chosen for it. */
+        ProjectPhotoColorInput: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            hexCode: string;
+            /** Format: int32 */
+            paintId?: null | number;
+        };
+        /** @description A photo, read through GET /projects/{id}/photos/{photoId}/{size}. The measures are those of the large size. */
+        ProjectPhotoDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: date-time */
+            createdAt: string;
+            colors: components["schemas"]["ProjectPhotoColorDto"][];
         };
         /** @description One step as it is shown: its paints in order, or its recipe. The recipe's name is null when you deleted it. */
         ProjectStepDto: {
@@ -1510,7 +1642,7 @@ export interface components {
             /** @default false */
             isDone: boolean;
         };
-        /** @description A paint of a step. The names are null when the paint left the catalog. */
+        /** @description A paint of a step, or of a color on a photo. The names are null when the paint left the catalog. */
         ProjectStepPaintDto: {
             /** Format: int32 */
             paintId: number;
@@ -1522,7 +1654,10 @@ export interface components {
             /** @description In your Existences. */
             inExistences: boolean;
         };
-        /** @description One project card; Swatches are the colors of its steps' paints, in order. The steps themselves come from GET /projects/{id}. */
+        /**
+         * @description One project card; Swatches are the colors of its steps' paints, in order, and CoverPhotoId its first photo. The steps
+         *     themselves come from GET /projects/{id}.
+         */
         ProjectSummaryDto: {
             /** Format: int32 */
             id: number;
@@ -1537,6 +1672,8 @@ export interface components {
             /** Format: int32 */
             doneCount: number;
             swatches: string[];
+            /** Format: int32 */
+            coverPhotoId: null | number;
         };
         RecipeDto: {
             /** Format: int32 */
@@ -1605,6 +1742,10 @@ export interface components {
         ReindexSearchResult: {
             /** Format: int32 */
             indexed: number;
+        };
+        SaveProjectPhotoColorsCommand: {
+            /** @description All the photo's colors, in order; they replace the ones it had. */
+            colors: components["schemas"]["ProjectPhotoColorInput"][];
         };
         /** @description The language the caller chose, kept so the app can open in it on another device. */
         SetPreferredLocaleCommand: {
@@ -3813,6 +3954,97 @@ export interface operations {
             };
         };
     };
+    AddProjectPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file?: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ListMyProjects: {
         parameters: {
             query?: {
@@ -4060,6 +4292,184 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteProjectPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetProjectPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                photoId: number;
+                size: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SaveProjectPhotoColors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                photoId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProjectPhotoColorsCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDto"];
+                };
             };
             /** @description Bad Request */
             400: {
@@ -4420,6 +4830,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaintMatchDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MatchColors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchColorsQuery"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColorMatchesDto"][];
                 };
             };
             /** @description Bad Request */

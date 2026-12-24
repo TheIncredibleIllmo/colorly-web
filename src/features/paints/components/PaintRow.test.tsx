@@ -56,4 +56,17 @@ describe('PaintRow', () => {
 
     expect(onOpen).toHaveBeenCalledWith(7);
   });
+
+  it('renders a 5rem full-height rounded color block inside the clickable row, and hatches clear paints', () => {
+    const { unmount } = renderWithIntl(<ul><PaintRow paint={white} onOpen={vi.fn()} /></ul>);
+
+    const swatch = screen.getByRole('button').querySelector('span[aria-hidden="true"]');
+    expect(swatch).toHaveClass('w-20', 'min-h-20', 'self-stretch', 'rounded-xl', 'border');
+    expect(swatch).toHaveStyle({ backgroundColor: '#FFFFFF' });
+    unmount();
+
+    renderWithIntl(<ul><PaintRow paint={{ ...white, hexCode: null }} onOpen={vi.fn()} /></ul>);
+    const clearSwatch = screen.getByRole('button').querySelector('span[aria-hidden="true"]');
+    expect(clearSwatch).toHaveClass('w-20', 'min-h-20', 'self-stretch', 'rounded-xl', 'swatch-clear');
+  });
 });

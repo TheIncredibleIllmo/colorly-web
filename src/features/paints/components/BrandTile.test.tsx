@@ -11,26 +11,39 @@ vi.mock('@/i18n/navigation', () => ({
 const vallejo = { id: 1, name: 'Vallejo', slug: 'vallejo', paintCount: 728, categoryCount: 16 };
 
 describe('BrandTile', () => {
-  it('links to the brand with its counts', () => {
+  it('links to the brand with both counts on one muted line', () => {
     renderWithIntl(<BrandTile brand={vallejo} />);
 
     expect(screen.getByRole('link')).toHaveAttribute('href', '/explore/vallejo');
     expect(screen.getByText('728 paints')).toBeInTheDocument();
     expect(screen.getByText('16 categories')).toBeInTheDocument();
+    expect(screen.getByText('728 paints').parentElement).toHaveTextContent('728 paints · 16 categories');
   });
 
-  it('shows the name beside the logo when there is one', () => {
+  it('shows the logo across the top in a 7rem white box capped at 256px wide, with the name below', () => {
     renderWithIntl(<BrandTile brand={{ ...vallejo, logoUrl: 'https://logos.test/v.webp' }} />);
 
-    expect(screen.getByTestId('brand-logo').querySelector('img')).toHaveAttribute('src', 'https://logos.test/v.webp');
+    const logoBox = screen.getByTestId('brand-logo');
+    expect(logoBox).toHaveClass('h-28', 'w-full', 'bg-white');
+    expect(logoBox.firstElementChild).toHaveClass('max-w-64');
+    expect(logoBox.querySelector('img')).toHaveAttribute('src', 'https://logos.test/v.webp');
+    expect(screen.queryByTestId('brand-initials')).not.toBeInTheDocument();
     expect(screen.getByText('Vallejo')).toBeInTheDocument();
   });
 
-  it('shows only the name when there is no logo', () => {
-    renderWithIntl(<BrandTile brand={vallejo} />);
+  it('shows a muted initials box of the same height when there is no logo', () => {
+    const { unmount } = renderWithIntl(<BrandTile brand={vallejo} />);
 
+    const initials = screen.getByTestId('brand-initials');
+    expect(initials).toHaveClass('h-28', 'w-full', 'bg-muted', 'font-heading');
+    expect(initials).toHaveTextContent('VAL');
+    expect(initials).toHaveAttribute('aria-hidden', 'true');
     expect(screen.queryByTestId('brand-logo')).not.toBeInTheDocument();
     expect(screen.getByText('Vallejo')).toBeInTheDocument();
+    unmount();
+
+    renderWithIntl(<BrandTile brand={{ ...vallejo, name: 'Green Stuff World' }} />);
+    expect(screen.getByTestId('brand-initials')).toHaveTextContent('GSW');
   });
 
   it('is dimmed and goes nowhere while the brand has no paints', () => {

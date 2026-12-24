@@ -24,6 +24,7 @@ colorly-web/
 │   │   │   │   └── explore/         # brands (page.tsx), [brandSlug]/ (categories), paints/ (the list, filters in the query string) — see workflows/explore.md
 │   │   │   ├── (authenticated)/     # route group: requires session — see auth/authentication-strategy.md
 │   │   │   │   ├── match/           # camera color-match & pot scanner page
+│   │   │   │   │   └── wheel/       # painter's color wheel (/match/wheel, under the Match tab)
 │   │   │   │   ├── recipes/         # every recipe is private to its owner (pendings #49)
 │   │   │   │   │   ├── page.tsx     # My Recipes list
 │   │   │   │   │   ├── mix/         # Mix paints (Combine paints & Reach a color)
@@ -49,7 +50,8 @@ colorly-web/
 │   │   ├── theme.ts                 # the dark-mode boot script and applyTheme()
 │   │   ├── theme-toggle.tsx         # nav sun/moon toggle: flips the .dark class on <html>
 │   │   ├── locale-switcher.tsx      # EN | ES ToggleGroup
-│   │   ├── section-switch.tsx       # shared segmented switch for Existences | Shopping list and Recipes | Projects | Mix
+│   │   ├── section-switch.tsx       # shared segmented switch for Match | Color wheel, Existences | Shopping list and Recipes | Projects | Mix
+│   │   ├── match-switch.tsx         # Match | Color wheel switch under the Match tab
 │   │   ├── providers.tsx            # QueryClientProvider
 │   │   └── avatar-menu.tsx          # the header avatar DropdownMenu; its Admin item, like the top-bar Admin link, shows only for the Admin role
 │   │
@@ -96,11 +98,24 @@ colorly-web/
 │   │   │   └── schemas/manualCodeSchema.ts      # Zod
 │   │   ├── camera-match/
 │   │   │   ├── api/useMatchColor.ts
+│   │   │   ├── api/useMatchColors.ts              # POST /paints/match-colors for a palette of colors
 │   │   │   ├── components/CameraCapture.tsx
 │   │   │   ├── lib/extractColor.ts                # Canvas sampling — see camera-color-extraction.md
 │   │   │   ├── lib/calibration.ts                 # white-reference gains (linear light)
 │   │   │   ├── store/useCameraMatchStore.ts       # Zustand — mode, capture step, calibration
 │   │   │   └── store/useCameraMatchStore.test.ts
+│   │   ├── color-wheel/                           # Painter's color wheel (/match/wheel, under the Match tab)
+│   │   │   ├── components/
+│   │   │   │   ├── ColorWheelView.tsx             # URL-synced wheel, brightness, harmony ToggleGroup & palette layout
+│   │   │   │   ├── BaseColorCard.tsx              # swatch, hex input, native picker and PaintPicker dialog
+│   │   │   │   ├── ColorWheelCanvas.tsx           # CSS-only painter's wheel, draggable markers & keyboard slider
+│   │   │   │   ├── HarmonyIcon.tsx                # dot-ring SVG icons generated from harmony offsets
+│   │   │   │   └── PaletteSection.tsx             # 4rem copyable strip, owned-only toggle, closest paints & project link
+│   │   │   ├── lib/
+│   │   │   │   ├── painterWheel.ts                # painter's RYB wheel maths (red faces green), matching the API
+│   │   │   │   ├── harmonies.ts                   # harmony types & palette generator
+│   │   │   │   └── wheelGeometry.ts               # conic gradient, pointer geometry & URL helpers
+│   │   │   └── constants.ts
 │   │   ├── recipes/
 │   │   │   ├── api/
 │   │   │   │   ├── useCreateRecipe.ts
@@ -118,12 +133,26 @@ colorly-web/
 │   │   │   │   └── createRecipeSchema.test.ts
 │   │   │   └── types.ts
 │   │   ├── projects/                              # Painting projects — see https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/projects.md
-│   │   │   ├── api/useProjects.ts                 # GET list/detail, POST/PUT/DELETE, serialized optimistic step toggle
+│   │   │   ├── api/
+│   │   │   │   ├── useProjects.ts                 # GET list/detail, POST/PUT/DELETE, serialized optimistic step toggle, add step
+│   │   │   │   └── useProjectPhotos.ts            # GET photo blob (sm/lg), POST upload, DELETE photo, serialized optimistic PUT colors
 │   │   │   ├── components/
-│   │   │   │   ├── ProjectsView.tsx               # Recipes | Projects | Mix switch, swatches (+N), progress bar, load more
+│   │   │   │   ├── ProjectsView.tsx               # Recipes | Projects | Mix switch, cover photo, swatches (+N), progress bar, load more
+│   │   │   │   ├── ProjectCoverPhoto.tsx          # lazy-loaded 6rem cover photo on project list cards
 │   │   │   │   ├── ProjectFormView.tsx            # React Hook Form + Zod, Up/Down step reordering, 1-6 paints via PaintPicker or recipe
 │   │   │   │   ├── EditProjectView.tsx
-│   │   │   │   └── ProjectDetailView.tsx          # step checkboxes, PaintDetailDialog, recipe links, Edit/Delete
+│   │   │   │   ├── ProjectDetailView.tsx          # photos section, step checkboxes, PaintDetailDialog, recipe links, Edit/Delete
+│   │   │   │   ├── ProjectPhotosSection.tsx       # thumbnail strip/empty card, upload preview/errors, ?photo=id router sync
+│   │   │   │   ├── ProjectPhotoThumbnail.tsx      # 7rem thumbnail with saved-color dots and count badge
+│   │   │   │   ├── ProjectPhotoDialog.tsx         # full-screen mobile / two-column desktop photo color picker dialog
+│   │   │   │   ├── PhotoColorCanvas.tsx           # object-contain photo stage, 7×7 offscreen sampler, pointer & keyboard input
+│   │   │   │   ├── PhotoOverlays.tsx              # 6× canvas magnifier and numbered pins over the fitted photo
+│   │   │   │   ├── PhotoColorsPanel.tsx           # active color and closest paints (useMatchColors)
+│   │   │   │   └── PhotoSavedColorsList.tsx       # kept colors with split swatches, Add to steps stage menu, and remove
+│   │   │   ├── hooks/
+│   │   │   │   ├── useBlobUrl.ts                  # component-scoped object URL lifecycle for cached blobs
+│   │   │   │   └── useNearViewport.ts             # IntersectionObserver trigger for lazy cover photos
+│   │   │   ├── lib/photoSampling.ts               # pure object-contain geometry, 7×7 RGBA sampling, magnifier placement
 │   │   │   ├── schemas/projectSchema.ts           # Zod + request/form mappers
 │   │   │   └── types.ts
 │   │   ├── mix/                                   # Mix paints (/recipes/mix, under the Recipes tab)

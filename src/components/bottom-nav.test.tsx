@@ -70,6 +70,15 @@ describe('BottomNav', () => {
     }
   });
 
+  it('keeps the Match tab highlighted on /match/wheel without adding a sixth tab', () => {
+    pathname = ROUTES.colorWheel;
+    renderWithIntl(<BottomNav />);
+
+    expect(screen.getAllByRole('link')).toHaveLength(5);
+    expect(screen.getByTestId('nav-match-tab')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-explore-tab')).not.toHaveAttribute('aria-current');
+  });
+
   it('stays fixed with safe-area padding around a fixed-height tab row', () => {
     renderWithIntl(<BottomNav />);
 

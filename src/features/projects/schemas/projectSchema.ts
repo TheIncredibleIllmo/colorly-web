@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { paintName } from '@/features/paints/lib/display';
+import type { PaintDetail } from '@/features/paints/types';
 import {
+  MAX_PREFILL_PROJECT_PAINTS,
   MAX_PROJECT_NAME_LENGTH,
   MAX_PROJECT_NOTES_LENGTH,
   MAX_PROJECT_STEPS,
@@ -157,4 +159,45 @@ export function projectToForm(project: Project, locale: string): ProjectForm {
 export function projectProgress(stepCount: number, doneCount: number): number {
   if (stepCount <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((doneCount / stepCount) * 100)));
+}
+
+/**
+ * Parses the `paints` query parameter on `/projects/new`: up to 12 unique positive paint IDs, ignoring anything
+ * that is not a positive whole number.
+ */
+export function parsePrefillProjectPaintIds(value: string | null): number[] {
+  if (!value) return [];
+  const seen = new Set<number>();
+  const ids: number[] = [];
+  for (const raw of value.split(',')) {
+    const token = raw.trim();
+    if (!/^\d+$/.test(token)) continue;
+    const id = Number(token);
+    if (id <= 0 || !Number.isSafeInteger(id) || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+    if (ids.length >= MAX_PREFILL_PROJECT_PAINTS) break;
+  }
+  return ids;
+}
+
+/** Builds initial project form values from prefilled paints: Basecoat for the first step, Layer for the rest. */
+export function paintsToInitialProjectForm(paints: readonly PaintDetail[], locale: string): ProjectForm {
+  return {
+    name: '',
+    notes: '',
+    steps: paints.map((paint, index) => ({
+      stage: index === 0 ? 'Basecoat' : 'Layer',
+      source: 'paints',
+      paints: [{
+        paintId: paint.id,
+        name: paintName(paint, locale),
+        subtitle: [paint.brand, paint.brandCode].filter(Boolean).join(' · '),
+        hexCode: paint.hexCode ?? null,
+      }],
+      recipeId: null,
+      note: '',
+      isDone: false,
+    })),
+  };
 }

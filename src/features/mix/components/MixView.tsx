@@ -1,6 +1,6 @@
 'use client';
 
-import { FlaskConicalIcon, LoaderCircleIcon, MinusIcon, PlusIcon, XIcon } from 'lucide-react';
+import { ApertureIcon, FlaskConicalIcon, LoaderCircleIcon, MinusIcon, PlusIcon, XIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { MIX_HEX_PARAM, recipeNewWithMixRoute } from '@/config/routes';
+import { colorWheelRoute, MIX_HEX_PARAM, recipeNewWithMixRoute } from '@/config/routes';
 import { MatchResults } from '@/features/camera-match/components/MatchResults';
 import { MixSuggestionsSection } from '@/features/camera-match/components/MixSuggestionsSection';
 import { normalizeHex, parseHex } from '@/features/camera-match/lib/hexCode';
@@ -43,6 +43,7 @@ type SelectedMixPaint = {
 /** Combine 2 to 6 paints with drop counts, see the estimated mixed color and closest catalog paints, or save as a recipe. */
 function CombinePaintsPanel() {
   const t = useTranslations('mix');
+  const tw = useTranslations('wheel');
   const locale = useLocale();
   const [paints, setPaints] = useState<SelectedMixPaint[]>([]);
   const [notice, setNotice] = useState<'duplicate' | 'noColor' | null>(null);
@@ -103,10 +104,10 @@ function CombinePaintsPanel() {
             {paints.map((paint) => (
               <li
                 key={paint.paintId}
-                className="flex items-center gap-2 rounded-lg border px-2.5 py-2"
+                className="flex items-center gap-3 rounded-lg border px-2.5 py-2"
                 data-testid="mix-paint-row"
               >
-                <Swatch hex={paint.hexCode} size="1.5rem" />
+                <Swatch hex={paint.hexCode} />
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{paint.name}</span>
                   {paint.subtitle && (
@@ -186,9 +187,9 @@ function CombinePaintsPanel() {
 
       {ready && mix.isPending && !mix.data && (
         <div className="flex flex-col gap-3" data-testid="mix-loading">
-          <Skeleton className="h-28 rounded-lg" />
-          <Skeleton className="h-14" />
-          <Skeleton className="h-14" />
+          <Skeleton className="h-32 rounded-lg" />
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
         </div>
       )}
 
@@ -199,7 +200,7 @@ function CombinePaintsPanel() {
         >
           <div className="flex flex-col gap-3 rounded-lg border p-4">
             <div className="flex items-center gap-4">
-              <Swatch hex={mix.data.hexCode} size="4.5rem" label={mix.data.hexCode} />
+              <Swatch hex={mix.data.hexCode} size="lg" label={mix.data.hexCode} />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-lg font-semibold tabular-nums" data-testid="mix-result-hex">
@@ -214,17 +215,30 @@ function CombinePaintsPanel() {
                 </p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="self-start"
-              nativeButton={false}
-              render={<Link href={recipeHref} />}
-              data-testid="mix-combine-save-recipe"
-            >
-              <FlaskConicalIcon data-icon="inline-start" aria-hidden />
-              {t('saveAsRecipe')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10"
+                nativeButton={false}
+                render={<Link href={recipeHref} />}
+                data-testid="mix-combine-save-recipe"
+              >
+                <FlaskConicalIcon data-icon="inline-start" aria-hidden />
+                {t('saveAsRecipe')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10"
+                nativeButton={false}
+                render={<Link href={colorWheelRoute(mix.data.hexCode)} />}
+                data-testid="mix-result-open-wheel"
+              >
+                <ApertureIcon data-icon="inline-start" aria-hidden />
+                {tw('openInWheel')}
+              </Button>
+            </div>
           </div>
 
           {mix.isError && <LoadError onRetry={() => mix.refetch()} />}
@@ -318,7 +332,7 @@ function ReachColorPanel({ initialHex }: { initialHex: string | null }) {
       {normalizedHex && targetRgb ? (
         <div className="flex flex-col gap-1" data-testid="mix-reach-target">
           <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
-            <Swatch hex={normalizedHex} size="2.25rem" label={normalizedHex} />
+            <Swatch hex={normalizedHex} label={normalizedHex} />
             <div className="min-w-0 flex-1">
               <span className="block font-mono text-sm font-medium tabular-nums" data-testid="mix-reach-target-hex">
                 {normalizedHex}

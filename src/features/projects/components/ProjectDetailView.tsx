@@ -30,6 +30,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { useDeleteProject, useProject, useToggleProjectStep } from '../api/useProjects';
 import { PROJECT_STAGES, type ProjectStage } from '../constants';
 import { projectProgress } from '../schemas/projectSchema';
+import { ProjectPhotosSection } from './ProjectPhotosSection';
 
 function isKnownStage(stage: string): stage is ProjectStage {
   return (PROJECT_STAGES as readonly string[]).includes(stage);
@@ -84,6 +85,8 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
         <h1 className="font-heading text-lg font-semibold" data-testid="project-title">{data.name}</h1>
         {data.notes && <p className="whitespace-pre-line text-sm text-muted-foreground" data-testid="project-notes">{data.notes}</p>}
       </div>
+
+      <ProjectPhotosSection project={data} />
 
       <div className="flex flex-col gap-1.5" data-testid="project-detail-progress">
         <span className="text-sm text-muted-foreground tabular-nums">
@@ -142,13 +145,13 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
                               className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                               data-testid="step-paint-button"
                             >
-                              <Swatch hex={paint.hexCode ?? null} size="1.5rem" />
+                              <Swatch hex={paint.hexCode ?? null} />
                               <span className="min-w-0">
-                                <span className={`block truncate text-sm font-medium ${step.isDone ? 'text-muted-foreground line-through' : ''}`}>
+                                <span className={`line-clamp-2 break-words text-sm font-medium ${step.isDone ? 'text-muted-foreground line-through' : ''}`}>
                                   {paintName({ name: paint.name, nameEs: paint.nameEs ?? null }, locale)}
                                 </span>
                                 {paintSubtitle && (
-                                  <span className="block truncate text-xs text-muted-foreground">{paintSubtitle}</span>
+                                  <span className="line-clamp-2 break-words text-xs text-muted-foreground">{paintSubtitle}</span>
                                 )}
                               </span>
                             </button>

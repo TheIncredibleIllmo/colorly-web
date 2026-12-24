@@ -8,9 +8,10 @@ import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { brandPaintsRoute, ROUTES } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
+import { mediaUrl } from '@/lib/media-url';
 import { useExploreBrand } from '../api/useExploreBrand';
 import { useExploreBrands } from '../api/useExploreBrands';
-import { CATEGORY_SEARCH_MIN, MAX_SEARCH_LENGTH } from '../constants';
+import { CATEGORY_SEARCH_MIN, CATEGORY_SKELETON_TILES, MAX_SEARCH_LENGTH } from '../constants';
 import { filterCategories } from '../lib/categoryFilter';
 import { CategoryTile } from './CategoryTile';
 import { LoadError } from './LoadError';
@@ -48,9 +49,12 @@ export function BrandCategoriesView() {
     return (
       <section className="flex flex-col gap-4">
         {back}
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-24 rounded-xl" />
-        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-16 w-64 rounded-xl" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {Array.from({ length: CATEGORY_SKELETON_TILES }, (_, index) => (
+            <Skeleton key={index} className="h-28 rounded-xl" />
+          ))}
+        </div>
       </section>
     );
 
@@ -59,11 +63,19 @@ export function BrandCategoriesView() {
   return (
     <section className="flex flex-col gap-4">
       {back}
-      <div>
-        <h1 className="font-heading text-2xl font-semibold">{brand.name}</h1>
-        <span className="text-sm text-muted-foreground">
-          {t('paintCount', { count: brand.paintCount })} · {t('categoryCount', { count: brand.categoryCount })}
-        </span>
+      <div className="flex items-center gap-3">
+        {brand.logoUrl && (
+          <span className="flex h-16 max-w-32 shrink-0 items-center justify-center rounded-lg border bg-white p-2" data-testid="brand-logo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- logos come from Blob Storage or a hosted address */}
+            <img src={mediaUrl(brand.logoUrl)} alt="" className="max-h-full max-w-full object-contain" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="break-words font-heading text-2xl font-semibold">{brand.name}</h1>
+          <span className="text-sm text-muted-foreground">
+            {t('paintCount', { count: brand.paintCount })} · {t('categoryCount', { count: brand.categoryCount })}
+          </span>
+        </div>
       </div>
       {brand.paintCount === 0 ? (
         <Alert>

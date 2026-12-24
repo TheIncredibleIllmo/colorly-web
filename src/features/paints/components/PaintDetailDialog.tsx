@@ -1,7 +1,7 @@
 'use client';
 
 import { isAxiosError } from 'axios';
-import { ArrowLeftIcon, ChevronDownIcon, FlaskConicalIcon, PaletteIcon, ShoppingCartIcon } from 'lucide-react';
+import { ApertureIcon, ArrowLeftIcon, ChevronDownIcon, FlaskConicalIcon, PaletteIcon, ShoppingCartIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { mixWithHexRoute, recipeNewWithPaintRoute, ROUTES } from '@/config/routes';
+import { colorWheelRoute, mixWithHexRoute, recipeNewWithPaintRoute, ROUTES } from '@/config/routes';
 import { QuantityStepper } from '@/features/inventory/components/QuantityStepper';
 import { useAddToShoppingList } from '@/features/shopping-list/api/useShoppingList';
 import { Link } from '@/i18n/navigation';
@@ -126,11 +126,11 @@ function SimilarInOtherBrands({ matches, hasColor, onSelect }: {
                   <li key={match.paintId}>
                     <button
                       type="button"
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                       onClick={() => onSelect(match.paintId)}
                       data-testid="similar-row"
                     >
-                      <Swatch hex={match.hexCode} size="1.5rem" />
+                      <Swatch hex={match.hexCode} />
                       <span className="line-clamp-2 min-w-0 flex-1 break-words">
                         {match.name}
                         <span className="text-sm text-muted-foreground"> · {match.brand}</span>
@@ -153,14 +153,16 @@ function SimilarInOtherBrands({ matches, hasColor, onSelect }: {
  * "Shadow, highlight and contrast": collapsed until opened so GET /paints/{id}/harmonies is only called on demand.
  * Signed-in painters can filter to paints they already own.
  */
-function PaintHarmoniesSection({ paintId, hasColor, onSelect }: {
+function PaintHarmoniesSection({ paintId, hexCode, onSelect }: {
   paintId: number;
-  hasColor: boolean;
+  hexCode?: string | null;
   onSelect: (paintId: number) => void;
 }) {
   const t = useTranslations('paints');
+  const tw = useTranslations('wheel');
   const { status } = useSession();
   const signedIn = status === 'authenticated';
+  const hasColor = Boolean(hexCode);
   const [open, setOpen] = useState(false);
   const [ownedOnly, setOwnedOnly] = useState(false);
   const effectiveOwned = signedIn && ownedOnly;
@@ -181,14 +183,28 @@ function PaintHarmoniesSection({ paintId, hasColor, onSelect }: {
       {open && (
         <div className="mt-3 flex flex-col gap-3" data-testid="harmonies-list">
           {signedIn && (
-            <label className="flex items-center gap-2 text-sm">
-              <Switch
-                checked={ownedOnly}
-                onCheckedChange={(checked) => setOwnedOnly(checked)}
-                data-testid="harmonies-owned-switch"
-              />
-              <span>{t('detail.harmoniesOwnedOnly')}</span>
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={ownedOnly}
+                  onCheckedChange={(checked) => setOwnedOnly(checked)}
+                  data-testid="harmonies-owned-switch"
+                />
+                <span>{t('detail.harmoniesOwnedOnly')}</span>
+              </label>
+              {hexCode && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link href={colorWheelRoute(hexCode)} />}
+                  data-testid="harmonies-open-wheel"
+                >
+                  <ApertureIcon data-icon="inline-start" aria-hidden />
+                  {tw('openInWheel')}
+                </Button>
+              )}
+            </div>
           )}
           {harmonies.isError && (
             rateLimited ? (
@@ -199,19 +215,19 @@ function PaintHarmoniesSection({ paintId, hasColor, onSelect }: {
           )}
           {harmonies.isPending ? (
             <div className="flex flex-col gap-2" data-testid="harmonies-loading">
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12" />
+              <Skeleton className="h-16 rounded-lg" />
+              <Skeleton className="h-16 rounded-lg" />
             </div>
           ) : harmonies.data && harmonies.data.length > 0 ? (
             <ul className="flex flex-col gap-3">
               {harmonies.data.map((harmony, index) => (
                 <li key={`${harmony.kind}-${index}`} className="flex flex-col gap-1.5" data-testid="harmony-group">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Swatch hex={harmony.targetHex} size="1.25rem" label={harmony.targetHex} />
+                    <Swatch hex={harmony.targetHex} size="sm" label={harmony.targetHex} />
                     <span>{harmonyLabel(harmony.kind)}</span>
                   </div>
                   {harmony.matches.length === 0 ? (
-                    <p className="pl-7 text-xs text-muted-foreground">
+                    <p className="pl-10 text-xs text-muted-foreground">
                       {effectiveOwned ? t('detail.harmoniesOwnedEmpty') : t('detail.harmoniesEmpty')}
                     </p>
                   ) : (
@@ -220,11 +236,11 @@ function PaintHarmoniesSection({ paintId, hasColor, onSelect }: {
                         <li key={match.paintId}>
                           <button
                             type="button"
-                            className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                            className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                             onClick={() => onSelect(match.paintId)}
                             data-testid="harmony-row"
                           >
-                            <Swatch hex={match.hexCode} size="1.25rem" />
+                            <Swatch hex={match.hexCode} />
                             <span className="line-clamp-2 min-w-0 flex-1 break-words text-sm">
                               {match.name}
                               <span className="text-muted-foreground"> · {match.brand}</span>
@@ -303,22 +319,26 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
         </DialogHeader>
         {detail.isError && <LoadError onRetry={() => detail.refetch()} />}
         {!paint ? (
-          !detail.isError && <Skeleton className="h-48 rounded-xl" />
+          !detail.isError && <Skeleton className="h-60 rounded-xl" />
         ) : (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3">
-              <Swatch hex={paint.hexCode} size="4rem" label={paint.hexCode ?? t('detail.noColor')} />
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm text-muted-foreground">
-                  {paint.hexCode ? `${t('detail.hex')} ${paint.hexCode}` : t('detail.noColor')}
-                  {paint.releasedYear ? ` · ${t('detail.released')} ${paint.releasedYear}` : ''}
-                </span>
-                <span className="flex gap-2">
-                  {paint.finish && <Badge variant="info">{paint.finish}</Badge>}
-                  {paint.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
-                </span>
+            <div className="flex flex-col gap-3">
+              <Swatch hex={paint.hexCode} size="band" label={paint.hexCode ?? t('detail.noColor')} />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <span className="text-sm text-muted-foreground">
+                    {paint.hexCode ? `${t('detail.hex')} ${paint.hexCode}` : t('detail.noColor')}
+                    {paint.releasedYear ? ` · ${t('detail.released')} ${paint.releasedYear}` : ''}
+                  </span>
+                  {(paint.finish || paint.isDiscontinued) && (
+                    <span className="flex flex-wrap gap-2">
+                      {paint.finish && <Badge variant="info">{paint.finish}</Badge>}
+                      {paint.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
+                    </span>
+                  )}
+                </div>
+                <DetailToggles key={paint.id} paintId={paint.id} marks={isRoot ? marks : undefined} />
               </div>
-              <DetailToggles key={paint.id} paintId={paint.id} marks={isRoot ? marks : undefined} />
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -390,7 +410,7 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
             <PaintHarmoniesSection
               key={`harmonies-${paint.id}`}
               paintId={paint.id}
-              hasColor={Boolean(paint.hexCode)}
+              hexCode={paint.hexCode}
               onSelect={(nextId) => setHistory((previous) => [...previous, nextId])}
             />
           </div>

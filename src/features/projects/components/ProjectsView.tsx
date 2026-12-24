@@ -20,11 +20,12 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES } from '@/config/routes';
 import { LoadError } from '@/features/paints/components/LoadError';
-import { Swatch } from '@/features/paints/components/Swatch';
+import { SwatchStrip } from '@/features/paints/components/SwatchStrip';
 import { Link } from '@/i18n/navigation';
 import { useDeleteProject, useProjects } from '../api/useProjects';
 import { PROJECT_CARD_SWATCH_LIMIT, PROJECT_SKELETON_COUNT } from '../constants';
 import { projectProgress } from '../schemas/projectSchema';
+import { ProjectCoverPhoto } from './ProjectCoverPhoto';
 
 /** My Projects: the signed-in person's painting projects, newest first. */
 export function ProjectsView() {
@@ -62,9 +63,9 @@ export function ProjectsView() {
       {projects.isError && <LoadError onRetry={() => projects.refetch()} />}
 
       {projects.isPending ? (
-        <div className="flex flex-col gap-2" data-testid="projects-loading">
+        <div className="flex flex-col gap-3" data-testid="projects-loading">
           {Array.from({ length: PROJECT_SKELETON_COUNT }, (_, index) => (
-            <Skeleton key={index} className="h-28" />
+            <Skeleton key={index} className="h-36 rounded-xl" />
           ))}
         </div>
       ) : items.length === 0 && !projects.isError ? (
@@ -77,30 +78,23 @@ export function ProjectsView() {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((project) => {
-            const visibleSwatches = project.swatches.slice(0, PROJECT_CARD_SWATCH_LIMIT);
-            const overflow = Math.max(0, project.swatches.length - PROJECT_CARD_SWATCH_LIMIT);
             const percent = projectProgress(project.stepCount, project.doneCount);
             return (
               <li key={project.id}>
                 <Card className="flex-row items-stretch gap-0 py-0 transition-colors hover:bg-muted/50">
-                  <Link href={ROUTES.project(project.id)} data-testid="project-card" className="flex min-w-0 flex-1 flex-col">
-                    <CardContent className="flex flex-col gap-2 py-4">
+                  <Link href={ROUTES.project(project.id)} data-testid="project-card" className="flex min-w-0 flex-1 items-stretch">
+                    {project.coverPhotoId != null && (
+                      <ProjectCoverPhoto projectId={project.id} coverPhotoId={project.coverPhotoId} />
+                    )}
+                    <CardContent className="flex min-w-0 flex-1 flex-col gap-2 py-4">
                       <span className="truncate font-medium">{project.name}</span>
-                      {visibleSwatches.length > 0 && (
-                        <span className="flex flex-wrap items-center gap-1" data-testid="project-swatches">
-                          {visibleSwatches.map((hex, index) => (
-                            <Swatch key={`${hex}-${index}`} hex={hex} size="1rem" />
-                          ))}
-                          {overflow > 0 && (
-                            <span
-                              className="ml-0.5 text-xs font-medium text-muted-foreground tabular-nums"
-                              data-testid="project-swatches-overflow"
-                            >
-                              +{overflow}
-                            </span>
-                          )}
-                        </span>
-                      )}
+                      <SwatchStrip
+                        colors={project.swatches}
+                        max={PROJECT_CARD_SWATCH_LIMIT}
+                        size="sm"
+                        testId="project-swatches"
+                        overflowTestId="project-swatches-overflow"
+                      />
                       <div className="flex flex-col gap-1">
                         <span className="text-sm text-muted-foreground tabular-nums" data-testid="project-steps-summary">
                           {t('stepsDone', { done: project.doneCount, total: project.stepCount })}

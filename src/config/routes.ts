@@ -6,6 +6,7 @@ export const ROUTES = {
   explorePaints: '/explore/paints',
   login: '/login',
   match: '/match',
+  colorWheel: '/match/wheel',
   recipes: '/recipes',
   mix: '/recipes/mix',
   recipeNew: '/recipes/new',
@@ -43,3 +44,24 @@ export const MIX_HEX_PARAM = 'hex';
 /** Opens Mix paints in "Reach a color" mode with a target hex pre-filled. */
 export const mixWithHexRoute = (hex: string) =>
   `${ROUTES.mix}?${MIX_HEX_PARAM}=${encodeURIComponent(hex.replace(/^#/, '').toUpperCase())}`;
+
+/** Query parameter with the color the color wheel starts from (RRGGBB). */
+export const WHEEL_HEX_PARAM = 'hex';
+
+/** Opens the color wheel with a color as its base. */
+export const colorWheelRoute = (hex: string) =>
+  `${ROUTES.colorWheel}?${WHEEL_HEX_PARAM}=${encodeURIComponent(hex.replace(/^#/, '').toUpperCase())}`;
+
+/** Query parameter used to start a new project with one step for each of these paints (id,id,id). */
+export const PROJECT_PAINTS_PARAM = 'paints';
+
+/** Opens the new project form with a step for each paint. */
+export const projectNewWithPaintsRoute = (paintIds: readonly number[]) =>
+  `${ROUTES.projectNew}?${PROJECT_PAINTS_PARAM}=${paintIds.join(',')}`;
+
+/** Query parameter with the open photo id inside a project detail page, so Back closes the photo. */
+export const PROJECT_PHOTO_PARAM = 'photo';
+
+/** Opens a project detail page with a specific photo dialog open. */
+export const projectWithPhotoRoute = (projectId: number, photoId: number) =>
+  `${ROUTES.project(projectId)}?${PROJECT_PHOTO_PARAM}=${photoId}`;

@@ -22,6 +22,8 @@
     "themeToLight": "Switch to light theme",
     "language": "Language",
     "match": "Match",
+    "colorWheel": "Color wheel",
+    "matchViews": "Match and color wheel",
     "recipes": "Recipes",
     "projects": "Projects",
     "mix": "Mix",
@@ -482,7 +484,58 @@
     "deleteBody": "This cannot be undone.",
     "deleteProject": "Delete “{name}”",
     "deleted": "Project deleted.",
-    "deleteError": "The project could not be deleted. Try again."
+    "deleteError": "The project could not be deleted. Try again.",
+    "photos": {
+      "title": "Photos",
+      "count": "{count} of {max}",
+      "emptyHint": "Add a photo, tap a color on it and find the paint.",
+      "addPhoto": "Add photo",
+      "uploading": "Uploading photo…",
+      "maxReached": "You have {max} photos, which is the maximum for a project.",
+      "openPhoto": "{colors, plural, =0 {Open photo {number}} one {Open photo {number}, # saved color} other {Open photo {number}, # saved colors}}",
+      "dialogTitle": "Photo {number} of {total}",
+      "close": "Close photo",
+      "photoPickerLabel": "Project photo color picker. Tap or drag to pick a color, or use the arrow keys and press Enter to keep it.",
+      "photoPickerRole": "Color picker",
+      "tapPrompt": "Tap or drag on the photo to read a color.",
+      "currentColor": "Current color",
+      "keepColor": "Keep color",
+      "colorSaved": "Color saved",
+      "liveHex": "Selected color {hex}",
+      "closestPaints": "Closest paints",
+      "ownedOnly": "Only paints I own",
+      "useThisPaint": "Use this paint",
+      "confidence": "{percent}% match",
+      "discontinued": "Discontinued",
+      "noMatches": "No matching paints found.",
+      "noOwnedMatches": "None of your Existences match this color.",
+      "colorsInPhoto": "Colors in this photo",
+      "noSavedColors": "Colors you keep will appear here.",
+      "noPaintYet": "No paint yet",
+      "maxColorsReached": "A photo can have at most {max} colors. Remove one to add another.",
+      "pinLabel": "Color {number}: {hex}, {paint}",
+      "selectColor": "Select color {number}: {hex}, {paint}",
+      "removeColor": "Remove color {number}",
+      "addToSteps": "Add to steps",
+      "chooseStage": "Choose a stage",
+      "addedToSteps": "Added to project steps.",
+      "addToStepsError": "Could not add the step. Try again.",
+      "saveColorsError": "Could not save the colors. Try again.",
+      "deletePhoto": "Delete photo",
+      "deletePhotoTitle": "Delete this photo?",
+      "deletePhotoBody": "The photo and all the colors saved on it will be removed. This cannot be undone.",
+      "deletePhotoError": "The photo could not be deleted. Try again.",
+      "thumbLoadError": "Could not load photo.",
+      "errors": {
+        "notAPhoto": "That file is not a JPEG, PNG or WebP photo.",
+        "tooBig": "That photo is too big. Try a smaller one (up to 8 MB).",
+        "tooManyPhotos": "This project already has {max} photos, which is the maximum.",
+        "tooOften": "Too many uploads in a short time. Wait a moment and try again.",
+        "unavailable": "Photos are not available right now. Try again later.",
+        "noConnection": "No connection. Check your internet and try again.",
+        "uploadFailed": "The photo could not be uploaded. Try again."
+      }
+    }
   },
   "admin": {
     "title": "Admin",
@@ -747,5 +800,74 @@
       "existences": "Existences ({count})",
       "favorites": "Favorites ({count})"
     }
+  },
+  "wheel": {
+    "title": "Color wheel",
+    "baseColor": "Base color",
+    "hexLabel": "Base color (hex)",
+    "hexPlaceholder": "#RRGGBB",
+    "hexInvalid": "Enter a 6-digit hex color like #9A1115.",
+    "pickColor": "Pick base color",
+    "choosePaint": "Choose a paint",
+    "choosePaintTitle": "Choose a paint",
+    "noColorPaint": "Clear paints have no color and cannot be used on the wheel.",
+    "wheelLabel": "Painter's color wheel",
+    "wheelSliderLabel": "Base color on the wheel",
+    "wheelValueText": "{hex}, angle {angle} degrees, saturation {saturation}%",
+    "brightness": "Brightness",
+    "brightnessValue": "{percent}%",
+    "harmonyLabel": "Harmony",
+    "harmonies": {
+      "complementary": {
+        "name": "Complementary",
+        "description": "Two opposite colors: strong contrast, good for a focal point."
+      },
+      "splitComplementary": {
+        "name": "Split complementary",
+        "description": "One base and the two colors next to its opposite: vivid contrast that is easier to balance."
+      },
+      "analogous": {
+        "name": "Analogous",
+        "description": "Neighboring colors on the wheel: smooth transitions and a natural feel."
+      },
+      "triadic": {
+        "name": "Triadic",
+        "description": "Three evenly spaced colors: lively and balanced when one leads and two accent."
+      },
+      "tetradic": {
+        "name": "Tetradic",
+        "description": "Two opposite pairs: rich variety for armies or detailed models."
+      },
+      "shades": {
+        "name": "Shades",
+        "description": "From deep shadow to highlight of the same hue: ready for layering and glazing."
+      }
+    },
+    "roles": {
+      "base": "Base",
+      "complementary": "Complementary",
+      "accent": "Accent",
+      "neighbor": "Neighbor",
+      "deepShadow": "Deep shadow",
+      "shadow": "Shadow",
+      "light": "Light",
+      "highlight": "Highlight"
+    },
+    "paletteTitle": "Palette",
+    "copyHexLabel": "Copy {role} color {hex}",
+    "copiedHex": "Copied {hex}.",
+    "copyError": "Could not copy the color. Try again.",
+    "ownedOnly": "Only paints I own",
+    "ownedEmpty": "None of your Existences match this palette yet.",
+    "showAllPaints": "Show all paints",
+    "groupEmpty": "No matching paints found.",
+    "groupOwnedEmpty": "None of your Existences match this color.",
+    "confidence": "{percent}% match",
+    "discontinued": "Discontinued",
+    "choosePaintForRole": "Choose {name} for {role}",
+    "paintsForRole": "Closest paints for {role}",
+    "newProject": "New project with these paints",
+    "openInWheel": "Open in color wheel",
+    "rateLimit": "Too many requests. Wait a moment and try again."
   }
 }

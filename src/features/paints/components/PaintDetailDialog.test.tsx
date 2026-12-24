@@ -51,6 +51,14 @@ describe('PaintDetailDialog toggles', () => {
     status = 'authenticated';
   });
 
+  it('renders the paint color as a full-width 7rem band with an accessible label', async () => {
+    renderWithIntl(dialog({}));
+
+    const band = await screen.findByRole('img', { name: '#112244' });
+    expect(band).toHaveClass('h-28', 'w-full', 'rounded-xl', 'border');
+    expect(band).toHaveStyle({ backgroundColor: '#112244' });
+  });
+
   it('shows the heart and the box with the marks the list has', async () => {
     renderWithIntl(dialog({ marks: marks(true, false) }));
 
@@ -266,6 +274,7 @@ describe('PaintDetailDialog shopping list and harmonies', () => {
 
     await userEvent.click(screen.getByTestId('harmonies-toggle'));
     await waitFor(() => expect(get).toHaveBeenCalledWith('/paints/7/harmonies', expect.objectContaining({ params: undefined })));
+    expect(screen.getByTestId('harmonies-open-wheel')).toHaveAttribute('href', '/match/wheel?hex=112244');
     expect(await screen.findByText('Shadow')).toBeInTheDocument();
     expect(screen.getByText('Highlight')).toBeInTheDocument();
     expect(screen.getByTestId('harmony-row')).toHaveTextContent('Night Lords Blue · Citadel');
@@ -291,5 +300,6 @@ describe('PaintDetailDialog shopping list and harmonies', () => {
 
     await waitFor(() => expect(get).toHaveBeenCalledWith('/paints/7/harmonies', expect.objectContaining({ params: undefined })));
     expect(screen.queryByTestId('harmonies-owned-switch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('harmonies-open-wheel')).not.toBeInTheDocument();
   });
 });

@@ -62,22 +62,22 @@ export function MixSuggestionsSection({ color }: { color: Rgb }) {
                 className="flex flex-col gap-2 rounded-md border p-2.5 sm:flex-row sm:items-center sm:justify-between"
                 data-testid="suggested-mix"
               >
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <Swatch hex={first.hexCode} size="1.5rem" />
-                    <Swatch hex={second.hexCode} size="1.5rem" />
+                    <Swatch hex={first.hexCode} />
+                    <Swatch hex={second.hexCode} />
                     <span className="min-w-0 flex-1 text-sm font-medium">
                       {t('mixFormula', { first: firstLabel, second: secondLabel })}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Swatch hex={mix.resultHex} size="1.125rem" label={mix.resultHex} />
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Swatch hex={mix.resultHex} size="sm" label={mix.resultHex} />
                       {t('mixResult')}
                     </span>
                     <span aria-hidden>·</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Swatch hex={targetHex} size="1.125rem" label={targetHex} />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Swatch hex={targetHex} size="sm" label={targetHex} />
                       {t('mixTarget')}
                     </span>
                   </div>
@@ -100,8 +100,8 @@ export function MixSuggestionsSection({ color }: { color: Rgb }) {
       )}
 
       {suggest.data && suggest.data.mixes.length === 0 && suggest.data.single !== null && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="mix-single-closest">
-          <Swatch hex={suggest.data.single.hexCode} size="1.5rem" />
+        <div className="flex items-center gap-3 text-sm text-muted-foreground" data-testid="mix-single-closest">
+          <Swatch hex={suggest.data.single.hexCode} />
           <span>{t('mixSingleClosest', { name: suggest.data.single.name, brand: suggest.data.single.brand })}</span>
         </div>
       )}

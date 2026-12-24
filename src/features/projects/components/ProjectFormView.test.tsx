@@ -9,6 +9,8 @@ import { emptyProjectStep, type ProjectForm } from '../schemas/projectSchema';
 import { ProjectFormView } from './ProjectFormView';
 
 const replace = vi.fn();
+const searchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => searchParams.current }));
 vi.mock('next-auth/react', () => ({ getSession: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 vi.mock('@/i18n/navigation', () => ({
@@ -55,6 +57,7 @@ describe('ProjectFormView', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     replace.mockReset();
+    searchParams.current = new URLSearchParams();
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { total: 1, items: [{ id: 9, name: 'Warm Flesh' }] } });
   });
 
@@ -177,5 +180,45 @@ describe('ProjectFormView', () => {
       steps: [{ stage: 'Primer', paintIds: [1], recipeId: null, note: 'Spray black', isDone: true }],
     }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/projects/7'));
+  });
+
+  it('prefills steps from ?paints= with a skeleton while loading, Basecoat then Layer, leaving out failed paints', async () => {
+    searchParams.current = new URLSearchParams('paints=2,bad,0,-1,99,1');
+    let resolvePaint2!: (value: unknown) => void;
+    const paint2Pending = new Promise((resolve) => { resolvePaint2 = resolve; });
+
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/paints/2') return paint2Pending as Promise<{ data: unknown }>;
+      if (url === '/paints/99') throw new Error('not found');
+      if (url === '/paints/1') {
+        return { data: { id: 1, brandId: 1, brand: 'Citadel', name: 'Chaos Black', brandCode: '21-25', hexCode: '#111111', isDiscontinued: false } };
+      }
+      return { data: { total: 0, items: [] } };
+    });
+
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { id: 22 } });
+    renderForm();
+
+    expect(screen.getByTestId('project-form-loading')).toBeInTheDocument();
+
+    resolvePaint2({ data: { id: 2, brandId: 1, brand: 'Citadel', name: 'Mephiston Red', brandCode: '21-03', hexCode: '#9A1115', isDiscontinued: false } });
+
+    expect(await screen.findByTestId('project-form')).toBeInTheDocument();
+    expect(screen.getByTestId('project-name')).toHaveValue('');
+    expect(screen.getAllByTestId('project-step-row')).toHaveLength(2);
+    expect(screen.getAllByTestId('step-selected-paint')[0]).toHaveTextContent('Mephiston Red');
+    expect(screen.getAllByTestId('step-selected-paint')[1]).toHaveTextContent('Chaos Black');
+
+    await userEvent.type(screen.getByTestId('project-name'), 'Wheel Palette');
+    await userEvent.click(screen.getByTestId('save-project'));
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/projects', {
+      name: 'Wheel Palette',
+      notes: null,
+      steps: [
+        { stage: 'Basecoat', paintIds: [2], recipeId: null, note: null, isDone: false },
+        { stage: 'Layer', paintIds: [1], recipeId: null, note: null, isDone: false },
+      ],
+    }));
   });
 });

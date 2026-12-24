@@ -113,6 +113,7 @@ describe('MixView', () => {
     expect(await screen.findByTestId('mix-result-hex')).toHaveTextContent('#C95A19');
     expect(screen.getByTestId('mix-result-estimate')).toHaveTextContent(/estimate/i);
     expect(screen.getByTestId('mix-combine-save-recipe')).toHaveAttribute('href', '/recipes/new?paintId=1:0.67,2:0.33');
+    expect(screen.getByTestId('mix-result-open-wheel')).toHaveAttribute('href', '/match/wheel?hex=C95A19');
     expect(screen.getByTestId('match-row')).toHaveTextContent('Vermilion');
     expect(screen.getByTestId('match-confidence')).toHaveTextContent('93% match');
 

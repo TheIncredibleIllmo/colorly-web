@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { isAxiosError } from 'axios';
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, LoaderCircleIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -11,11 +12,13 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { ROUTES } from '@/config/routes';
+import { PROJECT_PAINTS_PARAM, ROUTES } from '@/config/routes';
+import { usePaintDetails } from '@/features/paints/api/usePaintDetail';
 import { Swatch } from '@/features/paints/components/Swatch';
 import { paintName } from '@/features/paints/lib/display';
-import type { PaintRowData } from '@/features/paints/types';
+import type { PaintDetail, PaintRowData } from '@/features/paints/types';
 import { PaintPicker } from '@/features/recipes/components/PaintPicker';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useProjectRecipeOptions, useSaveProject } from '../api/useProjects';
@@ -31,6 +34,8 @@ import {
 } from '../constants';
 import {
   emptyProjectStep,
+  paintsToInitialProjectForm,
+  parsePrefillProjectPaintIds,
   type ProjectForm,
   projectSchema,
   STEP_SOURCES,
@@ -40,8 +45,45 @@ import {
 
 const EMPTY: ProjectForm = { name: '', notes: '', steps: [] };
 
-/** Create or edit a painting project: name, notes, and ordered steps (stage, 1 to 6 paints or a recipe, note). */
+/** Skeleton matching the project form layout while prefilled paints load from the query string. */
+function ProjectFormSkeleton({ stepCount }: { stepCount: number }) {
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-5" data-testid="project-form-loading">
+      <Skeleton className="h-5 w-32 rounded-md" />
+      <Skeleton className="h-7 w-40 rounded-md" />
+      <Skeleton className="h-14 w-full rounded-lg" />
+      <Skeleton className="h-24 w-full rounded-lg" />
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: stepCount }, (_, index) => (
+          <Skeleton key={index} className="h-36 w-full rounded-lg" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Create or edit a painting project; on /projects/new, pre-populates steps when ?paints= is in the URL. */
 export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: number; initial?: ProjectForm }) {
+  const locale = useLocale();
+  const searchParams = useSearchParams();
+  const rawPaintsParam = projectId === undefined ? searchParams?.get(PROJECT_PAINTS_PARAM) ?? null : null;
+  const prefillIds = useMemo(() => parsePrefillProjectPaintIds(rawPaintsParam), [rawPaintsParam]);
+  const prefillQueries = usePaintDetails(prefillIds);
+
+  if (prefillIds.length > 0 && prefillQueries.some((query) => query.isPending)) {
+    return <ProjectFormSkeleton stepCount={prefillIds.length} />;
+  }
+
+  const loadedPaints = prefillQueries
+    .map((query) => query.data)
+    .filter((paint): paint is PaintDetail => paint !== undefined);
+  const resolvedInitial = prefillIds.length > 0 ? paintsToInitialProjectForm(loadedPaints, locale) : initial;
+
+  return <ProjectFormBody key={prefillIds.join(',')} projectId={projectId} initial={resolvedInitial} />;
+}
+
+/** Inner form mounted once initial values are ready so React Hook Form starts populated cleanly. */
+function ProjectFormBody({ projectId, initial }: { projectId?: number; initial: ProjectForm }) {
   const t = useTranslations('projects');
   const locale = useLocale();
   const router = useRouter();
@@ -302,7 +344,7 @@ export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: nu
                                 className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5"
                                 data-testid="step-selected-paint"
                               >
-                                <Swatch hex={paint.hexCode} size="1.25rem" />
+                                <Swatch hex={paint.hexCode} />
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate text-sm font-medium">{paint.name}</span>
                                   {paint.subtitle && (

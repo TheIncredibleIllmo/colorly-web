@@ -4,6 +4,8 @@
  */
 export const AVATAR_SIDE_PIXELS = 512;
 export const LOGO_MAX_BYTES = 900_000; // under the API's 1 MB, with room for the form's own bytes
+export const PROJECT_PHOTO_MAX_SIDE_PIXELS = 2048;
+export const PROJECT_PHOTO_JPEG_QUALITY = 0.9;
 const LOGO_SIDES = [1024, 768, 512];
 
 /** The biggest centered square of a `width` x `height` picture. */
@@ -62,6 +64,31 @@ export async function prepareLogo(file: File): Promise<File> {
       if (blob && blob.size <= LOGO_MAX_BYTES) return new File([blob], `logo.${extension}`, { type });
     }
     throw new Error('The logo is too big even after shrinking it.');
+  } finally {
+    bitmap.close();
+  }
+}
+
+/**
+ * A project photo redrawn in the browser as JPEG (at most 2,048 px on its longer side, quality 0.9). Always redrawn so
+ * a large phone photo fits under the API limit and EXIF metadata (such as GPS location) never leaves the device.
+ */
+export async function preparePhoto(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, PROJECT_PHOTO_MAX_SIDE_PIXELS);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('The photo could not be redrawn.');
+    // JPEG has no transparency: without this, the clear parts of a PNG turn black.
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.drawImage(bitmap, 0, 0, width, height);
+    const blob = await toBlob(canvas, 'image/jpeg', PROJECT_PHOTO_JPEG_QUALITY);
+    if (!blob) throw new Error('The photo could not be redrawn.');
+    return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
   } finally {
     bitmap.close();
   }

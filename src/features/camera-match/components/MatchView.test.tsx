@@ -6,6 +6,9 @@ import { MatchView } from './MatchView';
 
 const phone = vi.hoisted(() => ({ value: true as boolean | undefined }));
 
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+}));
 vi.mock('../hooks/useIsPhone', () => ({ useIsPhone: () => phone.value }));
 vi.mock('./CameraCapture', () => ({ CameraCapture: () => <div data-testid="measure-screen" /> }));
 vi.mock('./HandOffCard', () => ({ HandOffCard: () => <div data-testid="handoff" /> }));
@@ -15,9 +18,12 @@ vi.mock('@/features/scanner/components/ScanPot', () => ({
 vi.mock('sonner', () => ({ toast: { dismiss: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 
 describe('MatchView', () => {
-  it('gives a desktop the hand-off, and nothing while the device is not known yet', () => {
+  it('gives a desktop the hand-off with the Match switch, and nothing while the device is not known yet', () => {
     phone.value = false;
     const { unmount } = renderWithIntl(<MatchView />);
+    expect(screen.getByTestId('match-switch')).toBeInTheDocument();
+    expect(screen.getByTestId('switch-match')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('switch-color-wheel')).toHaveAttribute('href', '/match/wheel');
     expect(screen.getByTestId('handoff')).toBeInTheDocument();
     unmount();
 
@@ -29,6 +35,8 @@ describe('MatchView', () => {
   it('has three switches, each with a line saying what it does, and shows the matching screen', async () => {
     phone.value = true;
     renderWithIntl(<MatchView />);
+    expect(screen.getByTestId('match-switch')).toBeInTheDocument();
+    expect(screen.getByTestId('switch-match')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('measure-screen')).toBeInTheDocument();
     expect(screen.getByTestId('mode-hint')).toHaveTextContent('Point the camera');
 
