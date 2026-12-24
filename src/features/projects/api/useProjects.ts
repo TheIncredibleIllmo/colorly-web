@@ -9,6 +9,7 @@ import {
   PROJECTS_LIST_KEY,
   PROJECTS_QUERY_KEY,
   projectDetailKey,
+  type ProjectStage,
 } from '../constants';
 import { projectToUpdateRequest } from '../schemas/projectSchema';
 import type { PaginatedProjects, Project, ProjectRequest } from '../types';
@@ -122,7 +123,7 @@ export function useToggleProjectStep(projectId: number) {
         const { data } = await apiClient.put<Project>(`/projects/${projectId}`, projectToUpdateRequest(latest));
         // Only adopt the server response when no newer tick is queued behind this one.
         if (pendingRef.current === 1) {
-          queryClient.setQueryData<Project>(key, data);
+          queryClient.setQueryData<Project>(key, (existing) => (existing ? { ...data, photos: existing.photos } : data));
         }
       })
       .catch(() => {
@@ -147,4 +148,31 @@ export function useToggleProjectStep(projectId: number) {
   }, [projectId, queryClient, t]);
 
   return { toggle };
+}
+
+/** Appends one paint step at the end of a project via PUT /projects/{id} and writes the returned project into cache. */
+export function useAddProjectStep(projectId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ stage, paintId }: { stage: ProjectStage; paintId: number }) => {
+      const current = queryClient.getQueryData<Project>(projectDetailKey(projectId));
+      if (!current) throw new Error('Project not loaded');
+      const base = projectToUpdateRequest(current);
+      const request: ProjectRequest = {
+        ...base,
+        steps: [
+          ...base.steps,
+          { stage, paintIds: [paintId], recipeId: null, note: null, isDone: false },
+        ],
+      };
+      return (await apiClient.put<Project>(`/projects/${projectId}`, request)).data;
+    },
+    onSuccess: (updated) => {
+      // Photo colors are saved on their own: keep the ones on screen.
+      queryClient.setQueryData<Project>(projectDetailKey(projectId), (existing) =>
+        existing ? { ...updated, photos: existing.photos } : updated,
+      );
+      void queryClient.invalidateQueries({ queryKey: PROJECTS_LIST_KEY });
+    },
+  });
 }

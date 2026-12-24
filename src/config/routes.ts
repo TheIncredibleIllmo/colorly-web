@@ -58,3 +58,10 @@ export const PROJECT_PAINTS_PARAM = 'paints';
 /** Opens the new project form with a step for each paint. */
 export const projectNewWithPaintsRoute = (paintIds: readonly number[]) =>
   `${ROUTES.projectNew}?${PROJECT_PAINTS_PARAM}=${paintIds.join(',')}`;
+
+/** Query parameter with the open photo id inside a project detail page, so Back closes the photo. */
+export const PROJECT_PHOTO_PARAM = 'photo';
+
+/** Opens a project detail page with a specific photo dialog open. */
+export const projectWithPhotoRoute = (projectId: number, photoId: number) =>
+  `${ROUTES.project(projectId)}?${PROJECT_PHOTO_PARAM}=${photoId}`;

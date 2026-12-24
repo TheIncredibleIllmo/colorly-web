@@ -30,6 +30,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { useDeleteProject, useProject, useToggleProjectStep } from '../api/useProjects';
 import { PROJECT_STAGES, type ProjectStage } from '../constants';
 import { projectProgress } from '../schemas/projectSchema';
+import { ProjectPhotosSection } from './ProjectPhotosSection';
 
 function isKnownStage(stage: string): stage is ProjectStage {
   return (PROJECT_STAGES as readonly string[]).includes(stage);
@@ -84,6 +85,8 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
         <h1 className="font-heading text-lg font-semibold" data-testid="project-title">{data.name}</h1>
         {data.notes && <p className="whitespace-pre-line text-sm text-muted-foreground" data-testid="project-notes">{data.notes}</p>}
       </div>
+
+      <ProjectPhotosSection project={data} />
 
       <div className="flex flex-col gap-1.5" data-testid="project-detail-progress">
         <span className="text-sm text-muted-foreground tabular-nums">
