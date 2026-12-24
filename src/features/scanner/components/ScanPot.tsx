@@ -60,11 +60,12 @@ function Identified({ paint }: { paint: ScanResult }) {
     <li className="flex flex-col gap-3 rounded-lg border p-3" data-testid="scan-result">
       <button type="button" className="flex items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => setOpen(true)} data-testid="scan-result-open">
         <Swatch hex={paint.hexCode} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{paintName(paint, locale)}</span>
+        {/* The badge sits under the name: beside it, a phone had no room left and cut the name off. */}
+        <span className="flex min-w-0 flex-1 flex-col items-start">
+          <span className="font-medium break-words" data-testid="scan-result-name">{paintName(paint, locale)}</span>
           <span className="text-sm text-muted-foreground">{paintSubtitle(paint)}</span>
+          <Badge variant="success" className="mt-1" data-testid="exact-badge">{t('exact')}</Badge>
         </span>
-        <Badge variant="success" data-testid="exact-badge">{t('exact')}</Badge>
       </button>
       <PaintDetailDialog paintId={open ? paint.id : undefined} onClose={() => setOpen(false)} />
       <Button variant="outline" disabled={added} data-testid="add-to-existences" onClick={() => { setAdded(true); setOwned((count) => Math.max(count, 1)); existence.mutate({ paintId: paint.id, value: true }); }}>

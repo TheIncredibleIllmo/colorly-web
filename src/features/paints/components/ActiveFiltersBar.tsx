@@ -41,7 +41,7 @@ export function ActiveFiltersBar({ filters, total, brandName, showBrand = false,
 
   return (
     <div
-      className="sticky top-[calc(var(--header-height)+env(safe-area-inset-top))] z-[5] -mx-4 flex min-h-10 items-center justify-between gap-2 border-b bg-background/95 px-4 py-1.5 backdrop-blur"
+      className="sticky top-[calc(var(--header-height)+env(safe-area-inset-top))] z-[5] -mx-4 flex min-h-10 items-center justify-between gap-2 border-b bg-background/95 py-1.5 pr-[calc(env(safe-area-inset-right)+1rem)] pl-[calc(env(safe-area-inset-left)+1rem)] backdrop-blur"
       data-testid="active-filters-bar"
     >
       <div className="flex min-w-0 items-center gap-2 text-sm">

@@ -4,13 +4,30 @@ import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-const Toaster = ({ ...props }: ToasterProps) => {
+// Keep toasts clear of the iOS status bar, home indicator, landscape notches, and (on narrow phones) the bottom tab bar.
+const DEFAULT_OFFSET = {
+  top: "calc(env(safe-area-inset-top) + 24px)",
+  right: "calc(env(safe-area-inset-right) + 24px)",
+  bottom: "calc(env(safe-area-inset-bottom) + 24px)",
+  left: "calc(env(safe-area-inset-left) + 24px)",
+}
+
+const DEFAULT_MOBILE_OFFSET = {
+  top: "calc(env(safe-area-inset-top) + 16px)",
+  right: "calc(env(safe-area-inset-right) + 16px)",
+  bottom: "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 16px)",
+  left: "calc(env(safe-area-inset-left) + 16px)",
+}
+
+const Toaster = ({ offset = DEFAULT_OFFSET, mobileOffset = DEFAULT_MOBILE_OFFSET, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      offset={offset}
+      mobileOffset={mobileOffset}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />

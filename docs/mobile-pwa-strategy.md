@@ -15,7 +15,8 @@ This directly overturns the original doc's "NOT in MVP: Mobile app... Offline-fi
 ## What "PWA" adds concretely
 
 - **Web app manifest** (`manifest.json`) — name, icons, `display: standalone`, theme color — so "Add to Home Screen" produces an app-like icon and launch experience instead of a bookmarked browser tab.
-- **Launch screens** — iOS shows a splash image while the app loads, one per iPhone and iPad screen size (`public/icons/splash/`, list in `src/config/splash.ts`). Android builds its splash from the manifest's name, icon and background color, so it needs no extra files.
+- **Launch screens** — iOS shows a splash image while the app loads, a light and a dark one per iPhone and iPad screen size (`public/icons/splash/`, list in `src/config/splash.ts`). Android builds its splash from the manifest's name, icon and background color, so it needs no extra files.
+- **Light and dark** — the home-screen icon is the light one: a web app gets a single icon when it is added, and cannot swap it with the theme. The launch image follows the phone's appearance, because the phone shows it before the app runs. The app's own splash (`pwa-splash.tsx`) and the browser bars follow the theme chosen in the app. After an icon change, people remove the app from the home screen and add it again.
 - **Service worker** (`public/sw.js`) — keeps the scripts, styles and icons, so the app opens fast on the next visit, and one page: `/offline`. It never keeps another page or an API answer.
 - **Reading without a connection** — see below.
 - **Camera access**: already works today via the browser's `getUserMedia` API — no native camera API integration needed; this is precisely why PWA is viable for this app's signature feature specifically, not just a generic mobile-web fallback.

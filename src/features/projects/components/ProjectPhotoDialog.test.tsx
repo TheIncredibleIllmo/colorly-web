@@ -296,4 +296,41 @@ describe('ProjectPhotoDialog', () => {
     expect(await screen.findByTestId('photo-dialog-error')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
+
+  it('applies safe-area insets to the header, stage and scrolling panel, keeps the close button 40px, and closes via button or Escape', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: new Blob(['webp'], { type: 'image/webp' }) });
+    const onClose = vi.fn();
+    renderDialog(makeProject([]), onClose);
+
+    const dialog = await screen.findByTestId('project-photo-dialog');
+    expect(dialog).toHaveClass('inset-0', 'top-0', 'left-0', 'max-h-dvh', 'overflow-hidden');
+
+    const header = screen.getByTestId('project-photo-dialog-header');
+    expect(header).toHaveClass(
+      'pt-[calc(env(safe-area-inset-top)+0.5rem)]',
+      'pr-[calc(env(safe-area-inset-right)+0.75rem)]',
+      'pl-[calc(env(safe-area-inset-left)+0.75rem)]',
+    );
+
+    const stage = screen.getByTestId('project-photo-dialog-stage');
+    expect(stage).toHaveClass('pr-[env(safe-area-inset-right)]', 'pl-[env(safe-area-inset-left)]');
+
+    const panel = screen.getByTestId('project-photo-dialog-panel');
+    expect(panel).toHaveClass(
+      'pr-[env(safe-area-inset-right)]',
+      'pb-[env(safe-area-inset-bottom)]',
+      'pl-[env(safe-area-inset-left)]',
+    );
+
+    const closeButton = screen.getByTestId('close-photo-dialog');
+    expect(closeButton).toHaveClass('size-10');
+    expect(closeButton).not.toHaveClass('size-8');
+    expect(screen.getByTestId('delete-photo')).toHaveClass('min-h-10', 'min-w-10');
+
+    await userEvent.click(closeButton);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
 });

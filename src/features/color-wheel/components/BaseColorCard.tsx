@@ -148,7 +148,7 @@ export function BaseColorCard({
           if (!open) setNoColorError(false);
         }}
       >
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md" data-testid="wheel-paint-picker-dialog">
+        <DialogContent className="max-h-[min(85dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem))] overflow-y-auto sm:max-w-md" data-testid="wheel-paint-picker-dialog">
           <DialogHeader>
             <DialogTitle>{t('choosePaintTitle')}</DialogTitle>
           </DialogHeader>

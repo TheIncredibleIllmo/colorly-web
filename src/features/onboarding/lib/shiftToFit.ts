@@ -1,7 +1,13 @@
-/** How far to slide a box sideways (px, positive is right) so that it sits inside a viewport `viewport` wide, `margin` from each edge. */
-export function shiftToFit(left: number, right: number, viewport: number, margin: number): number {
-  if (right - left > viewport - 2 * margin) return margin - left; // wider than the room: keep its left edge visible
-  if (left < margin) return margin - left;
-  if (right > viewport - margin) return viewport - margin - right;
+/** How far to slide a box along an axis (px) so it stays inside `viewport`, keeping `startMargin` and `endMargin` clear. */
+export function shiftToFit(
+  start: number,
+  end: number,
+  viewport: number,
+  startMargin: number,
+  endMargin: number = startMargin,
+): number {
+  if (end - start > viewport - startMargin - endMargin) return startMargin - start; // larger than the room: keep its leading edge visible
+  if (start < startMargin) return startMargin - start;
+  if (end > viewport - endMargin) return viewport - endMargin - end;
   return 0;
 }

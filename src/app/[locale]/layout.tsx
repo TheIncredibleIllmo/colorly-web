@@ -9,12 +9,14 @@ import { BottomNav } from '@/components/bottom-nav';
 import { Providers } from '@/components/providers';
 import { PwaSplash, pwaSplashBootScript } from '@/components/pwa-splash';
 import { themeBootScript } from '@/components/theme';
+import { THEME_COLORS } from '@/config/constants';
 import { routing } from '@/i18n/routing';
 import { SPLASH_SCREENS } from '@/config/splash';
 import '../globals.css';
 
 export const viewport: Viewport = {
-  themeColor: '#0A0A0A',
+  // The light theme's background. The theme boot script and the theme toggle change it for the dark one.
+  themeColor: THEME_COLORS.light,
   // Lets iOS Safari and the standalone PWA populate env(safe-area-inset-*) so the bottom tab bar and header clear system chrome.
   viewportFit: 'cover',
 };

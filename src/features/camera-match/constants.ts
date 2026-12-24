@@ -23,3 +23,7 @@ export const MAX_CODE_LENGTH = 64;
 export const PHONE_MEDIA_QUERY = '(pointer: coarse)';
 /** A white-reference calibration is only good for the light it was made in: it lapses after this long (10 minutes). */
 export const CALIBRATION_TTL_MS = 10 * 60 * 1000;
+/** Match screen tabs in display order; Scan pot is first and selected by default. */
+export const MATCH_MODES = ['scan', 'read', 'measure'] as const;
+export type MatchMode = (typeof MATCH_MODES)[number];
+export const DEFAULT_MATCH_MODE: MatchMode = 'scan';

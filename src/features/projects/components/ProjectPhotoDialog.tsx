@@ -156,7 +156,10 @@ export function ProjectPhotoDialog({
         >
           {photo && (
             <>
-              <header className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
+              <header
+                className="flex shrink-0 items-center justify-between gap-2 border-b pt-[calc(env(safe-area-inset-top)+0.5rem)] pr-[calc(env(safe-area-inset-right)+0.75rem)] pb-2 pl-[calc(env(safe-area-inset-left)+0.75rem)]"
+                data-testid="project-photo-dialog-header"
+              >
                 <DialogTitle className="truncate font-heading text-base font-semibold">
                   {t('dialogTitle', { number: photoIndex + 1, total: project.photos.length })}
                 </DialogTitle>
@@ -167,7 +170,7 @@ export function ProjectPhotoDialog({
                         <Button
                           type="button"
                           variant="ghost"
-                          className="min-h-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          className="min-h-10 min-w-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
                           data-testid="delete-photo"
                         />
                       }
@@ -213,7 +216,10 @@ export function ProjectPhotoDialog({
               </header>
 
               <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-                <div className="h-[46dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1">
+                <div
+                  className="h-[46dvh] shrink-0 bg-muted/40 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] lg:h-auto lg:min-w-0 lg:flex-1"
+                  data-testid="project-photo-dialog-stage"
+                >
                   <PhotoColorCanvas
                     key={photo.id}
                     projectId={project.id}
@@ -226,7 +232,10 @@ export function ProjectPhotoDialog({
                     onKeepCurrent={handleKeepColor}
                   />
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto border-t lg:w-96 lg:flex-none lg:border-t-0 lg:border-l xl:w-[26rem]">
+                <div
+                  className="min-h-0 flex-1 overflow-y-auto border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:w-96 lg:flex-none lg:border-t-0 lg:border-l xl:w-[26rem]"
+                  data-testid="project-photo-dialog-panel"
+                >
                   <PhotoColorsPanel
                     project={project}
                     photo={photo}

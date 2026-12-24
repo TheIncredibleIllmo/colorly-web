@@ -1,4 +1,4 @@
-const CACHE_NAME = 'colorly-shell-v1';
+const CACHE_NAME = 'colorly-shell-v2';
 const STATIC_ASSETS = [
   '/manifest.webmanifest',
   '/favicon.ico',
