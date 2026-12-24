@@ -111,7 +111,7 @@ export function ShoppingListView() {
 
       {list.isPending ? (
         <div className="flex flex-col gap-2" data-testid="shopping-list-loading">
-          {Array.from({ length: SHOPPING_LIST_SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-16" />)}
+          {Array.from({ length: SHOPPING_LIST_SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-20 rounded-xl" />)}
         </div>
       ) : items.length === 0 && !list.isError ? (
         <div className="flex flex-col items-center gap-3 py-8 text-center" data-testid="shopping-list-empty">
@@ -158,7 +158,7 @@ export function ShoppingListView() {
                     )}
                   </span>
                 </button>
-                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pl-11 sm:pl-0">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                   <QuantityStepper
                     name={name}
                     quantity={item.quantity}

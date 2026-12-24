@@ -96,7 +96,7 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
       {data.predictedHex && (
         <div className="flex flex-wrap items-center gap-4 rounded-lg border p-3" data-testid="estimated-mix">
           <div className="flex items-center gap-3">
-            <Swatch hex={data.predictedHex} size="3.5rem" label={data.predictedHex} />
+            <Swatch hex={data.predictedHex} size="lg" label={data.predictedHex} />
             <div className="flex flex-col">
               <span className="text-sm font-medium">{t('estimatedMix')}</span>
               <span className="text-xs text-muted-foreground tabular-nums">{data.predictedHex}</span>
@@ -105,7 +105,7 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
           {ingredients.length > 0 && (
             <div className="flex items-center gap-1.5" aria-hidden>
               {ingredients.map((ingredient) => (
-                <Swatch key={ingredient.paintId} hex={ingredient.paint.hexCode} size="1.5rem" />
+                <Swatch key={ingredient.paintId} hex={ingredient.paint.hexCode} size="sm" />
               ))}
             </div>
           )}
@@ -125,7 +125,7 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
       <ol className="flex flex-col gap-2">
         {ingredients.map((ingredient) => (
           <li key={ingredient.paintId} className="flex items-center gap-3 rounded-lg border p-2" data-testid="recipe-ingredient">
-            <Swatch hex={ingredient.paint.hexCode} size="1.75rem" />
+            <Swatch hex={ingredient.paint.hexCode} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{paintName(ingredient.paint, locale)}</span>
               <span className="block text-xs text-muted-foreground">{ingredient.paint.brand}</span>
@@ -223,16 +223,18 @@ export function RecipeDetailView({ recipeId }: { recipeId: number }) {
               </p>
               <ol className="flex flex-col gap-2">
                 {convert.data.ingredients.map((row) => (
-                  <li key={row.order} className="flex items-center gap-2 text-sm" data-testid="converted-row">
-                    <Swatch hex={row.originalPaint.hexCode} size="1.25rem" />
-                    <span className="min-w-0 flex-1 truncate">{paintName(row.originalPaint, locale)}</span>
+                  <li key={row.order} className="flex flex-wrap items-center gap-2 text-sm" data-testid="converted-row">
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <Swatch hex={row.originalPaint.hexCode} />
+                      <span className="min-w-0 flex-1 truncate">{paintName(row.originalPaint, locale)}</span>
+                    </span>
                     <span aria-hidden>→</span>
                     {row.equivalentPaint ? (
-                      <>
-                        <Swatch hex={row.equivalentPaint.hexCode} size="1.25rem" />
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        <Swatch hex={row.equivalentPaint.hexCode} />
                         <span className="min-w-0 flex-1 truncate">{row.equivalentPaint.name}</span>
-                        <span className="text-xs text-muted-foreground">{t('confidence', { value: row.confidence ?? 0 })}</span>
-                      </>
+                        <span className="shrink-0 text-xs text-muted-foreground">{t('confidence', { value: row.confidence ?? 0 })}</span>
+                      </span>
                     ) : (
                       <span className="flex-1 text-muted-foreground">{t('noEquivalent')}</span>
                     )}

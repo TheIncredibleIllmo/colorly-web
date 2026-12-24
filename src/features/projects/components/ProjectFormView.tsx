@@ -302,7 +302,7 @@ export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: nu
                                 className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5"
                                 data-testid="step-selected-paint"
                               >
-                                <Swatch hex={paint.hexCode} size="1.25rem" />
+                                <Swatch hex={paint.hexCode} />
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate text-sm font-medium">{paint.name}</span>
                                   {paint.subtitle && (

@@ -51,6 +51,14 @@ describe('PaintDetailDialog toggles', () => {
     status = 'authenticated';
   });
 
+  it('renders the paint color as a full-width 7rem band with an accessible label', async () => {
+    renderWithIntl(dialog({}));
+
+    const band = await screen.findByRole('img', { name: '#112244' });
+    expect(band).toHaveClass('h-28', 'w-full', 'rounded-xl', 'border');
+    expect(band).toHaveStyle({ backgroundColor: '#112244' });
+  });
+
   it('shows the heart and the box with the marks the list has', async () => {
     renderWithIntl(dialog({ marks: marks(true, false) }));
 

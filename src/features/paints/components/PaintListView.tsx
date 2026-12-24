@@ -74,7 +74,7 @@ export function PaintListView() {
 
       {paints.isPending ? (
         <div className="flex flex-col gap-2">
-          {Array.from({ length: PAINT_LIST_SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-14" />)}
+          {Array.from({ length: PAINT_LIST_SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-24 rounded-xl" />)}
         </div>
       ) : items.length === 0 && !paints.isError ? (
         <p className="py-8 text-center text-muted-foreground">{t('noResults')}</p>

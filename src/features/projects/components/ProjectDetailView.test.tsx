@@ -27,6 +27,7 @@ const sampleProject = (): Project => ({
   notes: 'Sub-assemblies first',
   createdAt: '2026-12-01T10:00:00Z',
   updatedAt: null,
+  photos: [],
   steps: [
     {
       stage: 'Basecoat',

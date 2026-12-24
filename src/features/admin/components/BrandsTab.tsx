@@ -111,8 +111,10 @@ export function BrandsTab() {
             <TableRow key={brand.id} data-testid="brand-row">
               <TableCell>
                 {brand.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- a small logo from the API's storage
-                  <img src={mediaUrl(brand.logoUrl)} alt="" className="size-8 rounded object-contain" />
+                  <span className="inline-flex h-12 max-w-24 items-center justify-center rounded-md border bg-white p-1.5" data-testid="admin-brand-logo">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a small logo from the API's storage */}
+                    <img src={mediaUrl(brand.logoUrl)} alt="" className="max-h-full max-w-full object-contain" />
+                  </span>
                 ) : '—'}
               </TableCell>
               <TableCell className="font-medium">{brand.name}</TableCell>

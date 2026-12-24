@@ -36,7 +36,7 @@ export function BrandsView() {
       {brands.isError && <LoadError onRetry={() => brands.refetch()} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {brands.isPending
-          ? Array.from({ length: BRAND_GRID_SKELETON_TILES }, (_, index) => <Skeleton key={index} className="h-32 rounded-xl" />)
+          ? Array.from({ length: BRAND_GRID_SKELETON_TILES }, (_, index) => <Skeleton key={index} className="h-44 rounded-xl" />)
           : shown?.map((brand) => (
               // The next level is fetched as soon as the visitor points at a tile.
               <BrandTile key={brand.id} brand={brand} onIntent={() => queryClient.prefetchQuery(exploreBrandOptions(brand.id))} />

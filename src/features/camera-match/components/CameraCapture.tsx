@@ -135,7 +135,7 @@ export function CameraCapture() {
 
       {measured && (
         <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="measured-color">
-          <Swatch hex={hexOf(measured)} size="1.25rem" />
+          <Swatch hex={hexOf(measured)} size="sm" />
           <span>{t('measured', { hex: hexOf(measured) })}</span>
         </div>
       )}

@@ -103,10 +103,10 @@ function CombinePaintsPanel() {
             {paints.map((paint) => (
               <li
                 key={paint.paintId}
-                className="flex items-center gap-2 rounded-lg border px-2.5 py-2"
+                className="flex items-center gap-3 rounded-lg border px-2.5 py-2"
                 data-testid="mix-paint-row"
               >
-                <Swatch hex={paint.hexCode} size="1.5rem" />
+                <Swatch hex={paint.hexCode} />
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{paint.name}</span>
                   {paint.subtitle && (
@@ -186,9 +186,9 @@ function CombinePaintsPanel() {
 
       {ready && mix.isPending && !mix.data && (
         <div className="flex flex-col gap-3" data-testid="mix-loading">
-          <Skeleton className="h-28 rounded-lg" />
-          <Skeleton className="h-14" />
-          <Skeleton className="h-14" />
+          <Skeleton className="h-32 rounded-lg" />
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
         </div>
       )}
 
@@ -199,7 +199,7 @@ function CombinePaintsPanel() {
         >
           <div className="flex flex-col gap-3 rounded-lg border p-4">
             <div className="flex items-center gap-4">
-              <Swatch hex={mix.data.hexCode} size="4.5rem" label={mix.data.hexCode} />
+              <Swatch hex={mix.data.hexCode} size="lg" label={mix.data.hexCode} />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-lg font-semibold tabular-nums" data-testid="mix-result-hex">
@@ -318,7 +318,7 @@ function ReachColorPanel({ initialHex }: { initialHex: string | null }) {
       {normalizedHex && targetRgb ? (
         <div className="flex flex-col gap-1" data-testid="mix-reach-target">
           <div className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
-            <Swatch hex={normalizedHex} size="2.25rem" label={normalizedHex} />
+            <Swatch hex={normalizedHex} label={normalizedHex} />
             <div className="min-w-0 flex-1">
               <span className="block font-mono text-sm font-medium tabular-nums" data-testid="mix-reach-target-hex">
                 {normalizedHex}

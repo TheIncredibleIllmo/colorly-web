@@ -20,14 +20,14 @@ export function PaintRow({ paint, onOpen, meta, actions }: { paint: PaintRowData
   const hasTags = Boolean(paint.finish) || paint.isDiscontinued || meta !== undefined;
 
   return (
-    <li className="flex items-center border-b" data-testid="paint-row" data-paint-id={paint.id}>
+    <li className="flex items-center border-b py-2" data-testid="paint-row" data-paint-id={paint.id}>
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl pr-2 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
         onClick={() => onOpen(paint.id)}
       >
-        <Swatch hex={paint.hexCode} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Swatch hex={paint.hexCode} size="row" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
           <span className="line-clamp-2 break-words font-medium">{name}</span>
           <span className="line-clamp-2 break-words text-sm text-muted-foreground">{paintSubtitle(paint)}</span>
           {hasTags && (

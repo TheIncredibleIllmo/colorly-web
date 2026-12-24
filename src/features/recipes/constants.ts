@@ -10,8 +10,10 @@ export const RATIO_STEP = 0.05;
 export const RECIPE_PAGE_SIZE = 20;
 /** How many paints the ingredient picker lists for a search. */
 export const PICKER_RESULT_COUNT = 8;
-/** Swatch dots a recipe card shows at most. */
+/** Swatch colors a recipe card shows at most before summarizing the rest as "+N". */
 export const CARD_SWATCH_COUNT = 6;
+/** Skeleton cards shown while the recipes list loads. */
+export const RECIPE_SKELETON_COUNT = 3;
 /** Dimensions of the exported recipe picture (4:5 portrait PNG). */
 export const RECIPE_CARD_WIDTH = 1080;
 export const RECIPE_CARD_HEIGHT = 1350;

@@ -426,7 +426,7 @@ export function PaintsTab() {
               </TableCell>
               <TableCell className="whitespace-nowrap" data-testid="admin-paint-code">{paint.brandCode ?? '—'}</TableCell>
               <TableCell className="whitespace-nowrap" data-testid="admin-paint-barcode">{paint.barcode ?? '—'}</TableCell>
-              <TableCell><span className="inline-flex items-center gap-2"><Swatch hex={paint.hexCode} size="1rem" />{paint.hexCode ?? '—'}</span></TableCell>
+              <TableCell><span className="inline-flex items-center gap-2"><Swatch hex={paint.hexCode} size="compact" />{paint.hexCode ?? '—'}</span></TableCell>
               <TableCell className="whitespace-nowrap text-muted-foreground" data-testid="admin-paint-uploaded">
                 {paint.createdAt ? format.dateTime(new Date(paint.createdAt), { dateStyle: 'medium', timeStyle: 'short' }) : '—'}
               </TableCell>

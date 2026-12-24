@@ -48,11 +48,11 @@ export function PaintPicker({ onPick }: { onPick: (paint: PaintRowData) => void 
       <Input type="search" aria-label={t('findPaint')} placeholder={t('findPaint')} maxLength={MAX_SEARCH_LENGTH} value={text} onChange={(event) => setText(event.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" data-testid="picker-search" />
       {wanted && source.isSuccess && paints.length === 0 && <p className="text-sm text-muted-foreground" data-testid="picker-empty">{scope === 'all' ? t('noPaints') : t(`noPaintsIn.${scope}`)}</p>}
       {paints.length > 0 && (
-        <ul className="max-h-56 overflow-auto rounded-lg border">
+        <ul className="max-h-72 overflow-auto rounded-lg border">
           {paints.map((paint) => (
             <li key={paint.id}>
-              <button type="button" className="flex w-full items-center gap-2 px-2 py-2 text-left hover:bg-muted/50" onClick={() => { onPick(paint); setText(''); }} data-testid="picker-option">
-                <Swatch hex={paint.hexCode} size="1.25rem" />
+              <button type="button" className="flex w-full items-center gap-3 px-2 py-2 text-left hover:bg-muted/50" onClick={() => { onPick(paint); setText(''); }} data-testid="picker-option">
+                <Swatch hex={paint.hexCode} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium">{paintName(paint, locale)}</span>
                   <span className="text-xs text-muted-foreground">{paintSubtitle(paint)}</span>

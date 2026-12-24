@@ -142,7 +142,7 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
                               className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                               data-testid="step-paint-button"
                             >
-                              <Swatch hex={paint.hexCode ?? null} size="1.5rem" />
+                              <Swatch hex={paint.hexCode ?? null} />
                               <span className="min-w-0">
                                 <span className={`block truncate text-sm font-medium ${step.isDone ? 'text-muted-foreground line-through' : ''}`}>
                                   {paintName({ name: paint.name, nameEs: paint.nameEs ?? null }, locale)}

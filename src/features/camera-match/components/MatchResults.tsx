@@ -24,7 +24,7 @@ export function MatchResults({ matches, pending, measured }: { matches?: PaintMa
   if (pending)
     return (
       <div className="flex flex-col gap-2" data-testid="match-loading">
-        {Array.from({ length: MATCH_RESULT_COUNT }, (_, index) => <Skeleton key={index} className="h-14" />)}
+        {Array.from({ length: MATCH_RESULT_COUNT }, (_, index) => <Skeleton key={index} className="h-24 rounded-xl" />)}
       </div>
     );
   if (!matches) return null;
@@ -36,21 +36,23 @@ export function MatchResults({ matches, pending, measured }: { matches?: PaintMa
       ) : (
         <ol className="flex flex-col" aria-label={t('results')} data-testid="match-results">
           {matches.map((match) => (
-            <li key={match.paintId} className="flex items-center border-b" data-testid="match-row">
+            <li key={match.paintId} className="flex items-center border-b py-2" data-testid="match-row">
               <button
                 type="button"
-                className="flex min-w-0 flex-1 items-center gap-3 px-2 py-3 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl pr-2 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
                 onClick={() => setOpenPaintId(match.paintId)}
                 data-testid="match-open"
               >
-                <Swatch hex={match.hexCode} />
-                <span className="flex min-w-0 flex-1 flex-col">
+                <Swatch hex={match.hexCode} size="row" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
                   <span className="line-clamp-2 break-words font-medium">{match.name}</span>
                   <span className="line-clamp-2 break-words text-sm text-muted-foreground">{[match.brand, match.category].filter(Boolean).join(' · ')}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Badge variant="info" data-testid="match-confidence">{t('confidence', { percent: Math.round(match.confidence) })}</Badge>
+                    {match.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
+                    <PaintMarks inExistences={match.inExistences} isFavorite={match.isFavorite} />
+                  </span>
                 </span>
-                <PaintMarks inExistences={match.inExistences} isFavorite={match.isFavorite} />
-                {match.isDiscontinued && <Badge variant="warning">{t('discontinued')}</Badge>}
-                <Badge variant="info" data-testid="match-confidence">{t('confidence', { percent: Math.round(match.confidence) })}</Badge>
               </button>
               <Button
                 variant="ghost"

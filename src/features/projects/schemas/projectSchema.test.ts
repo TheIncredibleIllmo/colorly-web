@@ -140,6 +140,7 @@ describe('project request and form mapping', () => {
       notes: null,
       createdAt: '2026-12-01T00:00:00Z',
       updatedAt: null,
+      photos: [],
       steps: [
         {
           stage: 'Basecoat',
@@ -207,6 +208,7 @@ describe('project request and form mapping', () => {
       notes: 'Big model',
       createdAt: '2026-12-01T00:00:00Z',
       updatedAt: null,
+      photos: [],
       steps: [
         {
           stage: 'Primer',
