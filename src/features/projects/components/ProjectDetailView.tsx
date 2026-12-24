@@ -147,11 +147,11 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
                             >
                               <Swatch hex={paint.hexCode ?? null} />
                               <span className="min-w-0">
-                                <span className={`block truncate text-sm font-medium ${step.isDone ? 'text-muted-foreground line-through' : ''}`}>
+                                <span className={`line-clamp-2 break-words text-sm font-medium ${step.isDone ? 'text-muted-foreground line-through' : ''}`}>
                                   {paintName({ name: paint.name, nameEs: paint.nameEs ?? null }, locale)}
                                 </span>
                                 {paintSubtitle && (
-                                  <span className="block truncate text-xs text-muted-foreground">{paintSubtitle}</span>
+                                  <span className="line-clamp-2 break-words text-xs text-muted-foreground">{paintSubtitle}</span>
                                 )}
                               </span>
                             </button>

@@ -133,7 +133,7 @@ export function ColorWheelView() {
         <h1 className="font-heading text-lg font-semibold">{t('title')}</h1>
       </div>
 
-      {/* Stacked on phones; on desktop the wheel and controls stay sticky on the left while the palette scrolls. */}
+      {/* Stacked on phones; on desktop the color and the wheel stay on the left, and the harmony is next to its palette. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
         <div className="flex flex-col gap-5 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:max-h-[calc(100dvh-var(--header-height)-2rem)] lg:overflow-y-auto lg:pr-1">
           <BaseColorCard
@@ -179,7 +179,9 @@ export function ColorWheelView() {
               data-testid="wheel-brightness-slider"
             />
           </div>
+        </div>
 
+        <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium">{t('harmonyLabel')}</span>
             <ToggleGroup
@@ -206,19 +208,19 @@ export function ColorWheelView() {
               {t(`harmonies.${harmony}.description`)}
             </p>
           </div>
-        </div>
 
-        <PaletteSection
-          palette={palette}
-          matchesData={matchesQuery.data}
-          isPending={matchesQuery.isPending}
-          isPlaceholderData={matchesQuery.isPlaceholderData}
-          isError={matchesQuery.isError}
-          error={matchesQuery.error}
-          ownedOnly={ownedOnly}
-          onOwnedOnlyChange={setOwnedOnly}
-          onRetry={() => matchesQuery.refetch()}
-        />
+          <PaletteSection
+            palette={palette}
+            matchesData={matchesQuery.data}
+            isPending={matchesQuery.isPending}
+            isPlaceholderData={matchesQuery.isPlaceholderData}
+            isError={matchesQuery.isError}
+            error={matchesQuery.error}
+            ownedOnly={ownedOnly}
+            onOwnedOnlyChange={setOwnedOnly}
+            onRetry={() => matchesQuery.refetch()}
+          />
+        </div>
       </div>
     </section>
   );

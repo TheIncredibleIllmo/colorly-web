@@ -123,7 +123,7 @@ export function BaseColorCard({
         <Button
           type="button"
           variant="outline"
-          className="min-h-10 shrink-0"
+          className="min-h-10 shrink-0 grow sm:grow-0"
           onClick={() => {
             setNoColorError(false);
             setPickerOpen(true);
