@@ -22,6 +22,8 @@
     "themeToLight": "Switch to light theme",
     "language": "Language",
     "match": "Match",
+    "colorWheel": "Color wheel",
+    "matchViews": "Match and color wheel",
     "recipes": "Recipes",
     "projects": "Projects",
     "mix": "Mix",
@@ -747,5 +749,74 @@
       "existences": "Existences ({count})",
       "favorites": "Favorites ({count})"
     }
+  },
+  "wheel": {
+    "title": "Color wheel",
+    "baseColor": "Base color",
+    "hexLabel": "Base color (hex)",
+    "hexPlaceholder": "#RRGGBB",
+    "hexInvalid": "Enter a 6-digit hex color like #9A1115.",
+    "pickColor": "Pick base color",
+    "choosePaint": "Choose a paint",
+    "choosePaintTitle": "Choose a paint",
+    "noColorPaint": "Clear paints have no color and cannot be used on the wheel.",
+    "wheelLabel": "Painter's color wheel",
+    "wheelSliderLabel": "Base color on the wheel",
+    "wheelValueText": "{hex}, angle {angle} degrees, saturation {saturation}%",
+    "brightness": "Brightness",
+    "brightnessValue": "{percent}%",
+    "harmonyLabel": "Harmony",
+    "harmonies": {
+      "complementary": {
+        "name": "Complementary",
+        "description": "Two opposite colors: strong contrast, good for a focal point."
+      },
+      "splitComplementary": {
+        "name": "Split complementary",
+        "description": "One base and the two colors next to its opposite: vivid contrast that is easier to balance."
+      },
+      "analogous": {
+        "name": "Analogous",
+        "description": "Neighboring colors on the wheel: smooth transitions and a natural feel."
+      },
+      "triadic": {
+        "name": "Triadic",
+        "description": "Three evenly spaced colors: lively and balanced when one leads and two accent."
+      },
+      "tetradic": {
+        "name": "Tetradic",
+        "description": "Two opposite pairs: rich variety for armies or detailed models."
+      },
+      "shades": {
+        "name": "Shades",
+        "description": "From deep shadow to highlight of the same hue: ready for layering and glazing."
+      }
+    },
+    "roles": {
+      "base": "Base",
+      "complementary": "Complementary",
+      "accent": "Accent",
+      "neighbor": "Neighbor",
+      "deepShadow": "Deep shadow",
+      "shadow": "Shadow",
+      "light": "Light",
+      "highlight": "Highlight"
+    },
+    "paletteTitle": "Palette",
+    "copyHexLabel": "Copy {role} color {hex}",
+    "copiedHex": "Copied {hex}.",
+    "copyError": "Could not copy the color. Try again.",
+    "ownedOnly": "Only paints I own",
+    "ownedEmpty": "None of your Existences match this palette yet.",
+    "showAllPaints": "Show all paints",
+    "groupEmpty": "No matching paints found.",
+    "groupOwnedEmpty": "None of your Existences match this color.",
+    "confidence": "{percent}% match",
+    "discontinued": "Discontinued",
+    "choosePaintForRole": "Choose {name} for {role}",
+    "paintsForRole": "Closest paints for {role}",
+    "newProject": "New project with these paints",
+    "openInWheel": "Open in color wheel",
+    "rateLimit": "Too many requests. Wait a moment and try again."
   }
 }

@@ -274,6 +274,7 @@ describe('PaintDetailDialog shopping list and harmonies', () => {
 
     await userEvent.click(screen.getByTestId('harmonies-toggle'));
     await waitFor(() => expect(get).toHaveBeenCalledWith('/paints/7/harmonies', expect.objectContaining({ params: undefined })));
+    expect(screen.getByTestId('harmonies-open-wheel')).toHaveAttribute('href', '/match/wheel?hex=112244');
     expect(await screen.findByText('Shadow')).toBeInTheDocument();
     expect(screen.getByText('Highlight')).toBeInTheDocument();
     expect(screen.getByTestId('harmony-row')).toHaveTextContent('Night Lords Blue · Citadel');
@@ -299,5 +300,6 @@ describe('PaintDetailDialog shopping list and harmonies', () => {
 
     await waitFor(() => expect(get).toHaveBeenCalledWith('/paints/7/harmonies', expect.objectContaining({ params: undefined })));
     expect(screen.queryByTestId('harmonies-owned-switch')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('harmonies-open-wheel')).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { FlaskConicalIcon, LoaderCircleIcon, MinusIcon, PlusIcon, XIcon } from 'lucide-react';
+import { ApertureIcon, FlaskConicalIcon, LoaderCircleIcon, MinusIcon, PlusIcon, XIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { MIX_HEX_PARAM, recipeNewWithMixRoute } from '@/config/routes';
+import { colorWheelRoute, MIX_HEX_PARAM, recipeNewWithMixRoute } from '@/config/routes';
 import { MatchResults } from '@/features/camera-match/components/MatchResults';
 import { MixSuggestionsSection } from '@/features/camera-match/components/MixSuggestionsSection';
 import { normalizeHex, parseHex } from '@/features/camera-match/lib/hexCode';
@@ -43,6 +43,7 @@ type SelectedMixPaint = {
 /** Combine 2 to 6 paints with drop counts, see the estimated mixed color and closest catalog paints, or save as a recipe. */
 function CombinePaintsPanel() {
   const t = useTranslations('mix');
+  const tw = useTranslations('wheel');
   const locale = useLocale();
   const [paints, setPaints] = useState<SelectedMixPaint[]>([]);
   const [notice, setNotice] = useState<'duplicate' | 'noColor' | null>(null);
@@ -214,17 +215,30 @@ function CombinePaintsPanel() {
                 </p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="self-start"
-              nativeButton={false}
-              render={<Link href={recipeHref} />}
-              data-testid="mix-combine-save-recipe"
-            >
-              <FlaskConicalIcon data-icon="inline-start" aria-hidden />
-              {t('saveAsRecipe')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10"
+                nativeButton={false}
+                render={<Link href={recipeHref} />}
+                data-testid="mix-combine-save-recipe"
+              >
+                <FlaskConicalIcon data-icon="inline-start" aria-hidden />
+                {t('saveAsRecipe')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10"
+                nativeButton={false}
+                render={<Link href={colorWheelRoute(mix.data.hexCode)} />}
+                data-testid="mix-result-open-wheel"
+              >
+                <ApertureIcon data-icon="inline-start" aria-hidden />
+                {tw('openInWheel')}
+              </Button>
+            </div>
           </div>
 
           {mix.isError && <LoadError onRetry={() => mix.refetch()} />}

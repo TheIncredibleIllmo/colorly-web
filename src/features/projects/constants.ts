@@ -4,6 +4,7 @@ export const MAX_PROJECT_NAME_LENGTH = 128;
 export const MAX_PROJECT_NOTES_LENGTH = 1024;
 export const MAX_PROJECT_STEPS = 50;
 export const MAX_STEP_PAINTS = 6;
+export const MAX_PREFILL_PROJECT_PAINTS = 12;
 export const MAX_STEP_NOTE_LENGTH = 512;
 export const MAX_PROJECTS_PER_USER = 100;
 

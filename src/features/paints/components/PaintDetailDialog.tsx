@@ -1,7 +1,7 @@
 'use client';
 
 import { isAxiosError } from 'axios';
-import { ArrowLeftIcon, ChevronDownIcon, FlaskConicalIcon, PaletteIcon, ShoppingCartIcon } from 'lucide-react';
+import { ApertureIcon, ArrowLeftIcon, ChevronDownIcon, FlaskConicalIcon, PaletteIcon, ShoppingCartIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { mixWithHexRoute, recipeNewWithPaintRoute, ROUTES } from '@/config/routes';
+import { colorWheelRoute, mixWithHexRoute, recipeNewWithPaintRoute, ROUTES } from '@/config/routes';
 import { QuantityStepper } from '@/features/inventory/components/QuantityStepper';
 import { useAddToShoppingList } from '@/features/shopping-list/api/useShoppingList';
 import { Link } from '@/i18n/navigation';
@@ -153,14 +153,16 @@ function SimilarInOtherBrands({ matches, hasColor, onSelect }: {
  * "Shadow, highlight and contrast": collapsed until opened so GET /paints/{id}/harmonies is only called on demand.
  * Signed-in painters can filter to paints they already own.
  */
-function PaintHarmoniesSection({ paintId, hasColor, onSelect }: {
+function PaintHarmoniesSection({ paintId, hexCode, onSelect }: {
   paintId: number;
-  hasColor: boolean;
+  hexCode?: string | null;
   onSelect: (paintId: number) => void;
 }) {
   const t = useTranslations('paints');
+  const tw = useTranslations('wheel');
   const { status } = useSession();
   const signedIn = status === 'authenticated';
+  const hasColor = Boolean(hexCode);
   const [open, setOpen] = useState(false);
   const [ownedOnly, setOwnedOnly] = useState(false);
   const effectiveOwned = signedIn && ownedOnly;
@@ -181,14 +183,28 @@ function PaintHarmoniesSection({ paintId, hasColor, onSelect }: {
       {open && (
         <div className="mt-3 flex flex-col gap-3" data-testid="harmonies-list">
           {signedIn && (
-            <label className="flex items-center gap-2 text-sm">
-              <Switch
-                checked={ownedOnly}
-                onCheckedChange={(checked) => setOwnedOnly(checked)}
-                data-testid="harmonies-owned-switch"
-              />
-              <span>{t('detail.harmoniesOwnedOnly')}</span>
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={ownedOnly}
+                  onCheckedChange={(checked) => setOwnedOnly(checked)}
+                  data-testid="harmonies-owned-switch"
+                />
+                <span>{t('detail.harmoniesOwnedOnly')}</span>
+              </label>
+              {hexCode && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link href={colorWheelRoute(hexCode)} />}
+                  data-testid="harmonies-open-wheel"
+                >
+                  <ApertureIcon data-icon="inline-start" aria-hidden />
+                  {tw('openInWheel')}
+                </Button>
+              )}
+            </div>
           )}
           {harmonies.isError && (
             rateLimited ? (
@@ -394,7 +410,7 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
             <PaintHarmoniesSection
               key={`harmonies-${paint.id}`}
               paintId={paint.id}
-              hasColor={Boolean(paint.hexCode)}
+              hexCode={paint.hexCode}
               onSelect={(nextId) => setHistory((previous) => [...previous, nextId])}
             />
           </div>

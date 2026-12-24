@@ -12,6 +12,9 @@ const frames = vi.hoisted(() => ({ reference: [0, 0, 0, 255] as number[], color:
 // jsdom plays no video: the screen only needs to see one with a picture.
 Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { get: () => 640 });
 const videoRef = vi.hoisted(() => ({ current: null as HTMLVideoElement | null }));
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a>,
+}));
 vi.mock('../hooks/useCamera', () => ({ useCamera: () => ({ videoRef, status: 'ready' }) }));
 vi.mock('../api/useMatchColor', () => ({ useMatchColor: () => ({ mutate, isPending: false, isError: false, data: answer.data }) }));
 vi.mock('./MatchResults', () => ({ MatchResults: () => null }));
@@ -67,6 +70,7 @@ describe('CameraCapture calibration', () => {
     renderWithIntl(<CameraCapture />);
     await userEvent.click(screen.getByTestId('capture-button'));
     expect(mutate.mock.lastCall![0]).toEqual({ r: 200, g: 180, b: 130 });
+    expect(screen.getByTestId('measured-open-wheel')).toHaveAttribute('href', '/match/wheel?hex=C8B482');
 
     frames.reference = whiteCard(250, 230, 190); // a warm light
     await userEvent.click(screen.getByTestId('calibrate-button'));

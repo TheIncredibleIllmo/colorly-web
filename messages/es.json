@@ -22,6 +22,8 @@
     "themeToLight": "Cambiar al tema claro",
     "language": "Idioma",
     "match": "Identificar",
+    "colorWheel": "Rueda de color",
+    "matchViews": "Identificar y rueda de color",
     "recipes": "Recetas",
     "projects": "Proyectos",
     "mix": "Mezclar",
@@ -747,5 +749,74 @@
       "existences": "Existencias ({count})",
       "favorites": "Favoritos ({count})"
     }
+  },
+  "wheel": {
+    "title": "Rueda de color",
+    "baseColor": "Color base",
+    "hexLabel": "Color base (hex)",
+    "hexPlaceholder": "#RRGGBB",
+    "hexInvalid": "Escribe un color hex de 6 dígitos como #9A1115.",
+    "pickColor": "Elegir color base",
+    "choosePaint": "Elegir una pintura",
+    "choosePaintTitle": "Elegir una pintura",
+    "noColorPaint": "Las pinturas transparentes no tienen color y no se pueden usar en la rueda.",
+    "wheelLabel": "Rueda de color de pintor",
+    "wheelSliderLabel": "Color base en la rueda",
+    "wheelValueText": "{hex}, ángulo {angle} grados, saturación {saturation}%",
+    "brightness": "Brillo",
+    "brightnessValue": "{percent}%",
+    "harmonyLabel": "Armonía",
+    "harmonies": {
+      "complementary": {
+        "name": "Complementarios",
+        "description": "Dos colores opuestos: contraste fuerte, ideal para un punto focal."
+      },
+      "splitComplementary": {
+        "name": "Complementarios divididos",
+        "description": "Un color base y los dos vecinos de su opuesto: contraste vivo y más fácil de equilibrar."
+      },
+      "analogous": {
+        "name": "Análogos",
+        "description": "Colores vecinos en la rueda: transiciones suaves y aspecto natural."
+      },
+      "triadic": {
+        "name": "Triádicos",
+        "description": "Tres colores equidistantes: vivos y equilibrados cuando uno domina y dos acentúan."
+      },
+      "tetradic": {
+        "name": "Tetrádicos",
+        "description": "Dos pares opuestos: mucha variedad para ejércitos o miniaturas con mucho detalle."
+      },
+      "shades": {
+        "name": "Tonos",
+        "description": "De sombra profunda a luz del mismo tono: listo para capas y veladuras."
+      }
+    },
+    "roles": {
+      "base": "Base",
+      "complementary": "Complementario",
+      "accent": "Acento",
+      "neighbor": "Vecino",
+      "deepShadow": "Sombra profunda",
+      "shadow": "Sombra",
+      "light": "Luz",
+      "highlight": "Brillo"
+    },
+    "paletteTitle": "Paleta",
+    "copyHexLabel": "Copiar color {role} {hex}",
+    "copiedHex": "Copiado {hex}.",
+    "copyError": "No se pudo copiar el color. Inténtalo de nuevo.",
+    "ownedOnly": "Solo pinturas que tengo",
+    "ownedEmpty": "Ninguna pintura de tus Existencias coincide todavía con esta paleta.",
+    "showAllPaints": "Ver todas las pinturas",
+    "groupEmpty": "No se encontraron pinturas parecidas.",
+    "groupOwnedEmpty": "Ninguna pintura de tus Existencias coincide con este color.",
+    "confidence": "{percent}% de coincidencia",
+    "discontinued": "Descatalogada",
+    "choosePaintForRole": "Elegir {name} para {role}",
+    "paintsForRole": "Pinturas más cercanas para {role}",
+    "newProject": "Nuevo proyecto con estas pinturas",
+    "openInWheel": "Abrir en la rueda de color",
+    "rateLimit": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo."
   }
 }

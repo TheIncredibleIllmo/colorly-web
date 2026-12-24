@@ -8,6 +8,8 @@ import {
 } from '../constants';
 import {
   emptyProjectStep,
+  paintsToInitialProjectForm,
+  parsePrefillProjectPaintIds,
   projectProgress,
   projectSchema,
   projectToForm,
@@ -250,5 +252,29 @@ describe('project request and form mapping', () => {
     expect(projectProgress(7, 3)).toBe(43);
     expect(projectProgress(5, 5)).toBe(100);
     expect(projectProgress(4, 9)).toBe(100);
+  });
+
+  it('parses up to 12 positive unique paint ids from ?paints= and ignores non-positive entries', () => {
+    expect(parsePrefillProjectPaintIds(null)).toEqual([]);
+    expect(parsePrefillProjectPaintIds('')).toEqual([]);
+    expect(parsePrefillProjectPaintIds('abc,0,-5,1.5, 4 ,4,9')).toEqual([4, 9]);
+    const fifteen = Array.from({ length: 15 }, (_, index) => index + 1).join(',');
+    expect(parsePrefillProjectPaintIds(fifteen)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it('builds initial project steps with Basecoat first and Layer for the rest, leaving name empty', () => {
+    const form = paintsToInitialProjectForm(
+      [
+        { id: 1, brandId: 1, brand: 'Vallejo', name: 'Red', nameEs: 'Rojo', brandCode: '70.926', hexCode: '#AA1111', isDiscontinued: false },
+        { id: 2, brandId: 1, brand: 'Vallejo', name: 'Green', nameEs: 'Verde', brandCode: '70.970', hexCode: '#118833', isDiscontinued: false },
+      ],
+      'es',
+    );
+    expect(form.name).toBe('');
+    expect(form.notes).toBe('');
+    expect(form.steps.map((step) => [step.stage, step.paints[0].name])).toEqual([
+      ['Basecoat', 'Rojo'],
+      ['Layer', 'Verde'],
+    ]);
   });
 });
