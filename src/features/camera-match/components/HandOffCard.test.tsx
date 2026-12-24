@@ -20,4 +20,16 @@ describe('HandOffCard', () => {
 
     expect(screen.getByTestId('match-qr')).toHaveAttribute('aria-label', expect.stringContaining('https://colorly-demo.example.dev/en/match'));
   });
+
+  it('keeps a non-default mode in the QR code URL and omits ?mode= for the default scan mode', () => {
+    const { unmount } = renderWithIntl(<HandOffCard mode="measure" />);
+    expect(screen.getByTestId('match-qr')).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining(`${window.location.origin}/en/match?mode=measure`),
+    );
+    unmount();
+
+    renderWithIntl(<HandOffCard mode="scan" />);
+    expect(screen.getByTestId('match-qr')).not.toHaveAttribute('aria-label', expect.stringContaining('?mode='));
+  });
 });

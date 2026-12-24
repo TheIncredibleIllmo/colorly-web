@@ -14,22 +14,43 @@ export function TourCard({ step, currentStep, totalSteps, nextStep, prevStep, sk
   const t = useTranslations();
   const last = currentStep === totalSteps - 1;
   const card = useRef<HTMLDivElement>(null);
-  const applied = useRef(0);
-  const [shift, setShift] = useState(0);
+  const insetProbe = useRef<HTMLSpanElement>(null);
+  const applied = useRef({ x: 0, y: 0 });
+  const [shiftX, setShiftX] = useState(0);
 
   // The library centers the card on the tab it points at, so on a narrow screen the first and last tabs push it past the
-  // edge. The library's holder around the card is slid back inside the screen (with `translate`, which does not touch the
-  // `transform` the library animates), and the arrow is slid the other way so it still points at the tab.
+  // edge, and on an iPhone PWA safe-area insets can clip it under the status bar, home indicator, or landscape notches.
+  // The library's holder around the card is slid back inside the safe area (with `translate`, which does not touch the
+  // `transform` the library animates), and the arrow is slid back horizontally so it still points at the tab.
   useEffect(() => {
     const holder = card.current?.parentElement;
     const fit = () => {
       const rect = card.current?.getBoundingClientRect();
       if (!rect || !holder) return;
-      const next = shiftToFit(rect.left - applied.current, rect.right - applied.current, window.innerWidth, EDGE_MARGIN_PX);
-      if (next === applied.current) return;
-      applied.current = next;
-      holder.style.translate = `${next}px 0`;
-      setShift(next);
+      const style = insetProbe.current ? window.getComputedStyle(insetProbe.current) : null;
+      const topInset = style ? Number.parseFloat(style.paddingTop) || 0 : 0;
+      const rightInset = style ? Number.parseFloat(style.paddingRight) || 0 : 0;
+      const bottomInset = style ? Number.parseFloat(style.paddingBottom) || 0 : 0;
+      const leftInset = style ? Number.parseFloat(style.paddingLeft) || 0 : 0;
+
+      const nextX = shiftToFit(
+        rect.left - applied.current.x,
+        rect.right - applied.current.x,
+        window.innerWidth,
+        EDGE_MARGIN_PX + leftInset,
+        EDGE_MARGIN_PX + rightInset,
+      );
+      const nextY = shiftToFit(
+        rect.top - applied.current.y,
+        rect.bottom - applied.current.y,
+        window.innerHeight,
+        EDGE_MARGIN_PX + topInset,
+        EDGE_MARGIN_PX + bottomInset,
+      );
+      if (nextX === applied.current.x && nextY === applied.current.y) return;
+      applied.current = { x: nextX, y: nextY };
+      holder.style.translate = `${nextX}px ${nextY}px`;
+      setShiftX(nextX);
     };
     fit();
     const timers = [150, 700].map((delay) => setTimeout(fit, delay)); // the library glides the card to the tab, then it is final
@@ -41,7 +62,12 @@ export function TourCard({ step, currentStep, totalSteps, nextStep, prevStep, sk
   }, [currentStep]);
 
   return (
-    <Card ref={card} className="w-[min(18rem,calc(100vw-2rem))] shadow-lg" data-testid="tour-card" role="dialog" aria-label={t(step.title as 'onboarding.replayTour')}>
+    <Card ref={card} className="w-[min(18rem,calc(100vw-env(safe-area-inset-left)-env(safe-area-inset-right)-2rem))] shadow-lg" data-testid="tour-card" role="dialog" aria-label={t(step.title as 'onboarding.replayTour')}>
+      <span
+        ref={insetProbe}
+        aria-hidden
+        className="pointer-events-none fixed top-0 left-0 size-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+      />
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <span className="text-primary [&_svg]:size-5">{step.icon}</span>
@@ -61,7 +87,7 @@ export function TourCard({ step, currentStep, totalSteps, nextStep, prevStep, sk
           </span>
         </div>
       </CardContent>
-      <div className="pointer-events-none absolute inset-0" style={{ translate: `${-shift}px 0` }}>{arrow}</div>
+      <div className="pointer-events-none absolute inset-0" style={{ translate: `${-shiftX}px 0` }}>{arrow}</div>
     </Card>
   );
 }

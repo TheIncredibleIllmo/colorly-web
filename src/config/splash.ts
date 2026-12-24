@@ -1,7 +1,8 @@
 /**
  * iOS launch screens for the home-screen app (PWA). Safari shows one of these while the app loads; without a match it
- * shows a blank white screen. Each file is the Colorly mark centred on the brand background, made for one screen size.
- * `media` matches the device's CSS size and pixel ratio, as iOS reads it.
+ * shows a blank white screen. Each file is the Colorly mark centred on the theme's background, made for one screen size,
+ * in a light and a dark version. `media` matches the device's CSS size, pixel ratio and color scheme, as iOS reads it.
+ * iOS follows the phone's appearance here, not the theme chosen in the app: it picks the image before the app runs.
  */
 export interface SplashScreen {
   url: string;
@@ -24,7 +25,14 @@ const SCREENS: { size: string; width: number; height: number; ratio: 2 | 3 }[] =
   { size: '1536x2048', width: 768, height: 1024, ratio: 2 }, // iPad (portrait)
 ];
 
-export const SPLASH_SCREENS: readonly SplashScreen[] = SCREENS.map(({ size, width, height, ratio }) => ({
-  url: `/icons/splash/apple-splash-${size}.png`,
-  media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`,
-}));
+const SCHEMES = [
+  { scheme: 'light', file: 'apple-splash-light' },
+  { scheme: 'dark', file: 'apple-splash' },
+] as const;
+
+export const SPLASH_SCREENS: readonly SplashScreen[] = SCHEMES.flatMap(({ scheme, file }) =>
+  SCREENS.map(({ size, width, height, ratio }) => ({
+    url: `/icons/splash/${file}-${size}.png`,
+    media: `(prefers-color-scheme: ${scheme}) and (device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`,
+  })),
+);

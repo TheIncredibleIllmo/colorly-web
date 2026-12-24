@@ -26,6 +26,9 @@ export const TIMEOUT_RETRIES = 1;
 /** Where the chosen theme is kept on this device. */
 export const THEME_STORAGE_KEY = 'colorly-theme';
 
+/** Each theme's background (--background in globals.css), for the browser's and the home-screen app's own bars. */
+export const THEME_COLORS = { light: '#FFFFFF', dark: '#0A0A0A' } as const;
+
 /** A sign-in lasts a week from the moment the person entered their password; after that they sign in again. */
 export const SESSION_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 

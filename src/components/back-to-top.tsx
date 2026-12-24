@@ -37,7 +37,7 @@ export function BackToTop() {
       type="button"
       variant="secondary"
       size="sm"
-      className="fixed right-4 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+1rem)] z-20 rounded-full border shadow-md md:right-6 md:bottom-6"
+      className="fixed right-[calc(env(safe-area-inset-right)+1rem)] bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+1rem)] z-20 rounded-full border shadow-md md:right-[calc(env(safe-area-inset-right)+1.5rem)] md:bottom-[calc(env(safe-area-inset-bottom)+1.5rem)]"
       onClick={scrollToTop}
       data-testid="back-to-top"
     >

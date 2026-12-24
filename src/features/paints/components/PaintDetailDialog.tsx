@@ -298,7 +298,7 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
 
   return (
     <Dialog open={paintId !== undefined} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent ref={popup} initialFocus={popup} tabIndex={-1} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent ref={popup} initialFocus={popup} tabIndex={-1} className="max-h-[min(85dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem))] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           {!isRoot && (
             <Button

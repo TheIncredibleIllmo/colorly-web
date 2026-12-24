@@ -26,7 +26,14 @@ describe('BackToTop', () => {
     expect(screen.queryByTestId('back-to-top')).not.toBeInTheDocument();
 
     setScroll(800, 1601);
-    expect(screen.getByRole('button', { name: 'Back to top' })).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Back to top' });
+    expect(button).toBeInTheDocument();
+    expect(button).toHaveClass(
+      'right-[calc(env(safe-area-inset-right)+1rem)]',
+      'bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+1rem)]',
+      'md:right-[calc(env(safe-area-inset-right)+1.5rem)]',
+      'md:bottom-[calc(env(safe-area-inset-bottom)+1.5rem)]',
+    );
   });
 
   it('scrolls smoothly to the top when motion is allowed, and jumps directly when reduced motion is preferred', async () => {

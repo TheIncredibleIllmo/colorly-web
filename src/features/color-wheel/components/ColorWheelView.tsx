@@ -135,7 +135,7 @@ export function ColorWheelView() {
 
       {/* Stacked on phones; on desktop the color and the wheel stay on the left, and the harmony is next to its palette. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <div className="flex flex-col gap-5 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:max-h-[calc(100dvh-var(--header-height)-2rem)] lg:overflow-y-auto lg:pr-1">
+        <div className="flex flex-col gap-5 lg:sticky lg:top-[calc(var(--header-height)+env(safe-area-inset-top)+1rem)] lg:max-h-[calc(100dvh-var(--header-height)-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] lg:overflow-y-auto lg:pr-1">
           <BaseColorCard
             hex={baseHex}
             paintNameLabel={pickedPaintName}

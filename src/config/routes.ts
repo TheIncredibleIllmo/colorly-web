@@ -45,6 +45,13 @@ export const MIX_HEX_PARAM = 'hex';
 export const mixWithHexRoute = (hex: string) =>
   `${ROUTES.mix}?${MIX_HEX_PARAM}=${encodeURIComponent(hex.replace(/^#/, '').toUpperCase())}`;
 
+/** Query parameter selecting the initial tab on Match (scan, read, or measure). */
+export const MATCH_MODE_PARAM = 'mode';
+
+/** Opens Match on a specific tab (scan, read, or measure). */
+export const matchModeRoute = (mode: 'scan' | 'read' | 'measure') =>
+  `${ROUTES.match}?${MATCH_MODE_PARAM}=${mode}`;
+
 /** Query parameter with the color the color wheel starts from (RRGGBB). */
 export const WHEEL_HEX_PARAM = 'hex';
 
