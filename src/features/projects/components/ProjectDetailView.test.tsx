@@ -32,13 +32,26 @@ const sampleProject = (): Project => ({
       stage: 'Basecoat',
       note: 'Two coats',
       isDone: false,
-      paintId: 101,
-      paintName: 'Mephiston Red',
-      paintNameEs: null,
-      paintBrand: 'Citadel',
-      paintCode: '21-03',
-      paintHex: '#9A1115',
-      inExistences: false,
+      paints: [
+        {
+          paintId: 101,
+          name: 'Mephiston Red',
+          nameEs: null,
+          brand: 'Citadel',
+          brandCode: '21-03',
+          hexCode: '#9A1115',
+          inExistences: false,
+        },
+        {
+          paintId: 102,
+          name: 'Chaos Black',
+          nameEs: null,
+          brand: 'Citadel',
+          brandCode: '21-25',
+          hexCode: '#111111',
+          inExistences: true,
+        },
+      ],
       recipeId: null,
       recipeName: null,
     },
@@ -46,13 +59,7 @@ const sampleProject = (): Project => ({
       stage: 'Layer',
       note: null,
       isDone: false,
-      paintId: null,
-      paintName: null,
-      paintNameEs: null,
-      paintBrand: null,
-      paintCode: null,
-      paintHex: null,
-      inExistences: false,
+      paints: [],
       recipeId: 33,
       recipeName: 'Gold NMM',
     },
@@ -60,13 +67,17 @@ const sampleProject = (): Project => ({
       stage: 'Detail',
       note: 'Deleted paint step',
       isDone: true,
-      paintId: 999,
-      paintName: null,
-      paintNameEs: null,
-      paintBrand: null,
-      paintCode: null,
-      paintHex: null,
-      inExistences: false,
+      paints: [
+        {
+          paintId: 999,
+          name: null,
+          nameEs: null,
+          brand: null,
+          brandCode: null,
+          hexCode: null,
+          inExistences: false,
+        },
+      ],
       recipeId: null,
       recipeName: null,
     },
@@ -92,15 +103,21 @@ describe('ProjectDetailView', () => {
     toastError.mockReset();
   });
 
-  it('opens PaintDetailDialog for a paint step, links a recipe step, marks unowned paints, and flags gone items', async () => {
+  it('lists every paint of a step with owned/missing marks, opens PaintDetailDialog on click, links recipes, and flags gone paints', async () => {
     renderDetail();
 
+    const paintButtons = screen.getAllByTestId('step-paint-button');
+    expect(paintButtons).toHaveLength(2);
+    expect(paintButtons[0]).toHaveTextContent('Mephiston Red');
+    expect(paintButtons[0]).toHaveTextContent('Citadel · 21-03');
+    expect(paintButtons[1]).toHaveTextContent('Chaos Black');
     expect(screen.getByTestId('step-paint-missing')).toHaveTextContent("You don't have it");
+    expect(screen.getByTestId('owned-mark')).toHaveTextContent('Owned');
     expect(screen.getByTestId('step-recipe-link')).toHaveAttribute('href', '/recipes/33');
     expect(screen.getByTestId('step-unavailable')).toHaveTextContent('No longer available');
 
-    await userEvent.click(screen.getByTestId('step-paint-button'));
-    expect(screen.getByTestId('paint-dialog-open')).toHaveTextContent('101');
+    await userEvent.click(paintButtons[1]);
+    expect(screen.getByTestId('paint-dialog-open')).toHaveTextContent('102');
   });
 
   it('rolls back an optimistic checkbox tick with a toast when PUT fails', async () => {
@@ -114,7 +131,6 @@ describe('ProjectDetailView', () => {
     expect(checkboxes[0]).not.toBeChecked();
 
     await userEvent.click(checkboxes[0]);
-    // Immediately checked optimistically before the request finishes.
     expect(checkboxes[0]).toBeChecked();
 
     rejectPut(new Error('network error'));
@@ -125,10 +141,10 @@ describe('ProjectDetailView', () => {
 
   it('preserves both ticks when two steps are ticked rapidly before the first PUT returns', async () => {
     const resolvers: Array<(value: { data: Project }) => void> = [];
-    const sentPayloads: Array<{ steps: Array<{ isDone: boolean }> }> = [];
+    const sentPayloads: Array<{ steps: Array<{ isDone: boolean; paintIds?: number[] | null }> }> = [];
 
     vi.spyOn(apiClient, 'put').mockImplementation((_url, body) => {
-      sentPayloads.push(body as { steps: Array<{ isDone: boolean }> });
+      sentPayloads.push(body as { steps: Array<{ isDone: boolean; paintIds?: number[] | null }> });
       return new Promise((resolve) => {
         resolvers.push(resolve as (value: { data: Project }) => void);
       });
@@ -139,13 +155,11 @@ describe('ProjectDetailView', () => {
     const checkboxes = screen.getAllByTestId('step-checkbox');
 
     await userEvent.click(checkboxes[0]);
-    // Tick step 2 while PUT #1 is still in flight.
     await userEvent.click(checkboxes[1]);
 
     expect(checkboxes[0]).toBeChecked();
     expect(checkboxes[1]).toBeChecked();
 
-    // First PUT finishes with only step 0 done: UI must keep step 1 checked and send PUT #2 with both done.
     await waitFor(() => expect(resolvers).toHaveLength(1));
     const afterFirst: Project = {
       ...initial,
@@ -155,6 +169,8 @@ describe('ProjectDetailView', () => {
 
     await waitFor(() => expect(resolvers).toHaveLength(2));
     expect(sentPayloads[1].steps.map((step) => step.isDone)).toEqual([true, true, true]);
+    expect(sentPayloads[1].steps[0].paintIds).toEqual([101, 102]);
+    expect(sentPayloads[1].steps[2].paintIds).toEqual([]);
 
     const afterSecond: Project = {
       ...initial,

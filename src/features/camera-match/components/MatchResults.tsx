@@ -1,7 +1,6 @@
 'use client';
 
 import { FlaskConicalIcon } from 'lucide-react';
-import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PaintMarks } from '@/components/paint-marks';
@@ -21,7 +20,6 @@ import { MixSuggestionsSection } from './MixSuggestionsSection';
 /** The ranked matches with a confidence score each; a row opens the paint's details or starts a recipe with it. See docs/mvp-mockup-spec.md, screen 2. */
 export function MatchResults({ matches, pending, measured }: { matches?: PaintMatch[]; pending: boolean; measured?: Rgb }) {
   const t = useTranslations('match');
-  const { status } = useSession();
   const [openPaintId, setOpenPaintId] = useState<number>();
   if (pending)
     return (
@@ -70,7 +68,7 @@ export function MatchResults({ matches, pending, measured }: { matches?: PaintMa
           ))}
         </ol>
       )}
-      {status === 'authenticated' && measured && <MixSuggestionsSection key={hexOf(measured)} color={measured} />}
+      {measured && <MixSuggestionsSection key={hexOf(measured)} color={measured} />}
       <PaintDetailDialog paintId={openPaintId} onClose={() => setOpenPaintId(undefined)} marks={marksOf(openMatch)} />
     </>
   );

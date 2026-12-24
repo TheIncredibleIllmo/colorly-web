@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { colorPickerValue, DEFAULT_PICKER_HEX, type PaintForm, paintSchema, parsePaintConflict, toPackages, toPaintRequest } from './paintSchema';
+import {
+  colorPickerValue,
+  DEFAULT_PICKER_HEX,
+  MAX_OTHER_BARCODES,
+  type PaintForm,
+  paintSchema,
+  parsePaintConflict,
+  toOtherBarcodes,
+  toPackages,
+  toPaintRequest,
+} from './paintSchema';
 
-const valid: PaintForm = { brandId: 1, name: 'Flesh', nameEs: '', hexCode: '#e0b49a', brandCode: '70.815', category: '', finish: 'Matte', isDiscontinued: false, packages: [] };
+const valid: PaintForm = {
+  brandId: 1, name: 'Flesh', nameEs: '', hexCode: '#e0b49a', brandCode: '70.815', category: '', finish: 'Matte', isDiscontinued: false, packages: [], otherBarcodes: [],
+};
 const bottle = (over: Partial<PaintForm['packages'][number]> = {}) => ({ volumeMl: '17', packageCode: '', barcode: '8429551970156', ...over });
 const errors = (over: Partial<PaintForm>) => {
   const result = paintSchema.safeParse({ ...valid, ...over });
@@ -24,7 +36,9 @@ describe('paintSchema', () => {
 
 describe('toPaintRequest', () => {
   it('turns blanks into null and upper-cases the hex', () => {
-    expect(toPaintRequest(valid)).toEqual({ packages: [], brandId: 1, name: 'Flesh', nameEs: null, hexCode: '#E0B49A', brandCode: '70.815', category: null, finish: 'Matte', isDiscontinued: false });
+    expect(toPaintRequest(valid)).toEqual({
+      packages: [], otherBarcodes: [], brandId: 1, name: 'Flesh', nameEs: null, hexCode: '#E0B49A', brandCode: '70.815', category: null, finish: 'Matte', isDiscontinued: false,
+    });
   });
   it('sends no hex for a clear product', () => expect(toPaintRequest({ ...valid, hexCode: ' ' }).hexCode).toBeNull());
 });
@@ -51,8 +65,30 @@ describe('bottles', () => {
       { volumeMl: null, packageCode: '73.602', barcode: null },
     ]);
   });
-  it('leaves the bottles out when they were never loaded', () => {
-    expect(toPaintRequest({ ...valid, packages: [bottle()] }, false)).not.toHaveProperty('packages');
+  it('leaves the bottles and other barcodes out when they were never loaded', () => {
+    const request = toPaintRequest({ ...valid, packages: [bottle()], otherBarcodes: [{ value: '8429551970156' }] }, false);
+    expect(request).not.toHaveProperty('packages');
+    expect(request).not.toHaveProperty('otherBarcodes');
+  });
+});
+
+describe('otherBarcodes', () => {
+  it('accepts up to 20 valid barcodes and rejects invalid, duplicate or too many entries', () => {
+    expect(errors({ otherBarcodes: [{ value: '8429551970156' }, { value: '8429551970163' }] })).toEqual([]);
+    for (const bad of ['12345', 'ABCDEFGH', '123456789012345']) {
+      expect(errors({ otherBarcodes: [{ value: bad }] })).toContain('barcodeInvalid');
+    }
+    expect(errors({ otherBarcodes: [{ value: '8429551970156' }, { value: '8429551970156' }] })).toContain('duplicateOtherBarcode');
+    expect(errors({
+      otherBarcodes: Array.from({ length: MAX_OTHER_BARCODES + 1 }, (_, i) => ({ value: String(100000 + i) })),
+    })).toContain('tooManyOtherBarcodes');
+  });
+
+  it('trims values and drops blank rows in toOtherBarcodes', () => {
+    expect(toOtherBarcodes([{ value: ' 8429551970156 ' }, { value: '  ' }, { value: '8429551970163' }])).toEqual([
+      '8429551970156',
+      '8429551970163',
+    ]);
   });
 });
 

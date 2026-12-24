@@ -1,6 +1,6 @@
 # SEO & Metadata
 
-> **Scope change (pendings #49):** recipes are now private to their owner, so there are no public recipe pages to index or share. This doc used to center on shareable recipe links; it now covers the pages that are still public: the paint catalog (home / paint browse) and the camera-match page. Every recipe, Existences, favorites, account and admin route is private and must not be indexed.
+> **Scope change (pendings #49):** recipes are now private to their owner, so there are no public recipe pages to index or share. This doc used to center on shareable recipe links; it now covers the one public area: the paint catalog (home / paint browse). Match, recipes, projects, mix, Existences, shopping list, favorites, account and admin routes are private and must not be indexed.
 
 ## Decision: per-page `generateMetadata`, a static Open Graph image, a small sitemap, and `noindex` on private routes
 
@@ -32,11 +32,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 ```
 
-Applies to the public routes only: home/paint browse and `match`. Titles and descriptions are translated application copy (see [localization-strategy.md](i18n/localization-strategy.md)). Paint detail is a `Sidebar`/`Dialog` over the browse page, not its own route, so it has no separate metadata.
+Applies to the public routes only: home / paint browse (`explore`). Titles and descriptions are translated application copy (see [localization-strategy.md](i18n/localization-strategy.md)). Paint detail is a `Sidebar`/`Dialog` over the browse page, not its own route, so it has no separate metadata.
 
 ### 2. Open Graph image — one static image
 
-A single static `/public/og-default.png` (the app's own branding/logo) is what a link to Colorly shows when pasted into a chat app or social post. There is no per-page dynamic image: the only shareable pages are the catalog and the match page, which a static brand image represents well.
+A single static `/public/og-default.png` (the app's own branding/logo) is what a link to Colorly shows when pasted into a chat app or social post. There is no per-page dynamic image: the only public, shareable area is the paint catalog, which a static brand image represents well.
 
 ### 3. Sitemap and robots
 
@@ -47,7 +47,6 @@ import type { MetadataRoute } from 'next';
 export default function sitemap(): MetadataRoute.Sitemap {
   return ['en', 'es'].flatMap((locale) => [
     { url: `https://www.<domain>/${locale}`, priority: 1.0 },
-    { url: `https://www.<domain>/${locale}/match`, priority: 0.6 },
   ]);
 }
 ```
@@ -61,7 +60,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/*/recipes', '/*/existences', '/*/favorites', '/*/account', '/*/admin'],
+      disallow: ['/*/match', '/*/recipes', '/*/projects', '/*/existences', '/*/shopping-list', '/*/favorites', '/*/account', '/*/admin'],
     },
     sitemap: 'https://www.<domain>/sitemap.xml',
   };

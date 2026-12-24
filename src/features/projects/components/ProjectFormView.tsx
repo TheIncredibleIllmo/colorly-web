@@ -15,6 +15,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ROUTES } from '@/config/routes';
 import { Swatch } from '@/features/paints/components/Swatch';
 import { paintName } from '@/features/paints/lib/display';
+import type { PaintRowData } from '@/features/paints/types';
 import { PaintPicker } from '@/features/recipes/components/PaintPicker';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useProjectRecipeOptions, useSaveProject } from '../api/useProjects';
@@ -24,6 +25,7 @@ import {
   MAX_PROJECT_STEPS,
   MAX_PROJECTS_PER_USER,
   MAX_STEP_NOTE_LENGTH,
+  MAX_STEP_PAINTS,
   PROJECT_STAGES,
   type ProjectStage,
 } from '../constants';
@@ -38,7 +40,7 @@ import {
 
 const EMPTY: ProjectForm = { name: '', notes: '', steps: [] };
 
-/** Create or edit a painting project: name, notes, and ordered steps (stage, optional paint or recipe, note). */
+/** Create or edit a painting project: name, notes, and ordered steps (stage, 1 to 6 paints or a recipe, note). */
 export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: number; initial?: ProjectForm }) {
   const t = useTranslations('projects');
   const locale = useLocale();
@@ -46,6 +48,9 @@ export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: nu
   const save = useSaveProject(projectId);
   const recipes = useProjectRecipeOptions();
   const [limitReached, setLimitReached] = useState(false);
+  // Keyed by useFieldArray's stable field.id so reordering or removing steps keeps UI state on the right step.
+  const [pickerOpenByStep, setPickerOpenByStep] = useState<Record<string, boolean>>({});
+  const [duplicateByStep, setDuplicateByStep] = useState<Record<string, boolean>>({});
 
   const form = useForm<ProjectForm>({
     resolver: zodResolver(projectSchema),
@@ -70,18 +75,58 @@ export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: nu
 
   const message = (key?: string) => (key ? t(`errors.${key}` as 'errors.nameRequired') : undefined);
 
-  const switchSource = (index: number, nextSource: StepSource) => {
+  const clearStepNotice = (stepId: string) => {
+    setDuplicateByStep((previous) => (previous[stepId] ? { ...previous, [stepId]: false } : previous));
+  };
+
+  const switchSource = (index: number, stepId: string, nextSource: StepSource) => {
     form.setValue(`steps.${index}.source`, nextSource, { shouldDirty: true });
-    if (nextSource !== 'paint') {
-      form.setValue(`steps.${index}.paintId`, null, { shouldDirty: true });
-      form.setValue(`steps.${index}.paintLabel`, '', { shouldDirty: true });
-      form.setValue(`steps.${index}.paintHex`, null, { shouldDirty: true });
-      form.clearErrors(`steps.${index}.paintId`);
+    clearStepNotice(stepId);
+    if (nextSource !== 'paints') {
+      form.setValue(`steps.${index}.paints`, [], { shouldDirty: true });
+      form.clearErrors(`steps.${index}.paints`);
+      setPickerOpenByStep((previous) => (previous[stepId] ? { ...previous, [stepId]: false } : previous));
     }
     if (nextSource !== 'recipe') {
       form.setValue(`steps.${index}.recipeId`, null, { shouldDirty: true });
       form.clearErrors(`steps.${index}.recipeId`);
     }
+  };
+
+  const addStepPaint = (stepIndex: number, stepId: string, paint: PaintRowData) => {
+    const currentPaints = form.getValues(`steps.${stepIndex}.paints`) ?? [];
+    if (currentPaints.length >= MAX_STEP_PAINTS) return;
+    if (currentPaints.some((item) => item.paintId === paint.id)) {
+      setDuplicateByStep((previous) => ({ ...previous, [stepId]: true }));
+      return;
+    }
+    clearStepNotice(stepId);
+    const next = [
+      ...currentPaints,
+      {
+        paintId: paint.id,
+        name: paintName(paint, locale),
+        subtitle: [paint.brand, paint.brandCode].filter(Boolean).join(' · '),
+        hexCode: paint.hexCode ?? null,
+      },
+    ];
+    form.setValue(`steps.${stepIndex}.paints`, next, { shouldDirty: true, shouldValidate: true });
+    setPickerOpenByStep((previous) => ({ ...previous, [stepId]: false }));
+  };
+
+  const removeStepPaint = (stepIndex: number, stepId: string, paintIndex: number) => {
+    const currentPaints = form.getValues(`steps.${stepIndex}.paints`) ?? [];
+    const next = currentPaints.filter((_, index) => index !== paintIndex);
+    clearStepNotice(stepId);
+    form.setValue(`steps.${stepIndex}.paints`, next, { shouldDirty: true, shouldValidate: true });
+  };
+
+  const moveStepPaint = (stepIndex: number, from: number, to: number) => {
+    const currentPaints = [...(form.getValues(`steps.${stepIndex}.paints`) ?? [])];
+    if (to < 0 || to >= currentPaints.length) return;
+    const [moved] = currentPaints.splice(from, 1);
+    currentPaints.splice(to, 0, moved);
+    form.setValue(`steps.${stepIndex}.paints`, currentPaints, { shouldDirty: true });
   };
 
   const submit = form.handleSubmit(async (values) => {
@@ -153,8 +198,13 @@ export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: nu
         <ol className="flex flex-col gap-3">
           {steps.fields.map((field, index) => {
             const current = watchedSteps?.[index] ?? field;
+            const currentPaints = current.paints ?? [];
             const stepErrors = Array.isArray(errors.steps) ? errors.steps[index] : undefined;
+            const paintError = stepErrors?.paints?.message ?? stepErrors?.paints?.root?.message;
             const stepNumber = index + 1;
+            const canAddMore = currentPaints.length < MAX_STEP_PAINTS;
+            const showPicker = canAddMore && (currentPaints.length === 0 || Boolean(pickerOpenByStep[field.id]));
+
             return (
               <li key={field.id} className="flex flex-col gap-3 rounded-lg border p-3" data-testid="project-step-row">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -231,7 +281,7 @@ export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: nu
                     value={[current.source]}
                     onValueChange={(value) => {
                       const chosen = value[0] as StepSource | undefined;
-                      if (chosen) switchSource(index, chosen);
+                      if (chosen) switchSource(index, field.id, chosen);
                     }}
                   >
                     {STEP_SOURCES.map((source) => (
@@ -241,39 +291,116 @@ export function ProjectFormView({ projectId, initial = EMPTY }: { projectId?: nu
                     ))}
                   </ToggleGroup>
 
-                  {current.source === 'paint' && (
+                  {current.source === 'paints' && (
                     <div className="flex flex-col gap-2">
-                      {current.paintId !== null ? (
-                        <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-2" data-testid="step-selected-paint">
-                          <Swatch hex={current.paintHex} size="1.25rem" />
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium">{current.paintLabel}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={t('clearStepPaint', { number: stepNumber })}
-                            onClick={() => {
-                              form.setValue(`steps.${index}.paintId`, null, { shouldDirty: true });
-                              form.setValue(`steps.${index}.paintLabel`, '', { shouldDirty: true });
-                              form.setValue(`steps.${index}.paintHex`, null, { shouldDirty: true });
-                            }}
-                            data-testid="clear-step-paint"
-                          >
-                            <XIcon aria-hidden />
-                          </Button>
-                        </div>
-                      ) : (
-                        <PaintPicker
-                          onPick={(paint) => {
-                            form.setValue(`steps.${index}.paintId`, paint.id, { shouldDirty: true, shouldValidate: true });
-                            form.setValue(`steps.${index}.paintLabel`, paintName(paint, locale), { shouldDirty: true });
-                            form.setValue(`steps.${index}.paintHex`, paint.hexCode ?? null, { shouldDirty: true });
-                          }}
-                        />
+                      {currentPaints.length > 0 && (
+                        <>
+                          <ol className="flex flex-col gap-1.5" data-testid="step-paint-list">
+                            {currentPaints.map((paint, paintIndex) => (
+                              <li
+                                key={paint.paintId}
+                                className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5"
+                                data-testid="step-selected-paint"
+                              >
+                                <Swatch hex={paint.hexCode} size="1.25rem" />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm font-medium">{paint.name}</span>
+                                  {paint.subtitle && (
+                                    <span className="block truncate text-xs text-muted-foreground">{paint.subtitle}</span>
+                                  )}
+                                </span>
+                                {currentPaints.length > 1 && (
+                                  <div className="flex shrink-0 items-center gap-0.5">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      disabled={paintIndex === 0}
+                                      aria-label={t('movePaintUp', { name: paint.name })}
+                                      onClick={() => moveStepPaint(index, paintIndex, paintIndex - 1)}
+                                      data-testid="move-step-paint-up"
+                                    >
+                                      <ArrowUpIcon aria-hidden />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      disabled={paintIndex === currentPaints.length - 1}
+                                      aria-label={t('movePaintDown', { name: paint.name })}
+                                      onClick={() => moveStepPaint(index, paintIndex, paintIndex + 1)}
+                                      data-testid="move-step-paint-down"
+                                    >
+                                      <ArrowDownIcon aria-hidden />
+                                    </Button>
+                                  </div>
+                                )}
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={t('removeStepPaint', { name: paint.name })}
+                                  onClick={() => removeStepPaint(index, field.id, paintIndex)}
+                                  data-testid="remove-step-paint"
+                                >
+                                  <XIcon aria-hidden />
+                                </Button>
+                              </li>
+                            ))}
+                          </ol>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground tabular-nums" data-testid="step-paints-count">
+                              {t('stepPaintsCount', { count: currentPaints.length, max: MAX_STEP_PAINTS })}
+                            </span>
+                            {canAddMore && !showPicker && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  clearStepNotice(field.id);
+                                  setPickerOpenByStep((previous) => ({ ...previous, [field.id]: true }));
+                                }}
+                                data-testid="add-step-paint"
+                              >
+                                <PlusIcon data-icon="inline-start" aria-hidden />
+                                {t('addAnotherPaint')}
+                              </Button>
+                            )}
+                          </div>
+                        </>
                       )}
-                      {stepErrors?.paintId && (
-                        <span className="text-sm text-destructive" role="alert">
-                          {message(stepErrors.paintId.message)}
+
+                      {showPicker && (
+                        <div className="flex flex-col gap-2">
+                          <PaintPicker onPick={(paint) => addStepPaint(index, field.id, paint)} />
+                          {currentPaints.length > 0 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="self-start"
+                              onClick={() => {
+                                clearStepNotice(field.id);
+                                setPickerOpenByStep((previous) => ({ ...previous, [field.id]: false }));
+                              }}
+                              data-testid="cancel-step-paint-picker"
+                            >
+                              {t('cancel')}
+                            </Button>
+                          )}
+                        </div>
+                      )}
+
+                      {duplicateByStep[field.id] && (
+                        <span className="text-sm text-destructive" role="alert" data-testid="step-paint-duplicate">
+                          {t('stepPaintDuplicate')}
+                        </span>
+                      )}
+
+                      {paintError && (
+                        <span className="text-sm text-destructive" role="alert" data-testid="step-paint-error">
+                          {message(paintError)}
                         </span>
                       )}
                     </div>

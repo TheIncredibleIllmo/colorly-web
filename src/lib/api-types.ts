@@ -578,6 +578,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/paints/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a paint by barcode, or paints by brand code, and whether you own it */
+        get: operations["LookupPaint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paints/match-color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The closest paints to a color, across all brands, each with whether it is a favorite or in your Existences */
+        post: operations["MatchColor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paints/mix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The color two to six paints should give when mixed, and the paints closest to it */
+        post: operations["MixPaints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/paints/suggest-mixes": {
         parameters: {
             query?: never;
@@ -675,40 +726,6 @@ export interface paths {
         get: operations["GetPaintHarmonies"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/paints/lookup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Find a paint by barcode, or paints by brand code */
-        get: operations["LookupPaint"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/paints/match-color": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** The closest paints to a color, across all brands; signed in, each says whether it is a favorite or in your Existences */
-        post: operations["MatchColor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1018,6 +1035,11 @@ export interface components {
             releasedYear?: null | number;
             /** @description The bottles; on an edit this is the whole set. Leave out for a paint whose bottles are not known. */
             packages?: null | components["schemas"]["PackageFields"][];
+            /**
+             * @description Other barcodes the same bottles have carried: brands change them over the years, and a scan should find the paint by
+             *     any of them. On an edit this is the whole set; leave it out to keep what is stored.
+             */
+            otherBarcodes?: null | string[];
         };
         CreateProjectCommand: {
             name: string;
@@ -1148,6 +1170,23 @@ export interface components {
             /** Format: double */
             ratio: number;
         };
+        /** @description The paints to combine. It only computes; saving the mix is creating a recipe. */
+        MixPaintsQuery: {
+            paints: components["schemas"]["MixPartInput"][];
+        };
+        /** @description One paint of the mix and how many parts (drops) of it. */
+        MixPartInput: {
+            /** Format: int32 */
+            paintId: number;
+            /** Format: int32 */
+            parts: number;
+        };
+        MixResultDto: {
+            /** @description The color the mix should give: an estimate to try on a palette. */
+            hexCode: string;
+            /** @description The catalog's paints nearest to that color, so a person can see if one pot already is it. */
+            closest: components["schemas"]["PaintMatchDto"][];
+        };
         MixSuggestionsDto: {
             single: null | components["schemas"]["PaintMatchDto"];
             /** @description Two-paint mixes that come closer than Single, best first. Often empty: then Single is the answer. */
@@ -1200,6 +1239,8 @@ export interface components {
         PaintDetailDto: {
             topEquivalencies?: components["schemas"]["PaintMatchDto"][];
             packages?: components["schemas"]["PaintPackageDto"][];
+            /** @description Other barcodes its bottles have carried over the years; a scan finds the paint by any of them. */
+            otherBarcodes?: string[];
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -1305,7 +1346,7 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
-        /** @description A paint ranked against a color, as sp_FindEquivalentPaints returns it. */
+        /** @description A paint ranked against a color, as CatalogColors finds it. */
         PaintMatchDto: {
             /** Format: int32 */
             paintId: number;
@@ -1392,6 +1433,8 @@ export interface components {
         /** @description A paint with the bottles it is sold in. */
         PaintWithPackagesDto: {
             packages?: components["schemas"]["PaintPackageDto"][];
+            /** @description Other barcodes its bottles have carried over the years; a scan finds the paint by any of them. */
+            otherBarcodes?: string[];
             /** Format: int32 */
             id: number;
             /** Format: int32 */
@@ -1443,37 +1486,41 @@ export interface components {
             updatedAt: null | string;
             steps: components["schemas"]["ProjectStepDto"][];
         };
-        /** @description One step as it is shown. The names are null when the paint left the catalog or you deleted the recipe. */
+        /** @description One step as it is shown: its paints in order, or its recipe. The recipe's name is null when you deleted it. */
         ProjectStepDto: {
             stage: string;
             note?: null | string;
             isDone: boolean;
-            /** Format: int32 */
-            paintId?: null | number;
-            paintName?: null | string;
-            paintNameEs?: null | string;
-            paintBrand?: null | string;
-            paintCode?: null | string;
-            paintHex?: null | string;
-            /** @description The step's paint is in your Existences. */
-            inExistences: boolean;
+            paints?: components["schemas"]["ProjectStepPaintDto"][];
             /** Format: int32 */
             recipeId?: null | number;
             recipeName?: null | string;
         };
         /**
-         * @description One step; steps are done in the order they are sent. Stage is one of ProjectFields.Stages. A step uses a paint, one of
-         *     your recipes, or neither, never both.
+         * @description One step; steps are done in the order they are sent. Stage is one of ProjectFields.Stages. A step uses one to six different
+         *     paints, in the order given, or one of your recipes; never both. One with neither is accepted, because a step's only paint
+         *     can leave the catalog; the app asks for one when a person writes the step.
          */
         ProjectStepInput: {
             stage: string;
-            /** Format: int32 */
-            paintId?: null | number;
+            paintIds?: null | number[];
             /** Format: int32 */
             recipeId?: null | number;
             note?: null | string;
             /** @default false */
             isDone: boolean;
+        };
+        /** @description A paint of a step. The names are null when the paint left the catalog. */
+        ProjectStepPaintDto: {
+            /** Format: int32 */
+            paintId: number;
+            name?: null | string;
+            nameEs?: null | string;
+            brand?: null | string;
+            brandCode?: null | string;
+            hexCode?: null | string;
+            /** @description In your Existences. */
+            inExistences: boolean;
         };
         /** @description One project card; Swatches are the colors of its steps' paints, in order. The steps themselves come from GET /projects/{id}. */
         ProjectSummaryDto: {
@@ -1644,6 +1691,11 @@ export interface components {
             releasedYear?: null | number;
             /** @description The bottles; on an edit this is the whole set. Leave out for a paint whose bottles are not known. */
             packages?: null | components["schemas"]["PackageFields"][];
+            /**
+             * @description Other barcodes the same bottles have carried: brands change them over the years, and a scan should find the paint by
+             *     any of them. On an edit this is the whole set; leave it out to keep what is stored.
+             */
+            otherBarcodes?: null | string[];
         };
         UpdateProjectCommand: {
             name: string;
@@ -4288,6 +4340,177 @@ export interface operations {
             };
         };
     };
+    LookupPaint: {
+        parameters: {
+            query?: {
+                barcode?: string;
+                brandId?: number;
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaintScanResultDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MatchColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchColorQuery"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaintMatchDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MixPaints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MixPaintsQuery"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixResultDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     SuggestMixes: {
         parameters: {
             query?: never;
@@ -4694,90 +4917,6 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    LookupPaint: {
-        parameters: {
-            query?: {
-                barcode?: string;
-                brandId?: number;
-                code?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaintScanResultDto"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    MatchColor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchColorQuery"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaintMatchDto"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Too Many Requests */

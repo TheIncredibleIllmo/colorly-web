@@ -24,15 +24,15 @@ import { type AdminSort, NO_FILTERS, type Sort } from '@/features/paints/lib/pai
 import type { PaintListItem } from '@/features/paints/types';
 import { LiveBarcodeScanner } from '@/features/scanner/components/LiveBarcodeScanner';
 import { useAdminBrands, useAdminPaints, useDeletePaints, useSavePaint } from '../api/useAdmin';
-import { colorPickerValue, MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, parsePaintConflict, toPaintRequest } from '../lib/paintSchema';
+import { colorPickerValue, MAX_OTHER_BARCODES, MAX_PACKAGES, type PackageForm, type PaintForm, paintSchema, parsePaintConflict, toPaintRequest } from '../lib/paintSchema';
 import { pageCount, Pagination } from './Pagination';
 
-const EMPTY: PaintForm = { brandId: 0, name: '', nameEs: '', hexCode: '', brandCode: '', category: '', finish: '', isDiscontinued: false, packages: [] };
+const EMPTY: PaintForm = { brandId: 0, name: '', nameEs: '', hexCode: '', brandCode: '', category: '', finish: '', isDiscontinued: false, packages: [], otherBarcodes: [] };
 const EMPTY_BOTTLE: PackageForm = { volumeMl: '', packageCode: '', barcode: '' };
 
 const fromPaint = (paint: PaintListItem): PaintForm => ({
   brandId: paint.brandId, name: paint.name, nameEs: paint.nameEs ?? '', hexCode: paint.hexCode ?? '',
-  brandCode: paint.brandCode ?? '', category: paint.category ?? '', finish: paint.finish ?? '', isDiscontinued: paint.isDiscontinued, packages: [],
+  brandCode: paint.brandCode ?? '', category: paint.category ?? '', finish: paint.finish ?? '', isDiscontinued: paint.isDiscontinued, packages: [], otherBarcodes: [],
 });
 
 function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose: () => void }) {
@@ -41,18 +41,30 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
   const save = useSavePaint(paint?.id);
   const form = useForm<PaintForm>({ resolver: zodResolver(paintSchema), defaultValues: paint ? fromPaint(paint) : EMPTY });
   const bottles = useFieldArray({ control: form.control, name: 'packages' });
+  const otherBarcodes = useFieldArray({ control: form.control, name: 'otherBarcodes' });
   const detail = usePaintDetail(paint?.id);
-  // An edit starts from the bottles the paint has; until they arrive the form must not send (and so wipe) them.
+  // An edit starts from the bottles and other barcodes the paint has; until they arrive the form must not send (and so wipe) them.
   const bottlesReady = !paint || detail.isSuccess;
   useEffect(() => {
-    if (!detail.data || form.formState.dirtyFields.packages) return;
-    bottles.replace((detail.data.packages ?? []).map((bottle) => ({
-      volumeMl: bottle.volumeMl?.toString() ?? '', packageCode: bottle.packageCode ?? '', barcode: bottle.barcode ?? '', barcodeDerived: bottle.barcodeDerived,
-    })));
+    if (!detail.data) return;
+    if (!form.formState.dirtyFields.packages) {
+      bottles.replace((detail.data.packages ?? []).map((bottle) => ({
+        volumeMl: bottle.volumeMl?.toString() ?? '', packageCode: bottle.packageCode ?? '', barcode: bottle.barcode ?? '', barcodeDerived: bottle.barcodeDerived,
+      })));
+    }
+    if (!form.formState.dirtyFields.otherBarcodes) {
+      otherBarcodes.replace((detail.data.otherBarcodes ?? []).map((value) => ({ value })));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the detail arrives, not on every field change
   }, [detail.data]);
+  useEffect(() => {
+    if (!paint || !brands.data || form.formState.dirtyFields.brandId) return;
+    form.setValue('brandId', paint.brandId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selects the paint's brand once options load
+  }, [brands.data]);
   const errors = form.formState.errors;
   const bottleErrors = errors.packages;
+  const otherBarcodeErrors = errors.otherBarcodes;
   const hexCode = useWatch({ control: form.control, name: 'hexCode' });
   const watchedPackages = useWatch({ control: form.control, name: 'packages' });
   const [scanningBottle, setScanningBottle] = useState<number | null>(null);
@@ -68,12 +80,14 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
     } catch (failure) {
       const conflict = parsePaintConflict(failure);
       if (conflict === 'barcode') {
-        // Attach to the single bottle row that has a barcode, or to the bottles section when more than one row could conflict.
         const barcodeIndexes = values.packages
           .map((bottle, index) => (bottle.barcode.trim() ? index : -1))
           .filter((index) => index >= 0);
-        if (barcodeIndexes.length === 1) {
+        const hasOtherBarcodes = values.otherBarcodes.some((entry) => entry.value.trim() !== '');
+        if (barcodeIndexes.length === 1 && !hasOtherBarcodes) {
           form.setError(`packages.${barcodeIndexes[0]}.barcode`, { type: 'server', message: 'conflictBarcode' });
+        } else if (barcodeIndexes.length === 0 && hasOtherBarcodes) {
+          form.setError('otherBarcodes', { type: 'server', message: 'conflictBarcode' });
         } else {
           form.setError('packages', { type: 'server', message: 'conflictBarcode' });
         }
@@ -233,6 +247,57 @@ function PaintDialog({ paint, onClose }: { paint: PaintListItem | null; onClose:
             <Button type="button" variant="outline" size="sm" className="self-start" disabled={!bottlesReady || bottles.fields.length >= MAX_PACKAGES} onClick={() => bottles.append(EMPTY_BOTTLE)} data-testid="bottle-add">
               <PlusIcon data-icon="inline-start" />
               {t('addBottle')}
+            </Button>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2" data-testid="other-barcodes-section">
+            <legend className="text-sm font-medium">{t('otherBarcodes')}</legend>
+            {otherBarcodes.fields.map((field, index) => {
+              const rowError = otherBarcodeErrors?.[index]?.value;
+              return (
+                <div key={field.id} className="flex flex-col gap-1" data-testid="other-barcode-row">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      className="flex-1"
+                      inputMode="numeric"
+                      aria-label={t('otherBarcodeNumber', { number: index + 1 })}
+                      placeholder={t('barcode')}
+                      aria-invalid={!!rowError}
+                      data-testid="other-barcode-input"
+                      {...form.register(`otherBarcodes.${index}.value`)}
+                    />
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t('removeOtherBarcode')}
+                      onClick={() => otherBarcodes.remove(index)}
+                      data-testid="other-barcode-remove"
+                    >
+                      <Trash2Icon aria-hidden />
+                    </Button>
+                  </div>
+                  {rowError && (
+                    <span className="text-sm text-destructive" role="alert">{message(rowError.message)}</span>
+                  )}
+                </div>
+              );
+            })}
+            {(errors.otherBarcodes?.root?.message || errors.otherBarcodes?.message) && (
+              <span className="text-sm text-destructive" role="alert">
+                {message(errors.otherBarcodes?.root?.message ?? errors.otherBarcodes?.message)}
+              </span>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              disabled={!bottlesReady || otherBarcodes.fields.length >= MAX_OTHER_BARCODES}
+              onClick={() => otherBarcodes.append({ value: '' })}
+              data-testid="other-barcode-add"
+            >
+              <PlusIcon data-icon="inline-start" />
+              {t('addOtherBarcode')}
             </Button>
           </fieldset>
           {formError && <p className="text-sm text-destructive" role="alert" data-testid="paint-error">{formError}</p>}

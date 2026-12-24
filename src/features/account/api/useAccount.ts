@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { QUIET_READ } from '@/components/query-error-toast';
 import { apiClient, type Schemas } from '@/lib/api-client';
 
 /** POST /users/me/avatar: the API resizes it and answers with the new addresses. */
@@ -17,11 +18,12 @@ export function useDeleteAccount() {
   return useMutation({ mutationFn: async () => { await apiClient.delete('/users/me'); } });
 }
 
-/** GET /users/me: the username, the saved language and the photo addresses. */
+/** GET /users/me: the username, the saved language and the photo addresses. Every page asks for it, so it fails in silence. */
 export function useMe({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     enabled,
     queryKey: ['me'] as const,
+    meta: QUIET_READ,
     queryFn: async ({ signal }) => (await apiClient.get<Schemas['MeDto']>('/users/me', { signal })).data,
   });
 }

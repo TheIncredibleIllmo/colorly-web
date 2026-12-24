@@ -280,4 +280,52 @@ describe('PaintsTab', () => {
       expect(post).toHaveBeenCalledTimes(2);
     });
   });
+
+  describe('other barcodes', () => {
+    it('loads existing other barcodes on edit, validates format, and always sends the full list when removing or adding', async () => {
+      vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+        if (url === '/admin/brands') return { data: [{ id: 1, name: 'Vallejo', isActive: true }] };
+        if (url === '/paints/1') {
+          return {
+            data: {
+              ...paint({}),
+              packages: [],
+              otherBarcodes: ['8429551709514', '8429551709521'],
+            },
+          };
+        }
+        return { data: { items: [paint({})], total: 1 } };
+      });
+      const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: paint({}) });
+
+      renderWithIntl(<QueryClientProvider client={new QueryClient()}><PaintsTab /></QueryClientProvider>);
+      await screen.findByText('Dark Prussian Blue');
+
+      await userEvent.click(screen.getByTestId('edit-paint'));
+      const inputs = await screen.findAllByTestId('other-barcode-input');
+      expect(inputs).toHaveLength(2);
+      expect(inputs[0]).toHaveValue('8429551709514');
+      expect(inputs[1]).toHaveValue('8429551709521');
+
+      // Remove the first one, add an invalid one -> blocked by validation.
+      await userEvent.click(screen.getAllByTestId('other-barcode-remove')[0]);
+      await userEvent.click(screen.getByTestId('other-barcode-add'));
+      const afterAdd = screen.getAllByTestId('other-barcode-input');
+      await userEvent.type(afterAdd[1], '123');
+      await userEvent.click(screen.getByTestId('save-paint'));
+      expect(await screen.findByText('A barcode is 6 to 14 digits.')).toBeInTheDocument();
+      expect(put).not.toHaveBeenCalled();
+
+      // Remove both so the list is empty -> PUT still sends otherBarcodes: [].
+      for (const button of screen.getAllByTestId('other-barcode-remove')) {
+        await userEvent.click(button);
+      }
+      await userEvent.click(screen.getByTestId('save-paint'));
+
+      await waitFor(() => expect(put).toHaveBeenCalledWith(
+        '/paints/1',
+        expect.objectContaining({ otherBarcodes: [] }),
+      ));
+    });
+  });
 });

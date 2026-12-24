@@ -58,8 +58,8 @@ describe('BottomNav', () => {
     expect(screen.getByTestId('nav-explore-tab')).not.toHaveAttribute('aria-current');
   });
 
-  it('keeps the Recipes tab highlighted on /projects and nested project routes without adding a sixth tab', () => {
-    for (const route of [ROUTES.projects, ROUTES.projectNew, ROUTES.project(42), ROUTES.projectEdit(42)]) {
+  it('keeps the Recipes tab highlighted on /recipes/mix, /projects and nested project routes without adding a sixth tab', () => {
+    for (const route of [ROUTES.mix, ROUTES.projects, ROUTES.projectNew, ROUTES.project(42), ROUTES.projectEdit(42)]) {
       pathname = route;
       const { unmount } = renderWithIntl(<BottomNav />);
 

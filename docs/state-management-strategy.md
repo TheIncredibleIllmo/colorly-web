@@ -43,6 +43,8 @@ apiClient.interceptors.request.use(async (config) => {
 
 **A response interceptor lives on this same client** — a 401 (expired/invalid token, distinct from a 403 domain-authorization failure, see [authentication-strategy.md](https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/auth/authentication-strategy.md#401-vs-403--two-different-failures-and-only-one-of-them-means-refresh-and-retry)) triggers a silent refresh-and-retry-once before falling through to `MutationCache.onError`'s normal toast handling — see [token-refresh-strategy.md](token-refresh-strategy.md) for the full interceptor and why the retry is capped at one attempt.
 
+**The access token is kept in memory** (`src/lib/access-token.ts`) and asked for again a minute before it ends. Asking `/api/auth/session` before every call added a trip to the web server to each one, and a call failed whenever that trip did.
+
 ## TanStack Query setup
 
 ```typescript
@@ -53,7 +55,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60_000,        // matches the 60 s max-age the API sends on catalog reads — see ../architecture/caching-strategy.md
-      retry: 0,                  // src/config/constants.ts (QUERY_RETRIES): no retry, so a timeout (7 s, API_TIMEOUT_MS) shows the error at once; Retry asks again. The backend's own Polly retries are in ../architecture/resiliency.md
+      retry: shouldRetryRead,    // a lost connection or a 5xx: two more tries; a timeout (10 s, API_TIMEOUT_MS): one; a 4xx: none
     },
   },
 });

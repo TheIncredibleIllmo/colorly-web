@@ -21,11 +21,12 @@ colorly-web/
 │   │   ├── [locale]/                # next-intl URL-prefixed locale routing (/en/..., /es/...)
 │   │   │   ├── (public)/            # route group: no auth required
 │   │   │   │   ├── page.tsx         # redirects to explore/
-│   │   │   │   ├── explore/         # brands (page.tsx), [brandSlug]/ (categories), paints/ (the list, filters in the query string) — see workflows/explore.md
-│   │   │   │   └── match/           # camera color-match page
+│   │   │   │   └── explore/         # brands (page.tsx), [brandSlug]/ (categories), paints/ (the list, filters in the query string) — see workflows/explore.md
 │   │   │   ├── (authenticated)/     # route group: requires session — see auth/authentication-strategy.md
+│   │   │   │   ├── match/           # camera color-match & pot scanner page
 │   │   │   │   ├── recipes/         # every recipe is private to its owner (pendings #49)
 │   │   │   │   │   ├── page.tsx     # My Recipes list
+│   │   │   │   │   ├── mix/         # Mix paints (Combine paints & Reach a color)
 │   │   │   │   │   ├── new/
 │   │   │   │   │   └── [id]/page.tsx  # owner-only detail (+ [id]/edit/)
 │   │   │   │   ├── projects/        # private painting projects (under the Recipes tab)
@@ -48,7 +49,7 @@ colorly-web/
 │   │   ├── theme.ts                 # the dark-mode boot script and applyTheme()
 │   │   ├── theme-toggle.tsx         # nav sun/moon toggle: flips the .dark class on <html>
 │   │   ├── locale-switcher.tsx      # EN | ES ToggleGroup
-│   │   ├── section-switch.tsx       # shared segmented switch for Existences | Shopping list and Recipes | Projects
+│   │   ├── section-switch.tsx       # shared segmented switch for Existences | Shopping list and Recipes | Projects | Mix
 │   │   ├── providers.tsx            # QueryClientProvider
 │   │   └── avatar-menu.tsx          # the header avatar DropdownMenu; its Admin item, like the top-bar Admin link, shows only for the Admin role
 │   │
@@ -65,7 +66,7 @@ colorly-web/
 │   │   │   │   ├── CategoryTile.tsx
 │   │   │   │   ├── PaintRow.tsx                 # the row Explore, Favorites and Existences all show (+ test)
 │   │   │   │   ├── PaintFilterBar.tsx           # color chips, availability, brand, category, sort; state in the URL (+ test)
-│   │   │   │   ├── PaintDetailDialog.tsx        # bottles, barcodes, similar paints in other brands
+│   │   │   │   ├── PaintDetailDialog.tsx        # bottles, barcodes (+ other barcodes), similar paints, harmonies, mix link
 │   │   │   │   ├── SearchField.tsx, Swatch.tsx, LoadError.tsx
 │   │   │   └── types.ts
 │   │   ├── camera/                              # shared by camera-match and inventory (2 features → promoted, per the rule below)
@@ -119,12 +120,17 @@ colorly-web/
 │   │   ├── projects/                              # Painting projects — see https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/projects.md
 │   │   │   ├── api/useProjects.ts                 # GET list/detail, POST/PUT/DELETE, serialized optimistic step toggle
 │   │   │   ├── components/
-│   │   │   │   ├── ProjectsView.tsx               # Recipes | Projects switch, swatches (+N), progress bar, load more
-│   │   │   │   ├── ProjectFormView.tsx            # React Hook Form + Zod, Up/Down step reordering, PaintPicker or recipe
+│   │   │   │   ├── ProjectsView.tsx               # Recipes | Projects | Mix switch, swatches (+N), progress bar, load more
+│   │   │   │   ├── ProjectFormView.tsx            # React Hook Form + Zod, Up/Down step reordering, 1-6 paints via PaintPicker or recipe
 │   │   │   │   ├── EditProjectView.tsx
 │   │   │   │   └── ProjectDetailView.tsx          # step checkboxes, PaintDetailDialog, recipe links, Edit/Delete
 │   │   │   ├── schemas/projectSchema.ts           # Zod + request/form mappers
 │   │   │   └── types.ts
+│   │   ├── mix/                                   # Mix paints (/recipes/mix, under the Recipes tab)
+│   │   │   ├── api/useMixPaints.ts                # debounced POST /paints/mix with keepPreviousData
+│   │   │   ├── components/MixView.tsx             # Combine paints (2-6 paints, 1-20 parts) and Reach a color (?hex=)
+│   │   │   ├── lib/mixMath.ts                     # integer parts to two-decimal recipe ratios summing to 1.00
+│   │   │   └── constants.ts
 │   │   ├── favorites/                             # favorite PAINTS — see state-management-strategy.md
 │   │   │   └── api/
 │   │   │       ├── useFavoritePaints.ts             # GET list; also the source of which hearts are filled
@@ -140,7 +146,7 @@ colorly-web/
 │   │   │   ├── components/BrandTable.tsx, BrandDialog.tsx
 │   │   │   ├── components/CatalogImportPanel.tsx
 │   │   │   ├── components/ActivityTab.tsx          # Admin audit log (GET /admin/actions), cards on phone, table md+
-│   │   │   └── components/PaintFormDialog.tsx      # with the Bottles list and the barcode confirmation checkbox
+│   │   │   └── components/PaintFormDialog.tsx      # with the Bottles list, Other barcodes list and barcode confirmation checkbox
 │   │   └── feature-flags/                         # cross-cutting infrastructure, not a product domain — see feature-flags-consumption.md
 │   │       ├── api/useFeatureFlags.ts
 │   │       └── components/FeatureGate.tsx

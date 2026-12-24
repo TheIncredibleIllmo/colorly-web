@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { waitFor } from '@testing-library/react';
+import { act, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
-import { QueryErrorToast, READ_ERROR_TOAST_ID } from './query-error-toast';
+import { QueryErrorToast, QUIET_READ, READ_ERROR_TOAST_ID } from './query-error-toast';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -38,6 +38,33 @@ describe('QueryErrorToast', () => {
     view(false);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('stays silent when the person misses nothing: a quiet read, data already on screen, no screen, or a hidden app', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const fails = () => Promise.reject(new Error('timeout'));
+    client.setQueryData(['shown'], 1);
+    function Reads() {
+      useQuery({ queryKey: ['quiet'], queryFn: fails, meta: QUIET_READ });
+      useQuery({ queryKey: ['shown'], queryFn: fails });
+      return null;
+    }
+    renderWithIntl(
+      <QueryClientProvider client={client}>
+        <QueryErrorToast />
+        <Reads />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(client.getQueryState(['quiet'])?.status).toBe('error'));
+    await waitFor(() => expect(client.getQueryState(['shown'])?.errorUpdateCount).toBe(1));
+    await act(() => client.prefetchQuery({ queryKey: ['nobody'], queryFn: fails }));
+
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    view(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    hidden.mockRestore();
+
     expect(toast.error).not.toHaveBeenCalled();
   });
 });

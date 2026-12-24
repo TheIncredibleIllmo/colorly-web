@@ -8,6 +8,7 @@ Fills in what [authentication-strategy.md](https://github.com/TheIncredibleIllmo
 |---|---|---|
 | `next-auth` config, `jwt`/`session` callbacks, the actual refresh call | `lib/auth.ts` | New — named in [folder-structure.md](folder-structure.md), never previously filled in |
 | Force sign-out when refresh fails | `components/session-error-boundary.tsx` | New |
+| Keep the access token between calls | `lib/access-token.ts` | New |
 | Retry a request once after a 401 | `lib/api-client.ts` | Existing file, response interceptor added — see [state-management-strategy.md](state-management-strategy.md) |
 | Fresh token on SignalR (re)connect | `lib/signalr.ts` | Existing file, `accessTokenFactory` added — see [realtime-signalr.md](realtime-signalr.md) |
 
@@ -153,51 +154,11 @@ Deliberately not a toast or an inline message: a dead refresh token means every 
 
 ## `lib/api-client.ts`: catch the 401, refresh, retry once
 
-This extends the Axios client already specified in [state-management-strategy.md](state-management-strategy.md) — same file, same `apiClient` export, the response interceptor is what's new:
+The code is `lib/api-client.ts` and `lib/access-token.ts`.
 
-```typescript
-// lib/api-client.ts
-import axios from 'axios';
-import { getSession, signOut } from 'next-auth/react';
-
-export const apiClient = axios.create({ baseURL: process.env.NEXT_PUBLIC_API_URL });
-
-apiClient.interceptors.request.use(async (config) => {
-  const session = await getSession();
-  if (session?.accessToken) config.headers.Authorization = `Bearer ${session.accessToken}`;
-  return config;
-});
-
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const original = error.config;
-
-    // 401 only — see authentication-strategy.md's "401 vs 403" table. A 403 means the token is
-    // fine and the caller genuinely isn't allowed to do this; retrying with a "fresher" token
-    // changes nothing, so 403 falls straight through to the normal MutationCache.onError toast
-    // (see error-handling-strategy.md) instead of being handled here.
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true; // one retry only — never loop, even if the retry itself somehow 401s again
-
-      // Re-invokes the jwt callback in lib/auth.ts; if a refresh is already in flight (see above),
-      // this awaits that same call rather than starting a second one.
-      const session = await getSession();
-
-      if (!session?.accessToken || session.error === 'RefreshAccessTokenError') {
-        await signOut({ callbackUrl: '/en' }); // refresh already failed — SessionErrorBoundary would
-        return Promise.reject(error);          // also catch this, but failing fast here avoids a
-                                                 // pointless extra render cycle before it does
-      }
-
-      original.headers.Authorization = `Bearer ${session.accessToken}`;
-      return apiClient(original); // same request, fresh token
-    }
-
-    return Promise.reject(error);
-  },
-);
-```
+- **The token stays in memory.** `accessToken()` returns the one it has until a minute before it ends (the token's own `exp`), then asks the session again. `SessionToken`, mounted once in `providers.tsx`, hands it over on every sign-in and sign-out. Browser only: on the server it would be shared between people.
+- **A 401 is sent again once**, with a freshly asked token. The API refuses a call before running it, so sending it again is safe, a write included. If there is no new token, or the second try is refused too, the error goes to the screen; `SessionErrorBoundary` handles a dead session.
+- **A 403 is never sent again**: the token is fine and the person is not allowed.
 
 ## SignalR: a fresh token on every (re)connection, not just at connect time
 

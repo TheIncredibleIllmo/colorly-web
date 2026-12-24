@@ -1,13 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderWithIntl } from '@/test/render';
 import type { PaintMatch } from '@/features/paints/types';
 import { MatchResults } from './MatchResults';
 
-let sessionStatus = 'unauthenticated';
-vi.mock('next-auth/react', () => ({ useSession: () => ({ status: sessionStatus }) }));
 // The dialog has its own tests; here it only has to be told which paint to open.
 vi.mock('@/features/paints/components/PaintDetailDialog', () => ({
   marksOf: (paint?: { isFavorite?: boolean | null; inExistences?: boolean | null }) =>
@@ -30,10 +28,6 @@ const renderResults = (props: Parameters<typeof MatchResults>[0]) =>
   );
 
 describe('MatchResults', () => {
-  beforeEach(() => {
-    sessionStatus = 'unauthenticated';
-  });
-
   it('shows nothing before a capture', () => {
     const { container } = renderResults({ pending: false });
     expect(container).toBeEmptyDOMElement();
@@ -92,14 +86,12 @@ describe('MatchResults', () => {
     expect(screen.getAllByTestId('favorite-mark')).toHaveLength(1);
   });
 
-  it('shows the mix suggestions section under results only when signed in with a measured color', () => {
-    const color = { r: 150, g: 40, b: 50 };
-    const { unmount } = renderResults({ pending: false, matches: [match({})], measured: color });
+  it('shows the mix suggestions section under results when a measured color is provided', () => {
+    const { unmount } = renderResults({ pending: false, matches: [match({})] });
     expect(screen.queryByTestId('mix-suggestions')).not.toBeInTheDocument();
     unmount();
 
-    sessionStatus = 'authenticated';
-    renderResults({ pending: false, matches: [match({})], measured: color });
+    renderResults({ pending: false, matches: [match({})], measured: { r: 150, g: 40, b: 50 } });
     expect(screen.getByTestId('mix-suggestions')).toBeInTheDocument();
   });
 });

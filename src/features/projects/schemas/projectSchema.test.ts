@@ -4,6 +4,7 @@ import {
   MAX_PROJECT_NOTES_LENGTH,
   MAX_PROJECT_STEPS,
   MAX_STEP_NOTE_LENGTH,
+  MAX_STEP_PAINTS,
 } from '../constants';
 import {
   emptyProjectStep,
@@ -15,21 +16,27 @@ import {
 } from './projectSchema';
 import type { Project } from '../types';
 
+const stepPaint = (paintId: number, name = `Paint ${paintId}`) => ({
+  paintId,
+  name,
+  subtitle: 'Citadel',
+  hexCode: '#111111',
+});
+
 describe('projectSchema', () => {
-  it('accepts a valid project with paint, recipe and plain steps', () => {
+  it('accepts a valid project with multi-paint and recipe steps', () => {
     const parsed = projectSchema.safeParse({
       name: '  Space Marine Captain  ',
       notes: 'Blue armour scheme',
       steps: [
-        { ...emptyProjectStep('Primer'), source: 'paint', paintId: 5, paintLabel: 'Chaos Black', paintHex: '#111111' },
+        { ...emptyProjectStep('Primer'), source: 'paints', paints: [stepPaint(5, 'Chaos Black'), stepPaint(6, 'Grey Seer')] },
         { ...emptyProjectStep('Layer'), source: 'recipe', recipeId: 9, note: 'Two thin coats' },
-        { ...emptyProjectStep('Varnish'), source: 'none', note: 'Matte spray' },
       ],
     });
     expect(parsed.success).toBe(true);
   });
 
-  it('enforces name, notes, step count and step note length limits from the API validator', () => {
+  it('enforces name, notes, step count, step paints count, duplicate paint and step note limits', () => {
     expect(projectSchema.safeParse({ name: '   ', notes: '', steps: [] }).success).toBe(false);
     expect(projectSchema.safeParse({ name: 'a'.repeat(MAX_PROJECT_NAME_LENGTH + 1), notes: '', steps: [] }).success).toBe(false);
     expect(projectSchema.safeParse({ name: 'Ok', notes: 'a'.repeat(MAX_PROJECT_NOTES_LENGTH + 1), steps: [] }).success).toBe(false);
@@ -37,25 +44,48 @@ describe('projectSchema', () => {
       projectSchema.safeParse({
         name: 'Ok',
         notes: '',
-        steps: Array.from({ length: MAX_PROJECT_STEPS + 1 }, () => emptyProjectStep('Layer')),
+        steps: Array.from({ length: MAX_PROJECT_STEPS + 1 }, () => ({
+          ...emptyProjectStep('Layer'),
+          paints: [stepPaint(1)],
+        })),
       }).success,
     ).toBe(false);
     expect(
       projectSchema.safeParse({
         name: 'Ok',
         notes: '',
-        steps: [{ ...emptyProjectStep('Detail'), note: 'x'.repeat(MAX_STEP_NOTE_LENGTH + 1) }],
+        steps: [{ ...emptyProjectStep('Detail'), paints: [stepPaint(1)], note: 'x'.repeat(MAX_STEP_NOTE_LENGTH + 1) }],
+      }).success,
+    ).toBe(false);
+    expect(
+      projectSchema.safeParse({
+        name: 'Ok',
+        notes: '',
+        steps: [{
+          ...emptyProjectStep('Basecoat'),
+          paints: Array.from({ length: MAX_STEP_PAINTS + 1 }, (_, index) => stepPaint(index + 1)),
+        }],
+      }).success,
+    ).toBe(false);
+    expect(
+      projectSchema.safeParse({
+        name: 'Ok',
+        notes: '',
+        steps: [{ ...emptyProjectStep('Basecoat'), paints: [stepPaint(3), stepPaint(3)] }],
       }).success,
     ).toBe(false);
   });
 
-  it('requires a chosen paint or recipe when that source mode is active', () => {
+  it('requires at least one paint or a chosen recipe depending on the source mode', () => {
     const missingPaint = projectSchema.safeParse({
       name: 'Squad',
       notes: '',
-      steps: [{ ...emptyProjectStep('Basecoat'), source: 'paint', paintId: null }],
+      steps: [{ ...emptyProjectStep('Basecoat'), source: 'paints', paints: [] }],
     });
     expect(missingPaint.success).toBe(false);
+    if (!missingPaint.success) {
+      expect(missingPaint.error.issues.map((issue) => issue.message)).toContain('stepPaintRequired');
+    }
 
     const missingRecipe = projectSchema.safeParse({
       name: 'Squad',
@@ -63,30 +93,47 @@ describe('projectSchema', () => {
       steps: [{ ...emptyProjectStep('Layer'), source: 'recipe', recipeId: null }],
     });
     expect(missingRecipe.success).toBe(false);
+    if (!missingRecipe.success) {
+      expect(missingRecipe.error.issues.map((issue) => issue.message)).toContain('stepRecipeRequired');
+    }
   });
 });
 
 describe('project request and form mapping', () => {
-  it('strips inactive source ids and trims strings in toProjectRequest', () => {
+  it('sends ordered paintIds, strips inactive source ids and trims strings in toProjectRequest', () => {
     const request = toProjectRequest({
       name: '  Orc Boss  ',
       notes: '   ',
       steps: [
-        { ...emptyProjectStep('Basecoat'), source: 'paint', paintId: 3, recipeId: 99, paintLabel: 'Green', paintHex: '#008800', note: '  Thin  ', isDone: true },
-        { ...emptyProjectStep('Shade'), source: 'none', paintId: 3, recipeId: 4, note: '   ', isDone: false },
+        {
+          ...emptyProjectStep('Basecoat'),
+          source: 'paints',
+          paints: [stepPaint(3, 'Green'), stepPaint(7, 'Dark Green')],
+          recipeId: 99,
+          note: '  Thin  ',
+          isDone: true,
+        },
+        {
+          ...emptyProjectStep('Shade'),
+          source: 'recipe',
+          paints: [stepPaint(3)],
+          recipeId: 4,
+          note: '   ',
+          isDone: false,
+        },
       ],
     });
     expect(request).toEqual({
       name: 'Orc Boss',
       notes: null,
       steps: [
-        { stage: 'Basecoat', paintId: 3, recipeId: null, note: 'Thin', isDone: true },
-        { stage: 'Shade', paintId: null, recipeId: null, note: null, isDone: false },
+        { stage: 'Basecoat', paintIds: [3, 7], recipeId: null, note: 'Thin', isDone: true },
+        { stage: 'Shade', paintIds: null, recipeId: 4, note: null, isDone: false },
       ],
     });
   });
 
-  it('drops deleted paint and recipe ids in projectToUpdateRequest so toggling still saves', () => {
+  it('keeps live paints and drops gone paints/recipes in projectToUpdateRequest so ticking still saves', () => {
     const project: Project = {
       id: 1,
       name: 'Knight',
@@ -94,21 +141,66 @@ describe('project request and form mapping', () => {
       createdAt: '2026-12-01T00:00:00Z',
       updatedAt: null,
       steps: [
-        { stage: 'Basecoat', note: null, isDone: true, paintId: 10, paintName: 'Mephiston Red', paintNameEs: null, paintBrand: 'Citadel', paintCode: '21-03', paintHex: '#9A1115', inExistences: true, recipeId: null, recipeName: null },
-        { stage: 'Shade', note: 'Old wash', isDone: false, paintId: 99, paintName: null, paintNameEs: null, paintBrand: null, paintCode: null, paintHex: null, inExistences: false, recipeId: null, recipeName: null },
-        { stage: 'Highlight', note: null, isDone: false, paintId: null, paintName: null, paintNameEs: null, paintBrand: null, paintCode: null, paintHex: null, inExistences: false, recipeId: 77, recipeName: null },
+        {
+          stage: 'Basecoat',
+          note: null,
+          isDone: true,
+          paints: [
+            { paintId: 10, name: 'Mephiston Red', nameEs: null, brand: 'Citadel', brandCode: '21-03', hexCode: '#9A1115', inExistences: true },
+            { paintId: 99, name: null, nameEs: null, brand: null, brandCode: null, hexCode: null, inExistences: false },
+            { paintId: 12, name: 'Evil Sunz Scarlet', nameEs: null, brand: 'Citadel', brandCode: '22-03', hexCode: '#C01411', inExistences: false },
+          ],
+          recipeId: null,
+          recipeName: null,
+        },
+        {
+          stage: 'Shade',
+          note: 'All paints gone',
+          isDone: false,
+          paints: [
+            { paintId: 88, name: null, nameEs: null, brand: null, brandCode: null, hexCode: null, inExistences: false },
+          ],
+          recipeId: null,
+          recipeName: null,
+        },
+        {
+          stage: 'Varnish',
+          note: 'Old step with neither',
+          isDone: false,
+          paints: [],
+          recipeId: null,
+          recipeName: null,
+        },
+        {
+          stage: 'Highlight',
+          note: null,
+          isDone: false,
+          paints: [],
+          recipeId: 77,
+          recipeName: null,
+        },
+        {
+          stage: 'Detail',
+          note: null,
+          isDone: false,
+          paints: [],
+          recipeId: 5,
+          recipeName: 'Gold NMM',
+        },
       ],
     };
 
     const request = projectToUpdateRequest(project);
     expect(request.steps).toEqual([
-      { stage: 'Basecoat', paintId: 10, recipeId: null, note: null, isDone: true },
-      { stage: 'Shade', paintId: null, recipeId: null, note: 'Old wash', isDone: false },
-      { stage: 'Highlight', paintId: null, recipeId: null, note: null, isDone: false },
+      { stage: 'Basecoat', paintIds: [10, 12], recipeId: null, note: null, isDone: true },
+      { stage: 'Shade', paintIds: [], recipeId: null, note: 'All paints gone', isDone: false },
+      { stage: 'Varnish', paintIds: [], recipeId: null, note: 'Old step with neither', isDone: false },
+      { stage: 'Highlight', paintIds: [], recipeId: null, note: null, isDone: false },
+      { stage: 'Detail', paintIds: null, recipeId: 5, note: null, isDone: false },
     ]);
   });
 
-  it('hydrates localized paint names, keeps isDone, and clears deleted references in projectToForm', () => {
+  it('hydrates localized paint names, keeps isDone, and opens legacy or gone-paint steps as paints with an empty list', () => {
     const project: Project = {
       id: 4,
       name: 'Titan',
@@ -116,16 +208,39 @@ describe('project request and form mapping', () => {
       createdAt: '2026-12-01T00:00:00Z',
       updatedAt: null,
       steps: [
-        { stage: 'Primer', note: null, isDone: true, paintId: 2, paintName: 'Black', paintNameEs: 'Negro', paintBrand: 'Vallejo', paintCode: '70.950', paintHex: '#111111', inExistences: true, recipeId: null, recipeName: null },
-        { stage: 'Layer', note: null, isDone: false, paintId: null, paintName: null, paintNameEs: null, paintBrand: null, paintCode: null, paintHex: null, inExistences: false, recipeId: 8, recipeName: 'Gold NMM' },
-        { stage: 'Detail', note: 'Gone paint', isDone: true, paintId: 55, paintName: null, paintNameEs: null, paintBrand: null, paintCode: null, paintHex: null, inExistences: false, recipeId: null, recipeName: null },
+        {
+          stage: 'Primer',
+          note: null,
+          isDone: true,
+          paints: [
+            { paintId: 2, name: 'Black', nameEs: 'Negro', brand: 'Vallejo', brandCode: '70.950', hexCode: '#111111', inExistences: true },
+            { paintId: 9, name: null, nameEs: null, brand: null, brandCode: null, hexCode: null, inExistences: false },
+          ],
+          recipeId: null,
+          recipeName: null,
+        },
+        { stage: 'Layer', note: null, isDone: false, paints: [], recipeId: 8, recipeName: 'Gold NMM' },
+        {
+          stage: 'Detail',
+          note: 'Gone paint',
+          isDone: true,
+          paints: [{ paintId: 55, name: null, nameEs: null, brand: null, brandCode: null, hexCode: null, inExistences: false }],
+          recipeId: null,
+          recipeName: null,
+        },
+        { stage: 'Varnish', note: 'Plain legacy step', isDone: false, paints: [], recipeId: null, recipeName: null },
       ],
     };
 
     const form = projectToForm(project, 'es');
-    expect(form.steps[0]).toMatchObject({ source: 'paint', paintId: 2, paintLabel: 'Negro', isDone: true });
-    expect(form.steps[1]).toMatchObject({ source: 'recipe', recipeId: 8, isDone: false });
-    expect(form.steps[2]).toMatchObject({ source: 'none', paintId: null, recipeId: null, note: 'Gone paint', isDone: true });
+    expect(form.steps[0]).toMatchObject({
+      source: 'paints',
+      paints: [{ paintId: 2, name: 'Negro', subtitle: 'Vallejo · 70.950', hexCode: '#111111' }],
+      isDone: true,
+    });
+    expect(form.steps[1]).toMatchObject({ source: 'recipe', recipeId: 8, paints: [], isDone: false });
+    expect(form.steps[2]).toMatchObject({ source: 'paints', paints: [], recipeId: null, note: 'Gone paint', isDone: true });
+    expect(form.steps[3]).toMatchObject({ source: 'paints', paints: [], recipeId: null, note: 'Plain legacy step', isDone: false });
   });
 
   it('computes bounded progress percentages', () => {
