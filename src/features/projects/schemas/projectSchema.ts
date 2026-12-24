@@ -5,28 +5,47 @@ import {
   MAX_PROJECT_NOTES_LENGTH,
   MAX_PROJECT_STEPS,
   MAX_STEP_NOTE_LENGTH,
+  MAX_STEP_PAINTS,
   PROJECT_STAGES,
   type ProjectStage,
 } from '../constants';
 import type { Project, ProjectRequest } from '../types';
 
-export const STEP_SOURCES = ['none', 'paint', 'recipe'] as const;
+export const STEP_SOURCES = ['paints', 'recipe'] as const;
 export type StepSource = (typeof STEP_SOURCES)[number];
+
+export const projectStepPaintSchema = z.object({
+  paintId: z.number().int().positive(),
+  /** Localized paint name kept for the form; not sent to the API. */
+  name: z.string(),
+  /** Brand and brand code kept for the form; not sent to the API. */
+  subtitle: z.string(),
+  /** Swatch hex kept for the form; not sent to the API. */
+  hexCode: z.string().nullable(),
+});
+
+export type ProjectStepPaintForm = z.infer<typeof projectStepPaintSchema>;
 
 export const projectStepSchema = z.object({
   stage: z.enum(PROJECT_STAGES),
   source: z.enum(STEP_SOURCES),
-  paintId: z.number().int().positive().nullable(),
-  /** Display label kept for the form; not sent to the API. */
-  paintLabel: z.string(),
-  /** Swatch hex kept for the form; not sent to the API. */
-  paintHex: z.string().nullable(),
+  paints: z.array(projectStepPaintSchema).max(MAX_STEP_PAINTS, 'stepPaintsTooMany'),
   recipeId: z.number().int().positive().nullable(),
   note: z.string().max(MAX_STEP_NOTE_LENGTH, 'stepNoteTooLong'),
   isDone: z.boolean(),
 }).superRefine((step, ctx) => {
-  if (step.source === 'paint' && step.paintId === null) {
-    ctx.addIssue({ code: 'custom', path: ['paintId'], message: 'stepPaintRequired' });
+  if (step.source === 'paints') {
+    if (step.paints.length === 0) {
+      ctx.addIssue({ code: 'custom', path: ['paints'], message: 'stepPaintRequired' });
+    }
+    const seen = new Set<number>();
+    for (const paint of step.paints) {
+      if (seen.has(paint.paintId)) {
+        ctx.addIssue({ code: 'custom', path: ['paints'], message: 'stepPaintDuplicate' });
+        break;
+      }
+      seen.add(paint.paintId);
+    }
   }
   if (step.source === 'recipe' && step.recipeId === null) {
     ctx.addIssue({ code: 'custom', path: ['recipeId'], message: 'stepRecipeRequired' });
@@ -45,10 +64,8 @@ export type ProjectForm = z.infer<typeof projectSchema>;
 export function emptyProjectStep(stage: ProjectStage = 'Basecoat'): ProjectStepForm {
   return {
     stage,
-    source: 'none',
-    paintId: null,
-    paintLabel: '',
-    paintHex: null,
+    source: 'paints',
+    paints: [],
     recipeId: null,
     note: '',
     isDone: false,
@@ -66,7 +83,7 @@ export function toProjectRequest(form: ProjectForm): ProjectRequest {
     notes: form.notes.trim() || null,
     steps: form.steps.map((step) => ({
       stage: step.stage,
-      paintId: step.source === 'paint' ? step.paintId : null,
+      paintIds: step.source === 'paints' ? step.paints.map((paint) => paint.paintId) : null,
       recipeId: step.source === 'recipe' ? step.recipeId : null,
       note: step.note.trim() || null,
       isDone: step.isDone,
@@ -76,19 +93,27 @@ export function toProjectRequest(form: ProjectForm): ProjectRequest {
 
 /**
  * Converts a loaded project into a PUT /projects/{id} payload (used when ticking a step).
- * Drops deleted paint/recipe ids whose name is null so the API does not reject the save as an unknown source.
+ * Drops paints and recipes whose name is null so the API does not reject the save as an unknown source.
  */
 export function projectToUpdateRequest(project: Project): ProjectRequest {
   return {
     name: project.name,
     notes: project.notes ?? null,
-    steps: project.steps.map((step) => ({
-      stage: step.stage,
-      paintId: step.paintName ? (step.paintId ?? null) : null,
-      recipeId: step.recipeName ? (step.recipeId ?? null) : null,
-      note: step.note ?? null,
-      isDone: step.isDone,
-    })),
+    steps: project.steps.map((step) => {
+      const hasRecipe = step.recipeId != null && step.recipeName != null;
+      const livePaintIds = hasRecipe
+        ? null
+        : (step.paints ?? [])
+          .filter((paint) => paint.name != null)
+          .map((paint) => paint.paintId);
+      return {
+        stage: step.stage,
+        paintIds: livePaintIds,
+        recipeId: hasRecipe ? step.recipeId : null,
+        note: step.note ?? null,
+        isDone: step.isDone,
+      };
+    }),
   };
 }
 
@@ -98,36 +123,28 @@ export function projectToForm(project: Project, locale: string): ProjectForm {
     name: project.name,
     notes: project.notes ?? '',
     steps: project.steps.map((step) => {
-      if (step.paintId != null && step.paintName != null) {
-        return {
-          stage: toStage(step.stage),
-          source: 'paint',
-          paintId: step.paintId,
-          paintLabel: paintName({ name: step.paintName, nameEs: step.paintNameEs ?? null }, locale),
-          paintHex: step.paintHex ?? null,
-          recipeId: null,
-          note: step.note ?? '',
-          isDone: step.isDone,
-        };
-      }
       if (step.recipeId != null && step.recipeName != null) {
         return {
           stage: toStage(step.stage),
           source: 'recipe',
-          paintId: null,
-          paintLabel: '',
-          paintHex: null,
+          paints: [],
           recipeId: step.recipeId,
           note: step.note ?? '',
           isDone: step.isDone,
         };
       }
+      const livePaints: ProjectStepPaintForm[] = (step.paints ?? [])
+        .filter((paint): paint is typeof paint & { name: string } => paint.name != null)
+        .map((paint) => ({
+          paintId: paint.paintId,
+          name: paintName({ name: paint.name, nameEs: paint.nameEs ?? null }, locale),
+          subtitle: [paint.brand, paint.brandCode].filter(Boolean).join(' · '),
+          hexCode: paint.hexCode ?? null,
+        }));
       return {
         stage: toStage(step.stage),
-        source: 'none',
-        paintId: null,
-        paintLabel: '',
-        paintHex: null,
+        source: 'paints',
+        paints: livePaints,
         recipeId: null,
         note: step.note ?? '',
         isDone: step.isDone,

@@ -9,6 +9,7 @@ import { TelemetryProvider } from '@/components/telemetry-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { ApplySavedLocale } from '@/features/account/components/ApplySavedLocale';
 import { OfflineSync } from '@/features/offline/components/OfflineSync';
+import { SessionToken } from '@/features/auth/components/SessionToken';
 import { OnboardingProvider } from '@/features/onboarding/components/OnboardingProvider';
 import { TOAST_DURATION_MS } from '@/config/constants';
 import { getQueryClient } from '@/lib/query-client';
@@ -17,6 +18,7 @@ import { getQueryClient } from '@/lib/query-client';
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
+      <SessionToken />
       <QueryClientProvider client={getQueryClient()}>
         {/* Reads the URL, so it waits behind Suspense and the page stays static. */}
         <Suspense>

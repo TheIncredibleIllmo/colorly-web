@@ -3,7 +3,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { ScanBarcodeIcon, SearchIcon, Undo2Icon, XIcon } from 'lucide-react';
-import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -39,11 +38,10 @@ type RapidScanEntry = {
   quantity: number;
 };
 
-/** The identified paint, with its closest equivalents in other brands and, signed in, Add to Existences. */
+/** The identified paint, with its closest equivalents in other brands and Add to Existences. */
 function Identified({ paint }: { paint: ScanResult }) {
   const t = useTranslations('match');
   const locale = useLocale();
-  const { status } = useSession();
   const { existence } = usePaintToggles();
   const detail = usePaintDetail(paint.id);
   const setQuantity = useSetQuantity();
@@ -69,12 +67,10 @@ function Identified({ paint }: { paint: ScanResult }) {
         <Badge variant="success" data-testid="exact-badge">{t('exact')}</Badge>
       </button>
       <PaintDetailDialog paintId={open ? paint.id : undefined} onClose={() => setOpen(false)} />
-      {status === 'authenticated' && (
-        <Button variant="outline" disabled={added} data-testid="add-to-existences" onClick={() => { setAdded(true); setOwned((count) => Math.max(count, 1)); existence.mutate({ paintId: paint.id, value: true }); }}>
-          {added ? t('inExistences') : t('addToExistences')}
-        </Button>
-      )}
-      {status === 'authenticated' && added && (
+      <Button variant="outline" disabled={added} data-testid="add-to-existences" onClick={() => { setAdded(true); setOwned((count) => Math.max(count, 1)); existence.mutate({ paintId: paint.id, value: true }); }}>
+        {added ? t('inExistences') : t('addToExistences')}
+      </Button>
+      {added && (
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="text-muted-foreground" data-testid="owned-count">{t('potsOwned', { count: owned })}</span>
           <Button variant="link" size="sm" onClick={() => setConfirming(true)} data-testid="add-another">{t('addAnother')}</Button>
@@ -114,8 +110,6 @@ function Identified({ paint }: { paint: ScanResult }) {
 export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo'; onClose?: () => void }) {
   const t = useTranslations('match');
   const locale = useLocale();
-  const { status } = useSession();
-  const signedIn = status === 'authenticated';
   const queryClient = useQueryClient();
   const lookup = useLookupPaint();
   const rapidLookup = useLookupPaint();
@@ -192,7 +186,7 @@ export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo
   };
 
   const scanned = (barcode: string) => {
-    if (signedIn && rapidScan) {
+    if (rapidScan) {
       void handleRapidBarcode(barcode);
       return;
     }
@@ -227,22 +221,20 @@ export function ScanPot({ source = 'code', onClose }: { source?: 'code' | 'photo
           <section className="flex flex-col gap-2" data-testid="scan-barcode-section">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-medium">{t('scanBarcodeTitle')}</h2>
-              {signedIn && (
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch
-                    checked={rapidScan}
-                    onCheckedChange={(checked) => {
-                      setRapidScan(checked);
-                      setUnknownBarcode(null);
-                    }}
-                    data-testid="rapid-scan-switch"
-                  />
-                  <span>{t('countManyPots')}</span>
-                </label>
-              )}
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={rapidScan}
+                  onCheckedChange={(checked) => {
+                    setRapidScan(checked);
+                    setUnknownBarcode(null);
+                  }}
+                  data-testid="rapid-scan-switch"
+                />
+                <span>{t('countManyPots')}</span>
+              </label>
             </div>
             {scanning ? (
-              <LiveBarcodeScanner onCode={scanned} onClose={closeScanner} continuous={signedIn && rapidScan} />
+              <LiveBarcodeScanner onCode={scanned} onClose={closeScanner} continuous={rapidScan} />
             ) : (
               <Button size="lg" variant="outline" className="h-14 w-full justify-center text-base" onClick={() => setScanning(true)} data-testid="scan-barcode">
                 <ScanBarcodeIcon data-icon="inline-start" />

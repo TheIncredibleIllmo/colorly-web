@@ -1,7 +1,7 @@
 'use client';
 
 import { isAxiosError } from 'axios';
-import { ArrowLeftIcon, ChevronDownIcon, FlaskConicalIcon, ShoppingCartIcon } from 'lucide-react';
+import { ArrowLeftIcon, ChevronDownIcon, FlaskConicalIcon, PaletteIcon, ShoppingCartIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { recipeNewWithPaintRoute, ROUTES } from '@/config/routes';
+import { mixWithHexRoute, recipeNewWithPaintRoute, ROUTES } from '@/config/routes';
 import { QuantityStepper } from '@/features/inventory/components/QuantityStepper';
 import { useAddToShoppingList } from '@/features/shopping-list/api/useShoppingList';
 import { Link } from '@/i18n/navigation';
@@ -264,6 +264,8 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
   const t = useTranslations('paints');
   const te = useTranslations('existences');
   const locale = useLocale();
+  const { status } = useSession();
+  const signedIn = status === 'authenticated';
   // Navigation stack for browsing similar paints and harmonies inside the same dialog; resets whenever paintId changes.
   const [history, setHistory] = useState<number[]>([]);
   const [rootPaintId, setRootPaintId] = useState(paintId);
@@ -319,17 +321,30 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
               <DetailToggles key={paint.id} paintId={paint.id} marks={isRoot ? marks : undefined} />
             </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              className="self-start"
-              nativeButton={false}
-              render={<Link href={recipeNewWithPaintRoute(paint.id)} />}
-              data-testid="add-to-recipe"
-            >
-              <FlaskConicalIcon data-icon="inline-start" aria-hidden />
-              {t('detail.addToRecipe')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={<Link href={recipeNewWithPaintRoute(paint.id)} />}
+                data-testid="add-to-recipe"
+              >
+                <FlaskConicalIcon data-icon="inline-start" aria-hidden />
+                {t('detail.addToRecipe')}
+              </Button>
+              {signedIn && paint.hexCode && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link href={mixWithHexRoute(paint.hexCode)} />}
+                  data-testid="mix-this-color"
+                >
+                  <PaletteIcon data-icon="inline-start" aria-hidden />
+                  {t('detail.mixThisColor')}
+                </Button>
+              )}
+            </div>
 
             {isRoot && pots !== undefined && (
               <div className="flex items-center justify-between gap-2">
@@ -338,21 +353,30 @@ export function PaintDetailDialog({ paintId, onClose, pots, marks }: {
               </div>
             )}
 
-            {(paint.packages?.length ?? 0) > 0 && (
+            {((paint.packages?.length ?? 0) > 0 || (paint.otherBarcodes?.length ?? 0) > 0) && (
               <div>
-                <h3 className="mb-2 font-heading font-medium">{t('detail.bottles')}</h3>
-                <ul className="flex flex-col gap-1">
-                  {paint.packages?.map((bottle) => (
-                    <li key={bottle.id} className="text-sm">
-                      {[bottle.volumeMl ? t('detail.volume', { volume: bottle.volumeMl }) : null, bottle.packageCode].filter(Boolean).join(' · ')}
-                      {bottle.barcode && (
-                        <span className="text-muted-foreground">
-                          {' · '}{t('detail.barcode')} {bottle.barcode}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                {(paint.packages?.length ?? 0) > 0 && (
+                  <>
+                    <h3 className="mb-2 font-heading font-medium">{t('detail.bottles')}</h3>
+                    <ul className="flex flex-col gap-1">
+                      {paint.packages?.map((bottle) => (
+                        <li key={bottle.id} className="text-sm">
+                          {[bottle.volumeMl ? t('detail.volume', { volume: bottle.volumeMl }) : null, bottle.packageCode].filter(Boolean).join(' · ')}
+                          {bottle.barcode && (
+                            <span className="text-muted-foreground">
+                              {' · '}{t('detail.barcode')} {bottle.barcode}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {(paint.otherBarcodes?.length ?? 0) > 0 && (
+                  <p className="mt-1.5 text-xs text-muted-foreground" data-testid="other-barcodes">
+                    {t('detail.otherBarcodes', { barcodes: paint.otherBarcodes!.join(', ') })}
+                  </p>
+                )}
               </div>
             )}
 

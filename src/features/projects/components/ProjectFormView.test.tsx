@@ -15,15 +15,30 @@ vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ replace }),
 }));
+
+const MOCK_PAINTS = [
+  { id: 1, name: 'Chaos Black', brand: 'Citadel', brandCode: '21-25', hexCode: '#111111' },
+  { id: 2, name: 'Mephiston Red', brand: 'Citadel', brandCode: '21-03', hexCode: '#9A1115' },
+  { id: 3, name: 'Evil Sunz Scarlet', brand: 'Citadel', brandCode: '22-03', hexCode: '#C01411' },
+  { id: 4, name: 'Wild Rider Red', brand: 'Citadel', brandCode: '22-04', hexCode: '#E82E1B' },
+  { id: 5, name: 'Nuln Oil', brand: 'Citadel', brandCode: '24-14', hexCode: '#14100E' },
+  { id: 6, name: 'Wraithbone', brand: 'Citadel', brandCode: '21-53', hexCode: '#DBD1B2' },
+];
+
 vi.mock('@/features/recipes/components/PaintPicker', () => ({
-  PaintPicker: ({ onPick }: { onPick: (paint: { id: number; name: string; hexCode: string }) => void }) => (
-    <button
-      type="button"
-      data-testid="mock-pick-paint"
-      onClick={() => onPick({ id: 42, name: 'Mephiston Red', hexCode: '#9A1115' })}
-    >
-      Pick paint
-    </button>
+  PaintPicker: ({ onPick }: { onPick: (paint: (typeof MOCK_PAINTS)[number]) => void }) => (
+    <div data-testid="mock-paint-picker">
+      {MOCK_PAINTS.map((paint) => (
+        <button
+          key={paint.id}
+          type="button"
+          data-testid={`mock-pick-paint-${paint.id}`}
+          onClick={() => onPick(paint)}
+        >
+          Pick {paint.name}
+        </button>
+      ))}
+    </div>
   ),
 }));
 
@@ -43,41 +58,83 @@ describe('ProjectFormView', () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { total: 1, items: [{ id: 9, name: 'Warm Flesh' }] } });
   });
 
-  it('adds, reorders with Up/Down buttons, removes steps, and posts them in the new order', async () => {
+  it('requires at least one paint in paints mode, supports adding/reordering multiple paints, prevents duplicates, and hides the picker at 6', async () => {
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { id: 15 } });
     renderForm();
 
     await userEvent.type(screen.getByTestId('project-name'), 'Kill Team');
     await userEvent.click(screen.getByTestId('add-step'));
-    await userEvent.click(screen.getByTestId('add-step'));
 
-    const notes = screen.getAllByTestId('step-note');
-    await userEvent.type(notes[0], 'First coat');
-    await userEvent.type(notes[1], 'Second coat');
+    // No "None" source exists; Paints is the default.
+    expect(screen.queryByTestId('step-source-none')).not.toBeInTheDocument();
+    expect(screen.getByTestId('step-source-paints')).toHaveAttribute('aria-pressed', 'true');
 
-    // Step 1's Up button is disabled; step 2's Down button is disabled.
-    expect(screen.getByRole('button', { name: 'Move step 1 up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move step 2 down' })).toBeDisabled();
+    // Submitting with no paint shows the plain error.
+    await userEvent.click(screen.getByTestId('save-project'));
+    expect(await screen.findByTestId('step-paint-error')).toHaveTextContent('Choose at least one paint.');
+    expect(post).not.toHaveBeenCalled();
 
-    // Move step 2 above step 1.
-    await userEvent.click(screen.getByRole('button', { name: 'Move step 2 up' }));
+    // Pick first paint: picker closes and "Add another paint" appears.
+    await userEvent.click(screen.getByTestId('mock-pick-paint-2'));
+    expect(screen.getByTestId('step-paints-count')).toHaveTextContent('1 of 6 paints');
+    expect(screen.queryByTestId('mock-paint-picker')).not.toBeInTheDocument();
 
-    // Pick a paint for the new step 1.
-    await userEvent.click(screen.getAllByTestId('step-source-paint')[0]);
-    await userEvent.click(screen.getByTestId('mock-pick-paint'));
-    expect(screen.getByTestId('step-selected-paint')).toHaveTextContent('Mephiston Red');
+    // Open picker again, try adding the same paint -> blocked with a message.
+    await userEvent.click(screen.getByTestId('add-step-paint'));
+    await userEvent.click(screen.getByTestId('mock-pick-paint-2'));
+    expect(screen.getByTestId('step-paint-duplicate')).toHaveTextContent('That paint is already in this step.');
+    expect(screen.getAllByTestId('step-selected-paint')).toHaveLength(1);
+
+    // Pick a second paint, then reorder it above the first.
+    await userEvent.click(screen.getByTestId('mock-pick-paint-1'));
+    expect(screen.getByTestId('step-paints-count')).toHaveTextContent('2 of 6 paints');
+    await userEvent.click(screen.getByRole('button', { name: 'Move Chaos Black up' }));
+
+    // Fill up to 6 paints: at 6, the picker and "Add another paint" button disappear.
+    for (const id of [3, 4, 5, 6]) {
+      await userEvent.click(screen.getByTestId('add-step-paint'));
+      await userEvent.click(screen.getByTestId(`mock-pick-paint-${id}`));
+    }
+    expect(screen.getByTestId('step-paints-count')).toHaveTextContent('6 of 6 paints');
+    expect(screen.queryByTestId('add-step-paint')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mock-paint-picker')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId('save-project'));
-
     await waitFor(() => expect(post).toHaveBeenCalledWith('/projects', {
       name: 'Kill Team',
       notes: null,
       steps: [
-        { stage: 'Basecoat', paintId: 42, recipeId: null, note: 'Second coat', isDone: false },
-        { stage: 'Primer', paintId: null, recipeId: null, note: 'First coat', isDone: false },
+        { stage: 'Primer', paintIds: [1, 2, 3, 4, 5, 6], recipeId: null, note: null, isDone: false },
       ],
     }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/projects/15'));
+  });
+
+  it('reorders steps with Up/Down buttons and posts them in the new order', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { id: 16 } });
+    renderForm();
+
+    await userEvent.type(screen.getByTestId('project-name'), 'Squad');
+    await userEvent.click(screen.getByTestId('add-step'));
+    await userEvent.click(screen.getByTestId('mock-pick-paint-1'));
+
+    await userEvent.click(screen.getByTestId('add-step'));
+    await userEvent.click(screen.getByTestId('mock-pick-paint-2'));
+
+    expect(screen.getByRole('button', { name: 'Move step 1 up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move step 2 down' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move step 2 up' }));
+    await userEvent.click(screen.getByTestId('save-project'));
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/projects', {
+      name: 'Squad',
+      notes: null,
+      steps: [
+        { stage: 'Basecoat', paintIds: [2], recipeId: null, note: null, isDone: false },
+        { stage: 'Primer', paintIds: [1], recipeId: null, note: null, isDone: false },
+      ],
+    }));
   });
 
   it('explains the 100-project limit in plain words on a 409 response and keeps form inputs', async () => {
@@ -103,7 +160,12 @@ describe('ProjectFormView', () => {
     const initial: ProjectForm = {
       name: 'Knight',
       notes: 'Weathering later',
-      steps: [{ ...emptyProjectStep('Primer'), note: 'Spray black', isDone: true }],
+      steps: [{
+        ...emptyProjectStep('Primer'),
+        paints: [{ paintId: 1, name: 'Chaos Black', subtitle: 'Citadel · 21-25', hexCode: '#111111' }],
+        note: 'Spray black',
+        isDone: true,
+      }],
     };
 
     renderForm({ projectId: 7, initial });
@@ -112,7 +174,7 @@ describe('ProjectFormView', () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith('/projects/7', {
       name: 'Knight',
       notes: 'Weathering later',
-      steps: [{ stage: 'Primer', paintId: null, recipeId: null, note: 'Spray black', isDone: true }],
+      steps: [{ stage: 'Primer', paintIds: [1], recipeId: null, note: 'Spray black', isDone: true }],
     }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/projects/7'));
   });

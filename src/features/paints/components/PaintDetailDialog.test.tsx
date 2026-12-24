@@ -17,8 +17,9 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 const paintDetails = vi.hoisted(() => ({
   byId: {} as Record<number, {
-    id: number; brandId: number; brand: string; name: string; hexCode: string; isDiscontinued: boolean;
+    id: number; brandId: number; brand: string; name: string; hexCode: string | null; isDiscontinued: boolean;
     packages?: { id: number; volumeMl: number; packageCode: string; barcode: string; barcodeDerived: boolean }[];
+    otherBarcodes?: string[];
     topEquivalencies?: { paintId: number; name: string; brand: string; hexCode: string; confidence: number; matchQuality: string; inExistences?: boolean | null; isFavorite?: boolean | null }[];
   }>,
 }));
@@ -104,6 +105,44 @@ describe('PaintDetailDialog toggles', () => {
 
     expect(await screen.findByText(/8429551708997/)).toBeInTheDocument();
     expect(screen.queryByText(/worked out/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('other-barcodes')).not.toBeInTheDocument();
+  });
+
+  it('shows other barcodes under the bottle barcodes when present', async () => {
+    paintDetails.byId[7] = {
+      id: 7, brandId: 1, brand: 'Vallejo', name: 'Dark Prussian Blue', hexCode: '#112244', isDiscontinued: false,
+      packages: [{ id: 1, volumeMl: 17, packageCode: '70.899', barcode: '8429551708997', barcodeDerived: false }],
+      otherBarcodes: ['8429551708991', '8429551708992'],
+      topEquivalencies: [],
+    };
+    renderWithIntl(dialog({}));
+
+    expect(await screen.findByTestId('other-barcodes')).toHaveTextContent(
+      'Also sold with these barcodes: 8429551708991, 8429551708992',
+    );
+    paintDetails.byId = {};
+  });
+
+  it('shows "Mix this color with paints I own" only when signed in and the paint has a color', async () => {
+    const { unmount } = renderWithIntl(dialog({}));
+    expect(await screen.findByTestId('mix-this-color')).toHaveAttribute('href', '/recipes/mix?hex=112244');
+    unmount();
+
+    status = 'unauthenticated';
+    const { unmount: unmountSignedOut } = renderWithIntl(dialog({}));
+    await screen.findByText('Dark Prussian Blue');
+    expect(screen.queryByTestId('mix-this-color')).not.toBeInTheDocument();
+    unmountSignedOut();
+
+    status = 'authenticated';
+    paintDetails.byId[7] = {
+      id: 7, brandId: 1, brand: 'Vallejo', name: 'Matte Varnish', hexCode: null, isDiscontinued: false,
+      packages: [], topEquivalencies: [],
+    };
+    renderWithIntl(dialog({}));
+    await screen.findByText('Matte Varnish');
+    expect(screen.queryByTestId('mix-this-color')).not.toBeInTheDocument();
+    paintDetails.byId = {};
   });
 });
 

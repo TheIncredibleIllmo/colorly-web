@@ -9,7 +9,7 @@ export interface SectionSwitchItem {
   testId: string;
 }
 
-/** Two-part segmented switch so paired views share one bottom-bar tab without adding another tab. */
+/** Segmented switch so related views share one bottom-bar tab without adding another tab. */
 export function SectionSwitch({
   ariaLabel,
   testId,
@@ -30,7 +30,7 @@ export function SectionSwitch({
           key={item.href}
           href={item.href}
           aria-current={item.active ? 'page' : undefined}
-          className={`inline-flex flex-1 items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+          className={`inline-flex min-w-0 flex-1 items-center justify-center rounded-md px-2 py-1.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-3 ${
             item.active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
           }`}
           data-testid={item.testId}

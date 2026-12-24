@@ -29,13 +29,13 @@ export const showInfoToast = (title: string) => toast.info(title, { duration: 50
 ```typescript
 // lib/query-client.ts
 import { QueryClient, MutationCache } from '@tanstack/react-query';
-import { QUERY_RETRIES, CATALOG_STALE_TIME_MS } from '@/config/constants';
+import { CATALOG_STALE_TIME_MS } from '@/config/constants';
 import { showErrorToast } from './toast';
 import { parseApiError } from './parseApiError';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: CATALOG_STALE_TIME_MS, retry: QUERY_RETRIES, refetchOnWindowFocus: false },
+    queries: { staleTime: CATALOG_STALE_TIME_MS, retry: shouldRetryRead, refetchOnWindowFocus: false },
   },
   mutationCache: new MutationCache({
     onError: (error) => {
@@ -91,6 +91,15 @@ A success toast is worth showing only when the mutation's effect **isn't otherwi
 One related, non-mutation case does use a toast: when an **async recipe conversion** finishes in the background, `useConversionListener` shows an `info` toast ("Your recipe conversion is ready"), because the user may have navigated away — see [realtime-signalr.md](realtime-signalr.md). That's why `lib/toast.ts` also exports `showInfoToast`:
 
 It is the `showInfoToast` already in `lib/toast.ts` above.
+
+## Failed reads: retry quietly first
+
+A read (`useQuery`) shows its error where the data should be, with a Retry button. `QueryErrorToast` adds one red toast, but only when the person is missing something. It stays silent when:
+
+- a retry is still running (see `shouldRetryRead` in `lib/query-client.ts`);
+- the screen still shows the data it had;
+- nothing on screen uses the read any more, or the app is in the background (a phone cuts the connections of an app it puts to sleep);
+- the read has `meta: QUIET_READ`, for things no screen waits for, such as the saved language.
 
 ## Why one `Toaster`
 

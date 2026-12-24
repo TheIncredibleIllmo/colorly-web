@@ -7,6 +7,7 @@ export const ROUTES = {
   login: '/login',
   match: '/match',
   recipes: '/recipes',
+  mix: '/recipes/mix',
   recipeNew: '/recipes/new',
   recipe: (id: number) => `/recipes/${id}`,
   recipeEdit: (id: number) => `/recipes/${id}/edit`,
@@ -35,3 +36,10 @@ export const recipeNewWithPaintRoute = (paintId: number) =>
 /** Opens the new recipe form pre-filled with a mix's paints and their ratios. */
 export const recipeNewWithMixRoute = (ingredients: readonly { paintId: number; ratio: number }[]) =>
   `${ROUTES.recipeNew}?${RECIPE_PAINT_PARAM}=${ingredients.map((item) => `${item.paintId}:${item.ratio}`).join(',')}`;
+
+/** Query parameter used to pre-fill "Reach a color" on /recipes/mix with a target hex (RRGGBB). */
+export const MIX_HEX_PARAM = 'hex';
+
+/** Opens Mix paints in "Reach a color" mode with a target hex pre-filled. */
+export const mixWithHexRoute = (hex: string) =>
+  `${ROUTES.mix}?${MIX_HEX_PARAM}=${encodeURIComponent(hex.replace(/^#/, '').toUpperCase())}`;

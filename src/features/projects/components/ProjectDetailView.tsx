@@ -5,6 +5,7 @@ import { ArrowLeftIcon, BookOpenIcon, LoaderCircleIcon, PencilIcon, Trash2Icon }
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { PaintMarks } from '@/components/paint-marks';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -97,10 +98,9 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
         <ol className="flex flex-col gap-2">
           {data.steps.map((step, index) => {
             const stageLabel = isKnownStage(step.stage) ? t(`stages.${step.stage}`) : step.stage;
-            const hasPaint = step.paintId != null && step.paintName != null;
+            const paints = step.paints ?? [];
             const hasRecipe = step.recipeId != null && step.recipeName != null;
-            const isUnavailable = (step.paintId != null && !step.paintName) || (step.recipeId != null && !step.recipeName);
-            const paintSubtitle = [step.paintBrand, step.paintCode].filter(Boolean).join(' · ');
+            const isRecipeGone = step.recipeId != null && !step.recipeName;
 
             return (
               <li
@@ -119,28 +119,48 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="info" data-testid="step-stage-badge">{stageLabel}</Badge>
-                    {hasPaint && !step.inExistences && (
-                      <Badge variant="secondary" data-testid="step-paint-missing">{t('dontHaveIt')}</Badge>
-                    )}
                   </div>
 
-                  {hasPaint && step.paintId != null && step.paintName != null && (
-                    <button
-                      type="button"
-                      onClick={() => setOpenPaintId(step.paintId ?? undefined)}
-                      className="flex items-center gap-2.5 self-start rounded-md text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                      data-testid="step-paint-button"
-                    >
-                      <Swatch hex={step.paintHex ?? null} size="1.5rem" />
-                      <span className="min-w-0">
-                        <span className={`block truncate text-sm font-medium ${step.isDone ? 'text-muted-foreground line-through' : ''}`}>
-                          {paintName({ name: step.paintName, nameEs: step.paintNameEs ?? null }, locale)}
-                        </span>
-                        {paintSubtitle && (
-                          <span className="block truncate text-xs text-muted-foreground">{paintSubtitle}</span>
-                        )}
-                      </span>
-                    </button>
+                  {paints.length > 0 && (
+                    <ul className="flex flex-col gap-1.5" data-testid="step-paints">
+                      {paints.map((paint, paintIndex) => {
+                        if (paint.name == null) {
+                          return (
+                            <li key={`${paint.paintId}-${paintIndex}`}>
+                              <span className="text-sm italic text-muted-foreground" data-testid="step-unavailable">
+                                {t('noLongerAvailable')}
+                              </span>
+                            </li>
+                          );
+                        }
+                        const paintSubtitle = [paint.brand, paint.brandCode].filter(Boolean).join(' · ');
+                        return (
+                          <li key={paint.paintId} className="flex flex-wrap items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setOpenPaintId(paint.paintId)}
+                              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                              data-testid="step-paint-button"
+                            >
+                              <Swatch hex={paint.hexCode ?? null} size="1.5rem" />
+                              <span className="min-w-0">
+                                <span className={`block truncate text-sm font-medium ${step.isDone ? 'text-muted-foreground line-through' : ''}`}>
+                                  {paintName({ name: paint.name, nameEs: paint.nameEs ?? null }, locale)}
+                                </span>
+                                {paintSubtitle && (
+                                  <span className="block truncate text-xs text-muted-foreground">{paintSubtitle}</span>
+                                )}
+                              </span>
+                            </button>
+                            {paint.inExistences ? (
+                              <PaintMarks inExistences />
+                            ) : (
+                              <Badge variant="secondary" data-testid="step-paint-missing">{t('dontHaveIt')}</Badge>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
 
                   {hasRecipe && step.recipeId != null && step.recipeName != null && (
@@ -154,7 +174,7 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
                     </Link>
                   )}
 
-                  {isUnavailable && (
+                  {isRecipeGone && (
                     <span className="text-sm italic text-muted-foreground" data-testid="step-unavailable">
                       {t('noLongerAvailable')}
                     </span>

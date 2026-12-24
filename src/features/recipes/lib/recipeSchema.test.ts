@@ -54,11 +54,19 @@ describe('parsePrefillPaintId', () => {
 });
 
 describe('parsePrefillIngredients', () => {
-  it('parses a single paint id and a mix with ratios', () => {
+  it('parses a single paint id and a mix of up to 6 paints with ratios', () => {
     expect(parsePrefillIngredients('42')).toEqual([{ paintId: 42 }]);
     expect(parsePrefillIngredients('7:0.67,8:0.33')).toEqual([
       { paintId: 7, ratio: 0.67 },
       { paintId: 8, ratio: 0.33 },
+    ]);
+    expect(parsePrefillIngredients('1:0.17,2:0.17,3:0.17,4:0.17,5:0.16,6:0.16')).toEqual([
+      { paintId: 1, ratio: 0.17 },
+      { paintId: 2, ratio: 0.17 },
+      { paintId: 3, ratio: 0.17 },
+      { paintId: 4, ratio: 0.17 },
+      { paintId: 5, ratio: 0.16 },
+      { paintId: 6, ratio: 0.16 },
     ]);
   });
 
