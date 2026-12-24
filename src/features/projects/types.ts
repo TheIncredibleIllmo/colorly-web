@@ -7,3 +7,7 @@ export type ProjectStep = Schemas['ProjectStepDto'];
 export type ProjectStepPaint = Schemas['ProjectStepPaintDto'];
 export type ProjectStepInput = Schemas['ProjectStepInput'];
 export type ProjectRequest = Schemas['CreateProjectCommand'];
+export type ProjectPhoto = Schemas['ProjectPhotoDto'];
+export type ProjectPhotoColor = Schemas['ProjectPhotoColorDto'];
+export type ProjectPhotoColorInput = Schemas['ProjectPhotoColorInput'];
+export type ProjectPhotoSize = 'sm' | 'lg';

@@ -133,12 +133,26 @@ colorly-web/
 │   │   │   │   └── createRecipeSchema.test.ts
 │   │   │   └── types.ts
 │   │   ├── projects/                              # Painting projects — see https://github.com/TheIncredibleIllmo/colorly-api/blob/main/docs/workflows/projects.md
-│   │   │   ├── api/useProjects.ts                 # GET list/detail, POST/PUT/DELETE, serialized optimistic step toggle
+│   │   │   ├── api/
+│   │   │   │   ├── useProjects.ts                 # GET list/detail, POST/PUT/DELETE, serialized optimistic step toggle, add step
+│   │   │   │   └── useProjectPhotos.ts            # GET photo blob (sm/lg), POST upload, DELETE photo, serialized optimistic PUT colors
 │   │   │   ├── components/
-│   │   │   │   ├── ProjectsView.tsx               # Recipes | Projects | Mix switch, swatches (+N), progress bar, load more
+│   │   │   │   ├── ProjectsView.tsx               # Recipes | Projects | Mix switch, cover photo, swatches (+N), progress bar, load more
+│   │   │   │   ├── ProjectCoverPhoto.tsx          # lazy-loaded 6rem cover photo on project list cards
 │   │   │   │   ├── ProjectFormView.tsx            # React Hook Form + Zod, Up/Down step reordering, 1-6 paints via PaintPicker or recipe
 │   │   │   │   ├── EditProjectView.tsx
-│   │   │   │   └── ProjectDetailView.tsx          # step checkboxes, PaintDetailDialog, recipe links, Edit/Delete
+│   │   │   │   ├── ProjectDetailView.tsx          # photos section, step checkboxes, PaintDetailDialog, recipe links, Edit/Delete
+│   │   │   │   ├── ProjectPhotosSection.tsx       # thumbnail strip/empty card, upload preview/errors, ?photo=id router sync
+│   │   │   │   ├── ProjectPhotoThumbnail.tsx      # 7rem thumbnail with saved-color dots and count badge
+│   │   │   │   ├── ProjectPhotoDialog.tsx         # full-screen mobile / two-column desktop photo color picker dialog
+│   │   │   │   ├── PhotoColorCanvas.tsx           # object-contain photo stage, 7×7 offscreen sampler, pointer & keyboard input
+│   │   │   │   ├── PhotoOverlays.tsx              # 6× canvas magnifier and numbered pins over the fitted photo
+│   │   │   │   ├── PhotoColorsPanel.tsx           # active color and closest paints (useMatchColors)
+│   │   │   │   └── PhotoSavedColorsList.tsx       # kept colors with split swatches, Add to steps stage menu, and remove
+│   │   │   ├── hooks/
+│   │   │   │   ├── useBlobUrl.ts                  # component-scoped object URL lifecycle for cached blobs
+│   │   │   │   └── useNearViewport.ts             # IntersectionObserver trigger for lazy cover photos
+│   │   │   ├── lib/photoSampling.ts               # pure object-contain geometry, 7×7 RGBA sampling, magnifier placement
 │   │   │   ├── schemas/projectSchema.ts           # Zod + request/form mappers
 │   │   │   └── types.ts
 │   │   ├── mix/                                   # Mix paints (/recipes/mix, under the Recipes tab)

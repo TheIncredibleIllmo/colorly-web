@@ -25,6 +25,7 @@ import { Link } from '@/i18n/navigation';
 import { useDeleteProject, useProjects } from '../api/useProjects';
 import { PROJECT_CARD_SWATCH_LIMIT, PROJECT_SKELETON_COUNT } from '../constants';
 import { projectProgress } from '../schemas/projectSchema';
+import { ProjectCoverPhoto } from './ProjectCoverPhoto';
 
 /** My Projects: the signed-in person's painting projects, newest first. */
 export function ProjectsView() {
@@ -81,8 +82,11 @@ export function ProjectsView() {
             return (
               <li key={project.id}>
                 <Card className="flex-row items-stretch gap-0 py-0 transition-colors hover:bg-muted/50">
-                  <Link href={ROUTES.project(project.id)} data-testid="project-card" className="flex min-w-0 flex-1 flex-col">
-                    <CardContent className="flex flex-col gap-2 py-4">
+                  <Link href={ROUTES.project(project.id)} data-testid="project-card" className="flex min-w-0 flex-1 items-stretch">
+                    {project.coverPhotoId != null && (
+                      <ProjectCoverPhoto projectId={project.id} coverPhotoId={project.coverPhotoId} />
+                    )}
+                    <CardContent className="flex min-w-0 flex-1 flex-col gap-2 py-4">
                       <span className="truncate font-medium">{project.name}</span>
                       <SwatchStrip
                         colors={project.swatches}

@@ -90,4 +90,33 @@ describe('ProjectsView', () => {
     await userEvent.click(await screen.findByTestId('confirm-delete-card'));
     await waitFor(() => expect(del).toHaveBeenCalledWith('/projects/5'));
   });
+
+  it('loads and displays a cover photo when coverPhotoId is present, and omits it when null', async () => {
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:cover-99');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const blob = new Blob(['webp'], { type: 'image/webp' });
+    const get = vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+      if (url === '/projects') {
+        return {
+          data: {
+            total: 2,
+            items: [
+              { id: 10, name: 'With Cover', notes: null, createdAt: hourAgo, updatedAt: null, stepCount: 1, doneCount: 0, swatches: [], coverPhotoId: 99 },
+              { id: 11, name: 'No Cover', notes: null, createdAt: hourAgo, updatedAt: null, stepCount: 1, doneCount: 0, swatches: [], coverPhotoId: null },
+            ],
+          },
+        };
+      }
+      return { data: blob };
+    });
+
+    renderView();
+
+    expect(await screen.findByText('With Cover')).toBeInTheDocument();
+    expect(screen.getByText('No Cover')).toBeInTheDocument();
+    expect(screen.getAllByTestId('project-cover')).toHaveLength(1);
+    await waitFor(() => expect(screen.getByTestId('project-cover-image')).toHaveAttribute('src', 'blob:cover-99'));
+    expect(get).toHaveBeenCalledWith('/projects/10/photos/99/sm', expect.objectContaining({ responseType: 'blob' }));
+    expect(createUrl).toHaveBeenCalledTimes(1);
+  });
 });
