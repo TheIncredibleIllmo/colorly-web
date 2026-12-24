@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/lib/api-client';
@@ -92,6 +92,15 @@ function renderDialog(project: Project, onClose = vi.fn()) {
   return { ...view, client, onClose };
 }
 
+/** jsdom has no canvas: every pixel of the photo is this gray. */
+function stubPhotoPixels() {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage: vi.fn(),
+    clearRect: vi.fn(),
+    getImageData: (_x: number, _y: number, width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4).fill(128) }),
+  } as unknown as CanvasRenderingContext2D & ImageBitmapRenderingContext);
+}
+
 describe('ProjectPhotoDialog', () => {
   beforeEach(() => {
     toastSuccess.mockReset();
@@ -102,7 +111,21 @@ describe('ProjectPhotoDialog', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it('selects a pin with Enter instead of keeping a new color', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: new Blob(['webp'], { type: 'image/webp' }) });
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ data: [{ hexCode: '#9A1115', matches: sampleMatches }] });
+    const put = vi.spyOn(apiClient, 'put');
+    renderDialog(makeProject([{ x: 0.3, y: 0.4, hexCode: '#9A1115', paint: null }]));
+
+    (await screen.findByTestId('photo-pin')).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(screen.getByTestId('photo-pin')).toHaveAttribute('aria-pressed', 'true');
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it('supports keyboard arrow movement, announces the hex in aria-live, and saves on Enter', async () => {
+    stubPhotoPixels();
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: new Blob(['webp'], { type: 'image/webp' }) });
     vi.spyOn(apiClient, 'post').mockResolvedValue({ data: [{ hexCode: '#808080', matches: sampleMatches }] });
     const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: makeProject([{ x: 0.51, y: 0.5, hexCode: '#808080', paint: null }]) });
@@ -111,6 +134,10 @@ describe('ProjectPhotoDialog', () => {
 
     const stage = await screen.findByTestId('photo-color-stage');
     stage.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('photo-live-hex')).toBeEmptyDOMElement(); // the photo is not drawn yet
+
+    fireEvent.load(screen.getByTestId('photo-stage-image'));
     await userEvent.keyboard('{ArrowRight}');
 
     expect(screen.getByTestId('photo-live-hex')).toHaveTextContent('Selected color #808080');
@@ -217,6 +244,7 @@ describe('ProjectPhotoDialog', () => {
   });
 
   it('disables Keep color at 12 colors and hides Add to steps at MAX_PROJECT_STEPS', async () => {
+    stubPhotoPixels();
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: new Blob(['webp'], { type: 'image/webp' }) });
     vi.spyOn(apiClient, 'post').mockResolvedValue({ data: [{ hexCode: '#808080', matches: sampleMatches }] });
 
@@ -233,6 +261,10 @@ describe('ProjectPhotoDialog', () => {
 
     const stage = await screen.findByTestId('photo-color-stage');
     stage.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('photo-live-hex')).toBeEmptyDOMElement(); // the photo is not drawn yet
+
+    fireEvent.load(screen.getByTestId('photo-stage-image'));
     await userEvent.keyboard('{ArrowRight}');
 
     expect(screen.getByTestId('keep-photo-color')).toBeDisabled();
