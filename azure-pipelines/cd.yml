@@ -33,7 +33,7 @@ resources:
       ref: refs/heads/main
 
 pool:
-  vmImage: ubuntu-latest
+  name: Default # the self-hosted agent: colorly-api/scripts/build-agent
 
 variables:
   npm_config_cache: $(Pipeline.Workspace)/.npm
